@@ -59,7 +59,7 @@ export function ClockWeather(){
     <strong>{format({hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})}</strong>
     <span>{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
    </time>
-   <small>{zone==='Asia/Kolkata'?'IST':zone}</small>
+   <small>{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</small>
   </div>
   <div className="workspace-weather" aria-label={fromDevice?'Weather at your current location':'Company location weather'}>
    {location.status==='pending'?<>
