@@ -64,6 +64,7 @@ export class Workflows {
     }
     if(recordId==='summary'&&method==='GET'){
       requirePermission(ctx,'attendance','VIEW');const month=z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(String(query.month??''));
+      await refreshTenantCurrentNoPunchAttendance(this.db,tid,new Date(),0);
       return attendanceMonthSummary(this.db,tid,month,scope);
     }
     if(recordId==='reconcile'&&method==='POST'){
