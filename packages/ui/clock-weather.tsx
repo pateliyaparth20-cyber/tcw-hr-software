@@ -53,7 +53,6 @@ export function ClockWeather(){
  const companyQ=useData('weather',can('dashboard')&&location.status!=='pending'&&!(deviceWeather&&hasCoordinates),15*60000);
  const latitude=hasCoordinates?location.latitude:0,longitude=hasCoordinates?location.longitude:0;
  const deviceQ=useQuery({queryKey:['employee-device-weather',latitude.toFixed(3),longitude.toFixed(3)],enabled:deviceWeather&&hasCoordinates&&can('dashboard'),refetchInterval:15*60000,refetchIntervalInBackground:false,refetchOnWindowFocus:true,queryFn:async()=>{
-  try{const local=await api(`weather?latitude=${latitude.toFixed(3)}&longitude=${longitude.toFixed(3)}`);if(local?.status==='AVAILABLE')return local}catch{}
   try{return await fetchPhoneWeather(latitude,longitude)}
   catch{
    const fallback=await api(`weather?latitude=${latitude.toFixed(3)}&longitude=${longitude.toFixed(3)}`);
@@ -95,7 +94,6 @@ export function ClockWeather(){
     <small>{weather.condition}</small>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit'})} · {fromDevice?'Current location':'Company city'}</small>
-    {weather.attribution&&<small>{weather.attribution}</small>}
     {locationMessage&&<small role="status">{locationMessage}</small>}
     <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
    </>:weather?.status==='LOCATION_REQUIRED'?<>
