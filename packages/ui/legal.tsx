@@ -8,14 +8,16 @@ const CONSENT_KEY='tcw_cookie_consent_v1';
 type Consent='essential'|'optional';
 
 export function CookieConsent(){
- const[value,setValue]=useState<Consent|null>(null),[ready,setReady]=useState(false);
+ const[value,setValue]=useState<Consent|null>(null),[ready,setReady]=useState(false),[employee,setEmployee]=useState(false);
+ useEffect(()=>{setEmployee(window.location.hostname.toLowerCase().includes('employee'))},[]);
  useEffect(()=>{try{const stored=window.localStorage.getItem(CONSENT_KEY);if(stored==='essential'||stored==='optional')setValue(stored)}catch{}setReady(true)},[]);
  function choose(next:Consent){try{window.localStorage.setItem(CONSENT_KEY,next)}catch{}setValue(next);window.dispatchEvent(new CustomEvent('tcw-cookie-consent',{detail:{level:next}}));}
  if(!ready||value)return null;
- return <aside className="cookie-banner" role="dialog" aria-label="Cookie preferences" aria-live="polite"><div className="cookie-icon"><Cookie size={20}/></div><div className="cookie-copy"><strong>Cookie preferences</strong><p>TCW HR Software uses essential cookies for secure sign-in, session protection and core application features. Optional analytics remain off unless you allow them.</p><div className="cookie-links"><Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link></div></div><div className="cookie-actions"><button className="btn secondary small" type="button" onClick={()=>choose('essential')}>Essential only</button><button className="btn primary small" type="button" onClick={()=>choose('optional')}>Allow optional</button></div></aside>;
+ return <aside className="cookie-banner" role="dialog" aria-label="Cookie preferences" aria-live="polite"><div className="cookie-icon"><Cookie size={20}/></div><div className="cookie-copy"><strong>Cookie preferences</strong><p>{employee?'TCW Employee':'TCW HR Software'} uses essential cookies for secure sign-in, session protection and core application features. Optional analytics remain off unless you allow them.</p><div className="cookie-links"><Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link></div></div><div className="cookie-actions"><button className="btn secondary small" type="button" onClick={()=>choose('essential')}>Essential only</button><button className="btn primary small" type="button" onClick={()=>choose('optional')}>Allow optional</button></div></aside>;
 }
 
 export function LegalPage({kind}:{kind:'privacy'|'cookies'|'terms'}){
+ const[employee,setEmployee]=useState(false);useEffect(()=>{setEmployee(window.location.hostname.toLowerCase().includes('employee'))},[]);const productName=employee?'TCW Employee':'TCW HR Software';const brand=(value:string)=>value.replaceAll('TCW HR Software',productName);
  const content=kind==='privacy'?{
   title:'Privacy notice',subtitle:'How TCW HR Software handles account and workforce information.',sections:[
    ['Data used by the service','The service processes company account information, user identities, employee records, attendance, leave, payroll, documents and operational data that authorized users choose to enter or connect.'],
@@ -36,5 +38,5 @@ export function LegalPage({kind}:{kind:'privacy'|'cookies'|'terms'}){
    ['Third-party integrations','SMS, AI, payout, storage and attendance-device functions depend on separately configured providers and may be subject to provider limits, fees, KYC and availability.'],
    ['Availability and backups','TCW HR Software is operated with production monitoring and managed infrastructure. Each customer organization remains responsible for reviewing its HR, payroll and business records and for keeping authorized user access up to date.']
   ]};
- return <main className="legal-page"><div className="legal-shell"><Link href="/login" className="legal-brand"><BrandLogo/><span><strong>TCW HR Software</strong><small>TECH CYBER WARRIOR</small></span></Link><div className="legal-title"><ShieldCheck size={24}/><div><h1>{content.title}</h1><p>{content.subtitle}</p></div></div>{content.sections.map(([title,text])=><section key={title}><h2>{title}</h2><p>{text}</p></section>)}<footer><span>© TCW HR Software</span><a href="https://techcyberwarrior.in" target="_blank" rel="noreferrer">techcyberwarrior.in</a></footer></div></main>;
+ return <main className="legal-page"><div className="legal-shell"><Link href="/login" className="legal-brand"><BrandLogo alt={productName}/><span><strong>{productName}</strong><small>TECH CYBER WARRIOR</small></span></Link><div className="legal-title"><ShieldCheck size={24}/><div><h1>{brand(content.title)}</h1><p>{brand(content.subtitle)}</p></div></div>{content.sections.map(([title,text])=><section key={title}><h2>{brand(title)}</h2><p>{brand(text)}</p></section>)}<footer><span>© {productName}</span><a href="https://techcyberwarrior.in" target="_blank" rel="noreferrer">techcyberwarrior.in</a></footer></div></main>;
 }
