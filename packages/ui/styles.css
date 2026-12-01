@@ -15726,25 +15726,3 @@ html body .tenant-shell .header-avatar.employee-admin-avatar{display:flex;align-
 html body .tenant-shell .header-avatar.employee-admin-avatar:hover,html body .tenant-shell .header-avatar.employee-admin-avatar[aria-expanded=true]{background:#faf7ff;border-color:#dfccfb;box-shadow:0 4px 14px #5b21b610}
 html body .tenant-shell .header-avatar.employee-admin-avatar>.avatar{width:38px;height:38px;flex:0 0 38px;overflow:hidden;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #20133224}
 html body .tenant-shell .header-avatar.employee-admin-avatar>.avatar.has-photo>img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
-
-
-/* Profile actions are available from the account avatar at the bottom of the sidebar. */
-.sidebar .sidebar-bottom .sidebar-account-menu{position:relative}
-.sidebar .sidebar-profile-link{width:100%;min-height:46px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.sidebar-account-popover{position:absolute;left:calc(100% + 10px);bottom:0;z-index:150;width:min(250px,calc(100vw - 110px));padding:8px;border:1px solid #e8dff2;border-radius:15px;background:#fff;box-shadow:0 16px 38px rgba(41,25,61,.18)}
-.sidebar-account-popover .employee-profile-popover-user{padding:10px 12px 12px;border-bottom:1px solid #eee8f4;margin-bottom:5px}
-.sidebar-account-popover .employee-profile-popover-user strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#352052;font-size:.82rem}
-.sidebar-account-popover .employee-profile-popover-user small{display:block;margin-top:3px;color:#8a7b98;font-size:.69rem}
-.sidebar-account-popover>a,.sidebar-account-popover>button{width:100%;min-height:42px;display:flex;align-items:center;gap:10px;padding:9px 11px;border:0;border-radius:10px;background:transparent;color:#544368;font:inherit;font-size:.76rem;text-align:left;text-decoration:none;cursor:pointer}
-.sidebar-account-popover>a:hover,.sidebar-account-popover>button:hover{background:#f7f2fc;color:#6d28d9}
-.sidebar-account-popover>button{color:#b42336}
-.sidebar-account-popover>button:hover{background:#fff2f3;color:#a11b2c}
-@media(max-width:600px){.sidebar-account-popover{left:calc(100% + 8px);width:min(230px,calc(100vw - 100px))}}
-
-
-/* Compact the collapsed-sidebar account tile while retaining a clear menu affordance. */
-.sidebar-account-menu .sidebar-profile-link{border:1px solid transparent;border-radius:14px;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
-.sidebar-account-menu .sidebar-profile-link:hover{border-color:#e8dcf5;background:#faf7ff}
-.sidebar-account-menu .sidebar-profile-link:focus-visible,.tenant-shell .employee-admin-avatar:focus-visible{outline:3px solid #9b6dff66;outline-offset:2px}
-.sidebar-account-menu .sidebar-profile-link .avatar.has-photo img,.tenant-shell .employee-admin-avatar .avatar.has-photo img,.employee-profile-menu .employee-header-avatar .avatar.has-photo img{cursor:pointer!important;object-fit:cover}
-@media(min-width:761px){.sidebar:not(.open) .sidebar-bottom .sidebar-account-menu{justify-content:center;padding:8px 4px;border:0!important;background:transparent!important;box-shadow:none!important}.sidebar:not(.open) .sidebar-profile-link{width:54px!important;height:54px!important;min-height:54px!important;flex:0 0 54px!important;justify-content:center!important;padding:6px!important;border:1px solid #e8def4!important;border-radius:17px!important;background:linear-gradient(180deg,#fff,#faf7ff)!important;box-shadow:0 6px 18px #5b21b612}.sidebar:not(.open) .sidebar-profile-link .avatar{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:50%!important}}

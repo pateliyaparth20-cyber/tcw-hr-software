@@ -30,5 +30,5 @@ export function CloudDriveSettings(){
 
 
 export function CloudDriveComingSoon(){
- return <section className="drive-coming-soon" aria-labelledby="drive-coming-title"><div className="drive-coming-card"><span className="drive-coming-icon"><Cloud size={30}/></span><small>TCW WORKSPACE</small><h1 id="drive-coming-title">TCW Cloud Drive</h1><p>Secure company file storage is being prepared. TCW Cloud Drive will be available here soon.</p><div className="drive-coming-brand"><img src="/tcw-cloud-logo.png" alt="TCW Cloud logo"/><a href="/tcw-cloud-logo.png" download="TCW-Cloud-logo.png"><Download size={15}/>Download logo</a></div><span className="drive-coming-status"><Clock3 size={15}/>Coming soon</span></div></section>;
+ return <section className="drive-coming-soon" aria-labelledby="drive-coming-title"><div className="drive-coming-card"><span className="drive-coming-icon"><Cloud size={30}/></span><small>TCW WORKSPACE</small><h1 id="drive-coming-title">TCW Drive</h1><p>Secure company file storage is being prepared. TCW Drive will be available here soon.</p><span className="drive-coming-status"><Clock3 size={15}/>Coming soon</span></div></section>;
 }
