@@ -117,3 +117,18 @@
  .employee-home-clock-weather .workspace-clock strong{font-size:.92rem}
  .employee-home-clock-weather .workspace-weather{overflow-wrap:anywhere}
 }
+/* Keep the local date visible and the employee clock readable on small phones. */
+.employee-home-clock-weather .workspace-clock{color:#382153!important}
+.employee-home-clock-weather .workspace-clock time>strong{font-size:clamp(1rem,4.8vw,1.3rem)!important;line-height:1.15!important;white-space:nowrap}
+.employee-home-clock-weather .workspace-clock time>span{display:block!important;color:#748293!important;font-size:.67rem!important;line-height:1.35!important;white-space:nowrap}
+.employee-home-clock-weather .workspace-clock>small{color:#8491a0!important}
+@media(max-width:768px){
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;gap:12px!important}
+ .employee-home-clock-weather .workspace-clock{text-align:left!important}
+ .employee-home-clock-weather .workspace-clock{padding-right:10px!important}
+}
+@media(max-width:380px){
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;gap:9px!important}
+ .employee-home-clock-weather .workspace-clock time>strong{font-size:1rem!important}
+ .employee-home-clock-weather .workspace-clock time>span{font-size:.62rem!important}
+}
