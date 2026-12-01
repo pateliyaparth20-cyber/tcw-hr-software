@@ -87,6 +87,30 @@ export async function refreshTenantCurrentNoPunchAttendance(db:Database,tenantId
       updated++;
     }
   }
+  // A no-punch row can be left as NOT_CLOCKED_IN if the app was not opened again
+  // the day after a shift. Finalize older open rows so completed shifts read ABSENT.
+  const staleStart=new Date(+atDate(today)-31*86400000).toISOString().slice(0,10),staleFrom=atDate(staleStart),staleBefore=atDate(previous);
+  const staleRows=await db.attendanceDaily.findMany({where:{tenantId,date:{gte:staleFrom,lt:staleBefore},status:'NOT_CLOCKED_IN',firstIn:null,lastOut:null,correctionNote:null,lockedAt:null},select:{id:true,employeeId:true,date:true,shiftId:true}});
+  if(staleRows.length){
+    const staleIds=[...new Set(staleRows.map(r=>r.employeeId))];
+    const [staleLocks,staleLeaves,staleCalendar,stalePunches]=await Promise.all([
+      db.attendancePeriodLock.findMany({where:{tenantId,month:{in:[...new Set(staleRows.map(r=>key(r.date).slice(0,7)))]},status:'LOCKED'},select:{month:true}}),
+      db.leaveRequest.findMany({where:{tenantId,employeeId:{in:staleIds},status:'APPROVED',startDate:{lt:staleBefore},endDate:{gte:staleFrom}},select:{employeeId:true,startDate:true,endDate:true}}),
+      db.calendarEvent.findMany({where:{tenantId,kind:{in:['HOLIDAY','ROSTER_OFF']},date:{lt:staleBefore},OR:[{endDate:null},{endDate:{gte:staleFrom}}]},select:{date:true,endDate:true,kind:true,shiftId:true}}),
+      db.attendancePunch.findMany({where:{tenantId,employeeId:{in:staleIds},punchTime:{gte:new Date(+staleFrom-86400000),lt:staleBefore}},select:{employeeId:true,punchTime:true}})
+    ]);
+    const staleLocked=new Set(staleLocks.map(r=>r.month));
+    for(const row of staleRows){
+      const day=key(row.date),employee=employees.find(e=>e.id===row.employeeId),shift=(row.shiftId&&shiftMap.get(row.shiftId))||(employee?.shiftId&&shiftMap.get(employee.shiftId))||shifts[0];
+      if(!shift||staleLocked.has(day.slice(0,7))||!isScheduledWorkDay(atDate(day),shift))continue;
+      const shiftEnd=zonedMinute(day,shift.endMinute<=shift.startMinute?1440+shift.endMinute:shift.endMinute,shift.timezone);
+      if(now<shiftEnd)continue;
+      if(staleLeaves.some(l=>l.employeeId===row.employeeId&&overlap(l.startDate,l.endDate,atDate(day))))continue;
+      if(staleCalendar.some(h=>h.kind==='HOLIDAY'?overlap(h.date,h.endDate??h.date,atDate(day)):h.shiftId===shift.id&&+h.date===+atDate(day)))continue;
+      if(stalePunches.some(p=>p.employeeId===row.employeeId&&attendanceWorkdayDate(p.punchTime,shift.startMinute,shift.endMinute,shift.timezone)===day))continue;
+      await db.attendanceDaily.update({where:{id:row.id},data:{status:'ABSENT',payableUnits:0,exceptionCode:'',syncedAt:now}});updated++;
+    }
+  }
   noPunchRefreshAt.set(tenantId,now.getTime());
   return {tenantId,skipped:false,updated};
 }
