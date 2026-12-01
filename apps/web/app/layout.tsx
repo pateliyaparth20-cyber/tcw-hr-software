@@ -1,10 +1,25 @@
 import type {Metadata,Viewport} from 'next';
+import {headers} from 'next/headers';
 import '../../../packages/ui/styles.css';
 import '../../../packages/ui/sky-theme.css';
 import '../../../packages/ui/navigation-tabs.css';
 import '../../../packages/ui/form-autofill.css';
 import {PwaClient} from '../../../packages/ui/pwa';
 import {CookieConsent} from '../../../packages/ui/legal';
-export const metadata:Metadata={title:'TCW HR Software',description:'TCW HR Software · HR and workforce management',manifest:'/manifest.webmanifest',icons:{icon:[{url:'/favicon-32.png',type:'image/png'},{url:'/tcw-logo.png',type:'image/png'}],shortcut:'/favicon-32.png',apple:'/icons/icon-180.png'},appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:'TCW HR'}};
+
+export async function generateMetadata():Promise<Metadata>{
+ const requestHeaders=await headers();
+ const forwarded=requestHeaders.get('x-forwarded-host')??requestHeaders.get('host')??'';
+ const hostname=forwarded.split(',')[0].trim().split(':')[0].toLowerCase();
+ const employee=hostname==='employee.techcyberwarrior.in'||hostname.startsWith('employee.');
+ const appName=employee?'TCW Employee':'TCW HR Software';
+ return {
+  title:appName,
+  description:employee?'TCW Employee self-service for attendance, leave and payslips.':'TCW HR Software · HR and workforce management',
+  manifest:employee?'/employee-manifest.webmanifest':'/manifest.webmanifest',
+  icons:{icon:[{url:'/favicon-32.png',type:'image/png'},{url:'/tcw-logo.png',type:'image/png'}],shortcut:'/favicon-32.png',apple:'/icons/icon-180.png'},
+  appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:employee?'TCW Employee':'TCW HR'}
+ };
+}
 export const viewport:Viewport={themeColor:'#ffffff',width:'device-width',initialScale:1,viewportFit:'cover'};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body data-tcw-build={process.env.RAILWAY_GIT_COMMIT_SHA??process.env.GIT_COMMIT_SHA??''}><PwaClient/>{children}<CookieConsent/></body></html>}
