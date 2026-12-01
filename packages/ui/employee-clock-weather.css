@@ -99,3 +99,21 @@
     gap: 10px;
   }
 }
+
+/* Keep the employee punch actions compact, without a second clock beside them. */
+.employee-app-shell .employee-work-status{grid-template-columns:minmax(0,1fr) auto auto!important}
+@media(max-width:768px){
+ .employee-app-shell .employee-work-status{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important}
+ .employee-app-shell .employee-work-status-main{grid-column:1/-1}
+ .employee-app-shell .employee-work-status>.btn{width:100%;min-width:0}
+ .employee-home-clock-weather{box-sizing:border-box;padding:13px 14px}
+ .employee-home-clock-weather .workspace-clock{text-align:left}
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px}
+}
+@media(max-width:380px){
+ .employee-home-clock-weather{padding:11px!important}
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(74px,.8fr) minmax(0,1.2fr);gap:9px}
+ .employee-home-clock-weather .workspace-clock{padding-right:9px}
+ .employee-home-clock-weather .workspace-clock strong{font-size:.92rem}
+ .employee-home-clock-weather .workspace-weather{overflow-wrap:anywhere}
+}
