@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import {CloudSun,CloudRain,Cloud,Sun,RefreshCw} from 'lucide-react';
-import {useApp,useData} from './core';
+import {api,useApp,useData} from './core';
 
 type DeviceLocation=
  | {status:'pending'}
@@ -11,9 +12,25 @@ type DeviceLocation=
  | {status:'unsupported'}
  | {status:'unavailable'};
 
+function meteoCondition(code:number){
+ const descriptions:Record<number,string>={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Dense freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light rain showers',81:'Rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Heavy thunderstorm with hail'};
+ return descriptions[code]??'Current conditions';
+}
+async function fetchPhoneWeather(latitude:number,longitude:number){
+ const url=new URL('https://api.open-meteo.com/v1/forecast');
+ url.searchParams.set('latitude',String(latitude));url.searchParams.set('longitude',String(longitude));
+ url.searchParams.set('current','temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m');
+ url.searchParams.set('timezone','auto');
+ const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});
+ if(!response.ok)throw Error(`Weather provider returned HTTP ${response.status}`);
+ const body=await response.json(),current=body?.current;
+ if(!current||!Number.isFinite(Number(current.temperature_2m))||!Number.isFinite(Number(current.weather_code)))throw Error('Weather provider returned incomplete data');
+ const code=Number(current.weather_code);
+ return {status:'AVAILABLE',city:'Current location',country:'',temperature:Number(current.temperature_2m),feelsLike:Number.isFinite(Number(current.apparent_temperature))?Number(current.apparent_temperature):null,humidity:Number.isFinite(Number(current.relative_humidity_2m))?Number(current.relative_humidity_2m):null,windKmph:Number.isFinite(Number(current.wind_speed_10m))?Number(current.wind_speed_10m):null,condition:meteoCondition(code),code:String(code),fetchedAt:new Date().toISOString(),source:'https://open-meteo.com',locationSource:'DEVICE'};
+}
+
 export function ClockWeather(){
  const {session,can}=useApp();
- // Employee role is stored directly on user.role (not user.role.scope).
  const deviceWeather=session.user.role==='EMPLOYEE';
  const [location,setLocation]=useState<DeviceLocation>({status:deviceWeather?'pending':'company'});
  const [now,setNow]=useState<Date|null>(null);
@@ -32,13 +49,20 @@ export function ClockWeather(){
  useEffect(()=>{if(deviceWeather)locate();else setLocation({status:'company'})},[deviceWeather,locate]);
  useEffect(()=>{setNow(new Date());const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer)},[]);
 
- const weatherPath=location.status==='current'
-  ?`weather?latitude=${location.latitude.toFixed(3)}&longitude=${location.longitude.toFixed(3)}`
-  :'weather';
- const q=useData(weatherPath,can('dashboard')&&location.status!=='pending',15*60000);
+ const hasCoordinates=location.status==='current';
+ const companyQ=useData('weather',can('dashboard')&&location.status!=='pending'&&!(deviceWeather&&hasCoordinates),15*60000);
+ const latitude=hasCoordinates?location.latitude:0,longitude=hasCoordinates?location.longitude:0;
+ const deviceQ=useQuery({queryKey:['employee-device-weather',latitude.toFixed(3),longitude.toFixed(3)],enabled:deviceWeather&&hasCoordinates&&can('dashboard'),refetchInterval:15*60000,refetchIntervalInBackground:false,refetchOnWindowFocus:true,queryFn:async()=>{
+  try{return await fetchPhoneWeather(latitude,longitude)}
+  catch{
+   const fallback=await api(`weather?latitude=${latitude.toFixed(3)}&longitude=${longitude.toFixed(3)}`);
+   if(fallback?.status==='AVAILABLE')return fallback;
+   throw Error('Could not load local weather from the phone or server. Check your internet connection and retry.');
+  }
+ }});
+ const q=deviceWeather&&hasCoordinates?deviceQ:companyQ;
  const weather=q.data as any,available=weather?.status==='AVAILABLE';
  const deviceZone=typeof Intl!=='undefined'?Intl.DateTimeFormat().resolvedOptions().timeZone:'';
- // Use the phone's own zone for the clock even when weather falls back to the company city.
  const zone=deviceZone||weather?.timezone||session.company?.timezone||'Asia/Kolkata';
  const format=(options:Intl.DateTimeFormatOptions)=>now?.toLocaleString('en-IN',{timeZone:zone,...options})??'—';
  const Icon=/rain|drizzle|shower|thunder/i.test(weather?.condition??'')?CloudRain:/clear|sunny/i.test(weather?.condition??'')?Sun:/overcast|cloudy/i.test(weather?.condition??'')?Cloud:CloudSun;
@@ -51,7 +75,7 @@ export function ClockWeather(){
     ?'Could not get your phone location. Turn on GPS and retry.'
     :'';
 
- function refresh(){if(deviceWeather)locate();else void q.refetch()}
+ function refresh(){if(deviceWeather)locate();else void companyQ.refetch()}
 
  return <div className="clock-weather">
   <div className="workspace-clock">
@@ -68,18 +92,18 @@ export function ClockWeather(){
     <div className="weather-value"><Icon size={24}/><strong>{Math.round(weather.temperature)}°C</strong></div>
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
     <small>{weather.condition}</small>
-    <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
+    <small>{weather.humidity!==null?\`Humidity ${weather.humidity}%\`:''}{weather.windKmph!==null?\` · Wind ${weather.windKmph} km/h\`:''}</small>
     <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit'})} · {fromDevice?'Current location':'Company city'}</small>
     {locationMessage&&<small role="status">{locationMessage}</small>}
-    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label={deviceWeather?'Retry phone location and refresh weather':'Refresh weather'}><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
+    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
    </>:weather?.status==='LOCATION_REQUIRED'?<>
     <CloudSun size={24}/><span>{deviceWeather?'Location needed for weather':'Weather needs a location'}</span>
     <small>{locationMessage|| (deviceWeather?'Allow phone location to see nearby weather.':'Set a company city to show local weather.')}</small>
     <button type="button" onClick={refresh} aria-label="Retry location weather"><RefreshCw size={13}/>Allow location / retry</button>
    </>:<>
     <CloudSun size={24}/><span>{q.isLoading?'Loading weather…':'Weather unavailable'}</span>
-    <small>{locationMessage}</small>
-    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather?'Retry location':'Refresh'}</button>
+    <small role={q.error?'alert':'status'}>{locationMessage|| (q.error instanceof Error?q.error.message:'Weather data could not be loaded yet.')}</small>
+    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Retry weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather?'Retry location':'Refresh'}</button>
    </>}
   </div>
  </div>;
