@@ -123,7 +123,7 @@ export class Api {
     if(resource==='releases'&&key==='update'&&method==='POST')return this.releases.update(ctx,z.object({version:z.string().regex(/^[a-f0-9]{40}$/)}).strict().parse(req.body).version);
     if(resource==='releases')throw new NotFoundException('Software update route not found.');
     const body=req.body;
-    if(resource==='weather'&&method==='GET')return workspaceWeather(this.db,ctx);
+    if(resource==='weather'&&method==='GET')return workspaceWeather(this.db,ctx,req.query);
     if(ctx.tenantId){
       const company=await this.db.tenant.findUnique({where:{id:ctx.tenantId}});
       if(billingLimited(company)&&!ctx.session.proxyParentSessionId&&billingRouteBlocked(resource,key,action,method,req.query))throw new ForbiddenException('Your plan has ended. Renew to process payroll, use reports or exports, or add employees. Login, employee profiles and attendance remain available.');
