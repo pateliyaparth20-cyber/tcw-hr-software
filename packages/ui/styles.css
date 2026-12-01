@@ -15719,3 +15719,10 @@ input[type="month"]::-webkit-calendar-picker-indicator:hover{opacity:1}
     animation:none!important;
   }
 }
+
+
+/* Keep the account portrait crisp and make its profile-menu trigger easy to identify. */
+html body .tenant-shell .header-avatar.employee-admin-avatar{display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 7px 3px 3px;border:1px solid #eee8f4;border-radius:999px;background:#fff;color:#718096;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+html body .tenant-shell .header-avatar.employee-admin-avatar:hover,html body .tenant-shell .header-avatar.employee-admin-avatar[aria-expanded=true]{background:#faf7ff;border-color:#dfccfb;box-shadow:0 4px 14px #5b21b610}
+html body .tenant-shell .header-avatar.employee-admin-avatar>.avatar{width:38px;height:38px;flex:0 0 38px;overflow:hidden;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #20133224}
+html body .tenant-shell .header-avatar.employee-admin-avatar>.avatar.has-photo>img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
