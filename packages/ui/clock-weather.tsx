@@ -24,7 +24,7 @@ export function ClockWeather(){
   setLocation({status:'pending'});
   navigator.geolocation.getCurrentPosition(
    point=>setLocation({status:'current',latitude:point.coords.latitude,longitude:point.coords.longitude}),
-   error=>setLocation(error.code===error.PERMISSION_DENIED?{status:'denied'}:{status:'unavailable'}),
+   error=>setLocation(error.code===1?{status:'denied'}:{status:'unavailable'}),
    {enableHighAccuracy:false,maximumAge:5*60*1000,timeout:12000}
   );
  },[deviceWeather]);
