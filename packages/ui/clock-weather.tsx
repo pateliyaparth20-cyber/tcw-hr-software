@@ -92,7 +92,7 @@ export function ClockWeather(){
     <div className="weather-value"><Icon size={24}/><strong>{Math.round(weather.temperature)}°C</strong></div>
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
     <small>{weather.condition}</small>
-    <small>{weather.humidity!==null?\`Humidity ${weather.humidity}%\`:''}{weather.windKmph!==null?\` · Wind ${weather.windKmph} km/h\`:''}</small>
+    <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit'})} · {fromDevice?'Current location':'Company city'}</small>
     {locationMessage&&<small role="status">{locationMessage}</small>}
     <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
