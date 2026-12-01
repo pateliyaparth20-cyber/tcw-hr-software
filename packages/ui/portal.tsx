@@ -45,7 +45,7 @@ const HR_PORTAL_HOST='hr.techcyberwarrior.in';
 const EMPLOYEE_PORTAL_HOST='employee.techcyberwarrior.in';
 function currentPortalHost(){if(typeof window==='undefined')return '';try{return window.location.hostname.toLowerCase()}catch{return ''}}
 function isHrPortalHost(){return currentPortalHost()===HR_PORTAL_HOST}
-function isEmployeePortalHost(){return currentPortalHost()===EMPLOYEE_PORTAL_HOST}
+function isEmployeePortalHost(){const host=currentPortalHost();return host===EMPLOYEE_PORTAL_HOST||host.includes('employee')}
 function portalLoginUrl(portal:'HR'|'EMPLOYEE',companyCode='',user=''){
  const url=new URL('/login',portal==='EMPLOYEE'?'https://'+EMPLOYEE_PORTAL_HOST:'https://'+HR_PORTAL_HOST);
  if(companyCode.trim())url.searchParams.set('companyCode',companyCode.trim().toUpperCase());
