@@ -90,7 +90,7 @@ export async function refreshTenantCurrentNoPunchAttendance(db:Database,tenantId
   // A no-punch row can be left as NOT_CLOCKED_IN if the app was not opened again
   // the day after a shift. Finalize older open rows so completed shifts read ABSENT.
   const staleStart=new Date(+atDate(today)-31*86400000).toISOString().slice(0,10),staleFrom=atDate(staleStart),staleBefore=atDate(previous);
-  const staleRows=await db.attendanceDaily.findMany({where:{tenantId,date:{gte:staleFrom,lt:staleBefore},status:'NOT_CLOCKED_IN',firstIn:null,lastOut:null,correctionNote:null,lockedAt:null},select:{id:true,employeeId:true,date:true,shiftId:true}});
+  const staleRows=await db.attendanceDaily.findMany({where:{tenantId,date:{gte:staleFrom,lt:staleBefore},status:'NOT_CLOCKED_IN',lockedAt:null},select:{id:true,employeeId:true,date:true,shiftId:true,firstIn:true,lastOut:true,correctionNote:true}});
   if(staleRows.length){
     const staleIds=[...new Set(staleRows.map(r=>r.employeeId))];
     const [staleLocks,staleLeaves,staleCalendar,stalePunches]=await Promise.all([
@@ -101,6 +101,7 @@ export async function refreshTenantCurrentNoPunchAttendance(db:Database,tenantId
     ]);
     const staleLocked=new Set(staleLocks.map(r=>r.month));
     for(const row of staleRows){
+      if(row.firstIn||row.lastOut||row.correctionNote)continue;
       const day=key(row.date),employee=employees.find(e=>e.id===row.employeeId),shift=(row.shiftId&&shiftMap.get(row.shiftId))||(employee?.shiftId&&shiftMap.get(employee.shiftId))||shifts[0];
       if(!shift||staleLocked.has(day.slice(0,7))||!isScheduledWorkDay(atDate(day),shift))continue;
       const shiftEnd=zonedMinute(day,shift.endMinute<=shift.startMinute?1440+shift.endMinute:shift.endMinute,shift.timezone);
