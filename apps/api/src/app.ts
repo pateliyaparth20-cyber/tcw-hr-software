@@ -108,6 +108,15 @@ export class Api {
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);
     }
     const ctx=await authenticate(this.db,req);
+    if(resource==='devices'&&key==='employee-logins'&&!action&&method==='GET'){
+      requirePermission(ctx,'devices','VIEW');
+      const tenantId=tenant(ctx),now=new Date();
+      const sessions=await this.db.session.findMany({where:{tenantId,expiresAt:{gt:now},proxyParentSessionId:null,user:{active:true,employeeId:{not:null}}},select:{id:true,userAgent:true,ip:true,createdAt:true,expiresAt:true,user:{select:{name:true,email:true,employeeId:true}}},orderBy:{createdAt:'desc'},take:500});
+      const employeeIds=[...new Set(sessions.map(s=>s.user.employeeId).filter((v):v is string=>Boolean(v)))];
+      const employees=await this.db.employee.findMany({where:{tenantId,id:{in:employeeIds},deletedAt:null},select:{id:true,employeeCode:true,firstName:true,lastName:true,phone:true,email:true}});
+      const byId=new Map(employees.map(e=>[e.id,e]));
+      return {items:sessions.flatMap(s=>{const e=s.user.employeeId?byId.get(s.user.employeeId):undefined;return e?[{id:s.id,employeeName:`${e.firstName} ${e.lastName}`.trim()||s.user.name,employeeCode:e.employeeCode,phone:e.phone,email:e.email||s.user.email,userAgent:s.userAgent,ip:s.ip,createdAt:s.createdAt,expiresAt:s.expiresAt}]:[]})};
+    }
     if(resource==='auth'&&key==='proxy-start'&&method==='POST')return this.auth.startProxy(ctx,req.body);
     if(ctx.session.proxyParentSessionId&&resource==='auth'&&!['me','logout'].includes(key)&&!(key==='profile'&&method==='GET'))throw new ForbiddenException('Manage your platform identity from Super Admin after ending proxy access.');
     if(resource==='releases'&&key==='status'&&method==='GET')return this.releases.status(ctx);
