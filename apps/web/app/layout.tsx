@@ -9,9 +9,8 @@ import {CookieConsent} from '../../../packages/ui/legal';
 
 export async function generateMetadata():Promise<Metadata>{
  const requestHeaders=await headers();
- const forwarded=requestHeaders.get('x-forwarded-host')??requestHeaders.get('host')??'';
- const hostname=forwarded.split(',')[0].trim().split(':')[0].toLowerCase();
- const employee=hostname==='employee.techcyberwarrior.in'||hostname.startsWith('employee.');
+ const hosts=[requestHeaders.get('x-forwarded-host'),requestHeaders.get('host'),requestHeaders.get('x-original-host')].flatMap(value=>(value??'').split(',')).map(value=>value.trim().split(':')[0].toLowerCase()).filter(Boolean);
+ const employee=hosts.some(host=>host==='employee.techcyberwarrior.in'||host.includes('employee'));
  const appName=employee?'TCW Employee':'TCW HR Software';
  return {
   title:appName,
