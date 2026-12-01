@@ -9,6 +9,37 @@ export function parseWeather(body:any,city:string,country:string,now=Date.now())
  const nearest=(body?.nearest_area??body?.data?.nearest_area)?.[0],nearestCity=String(nearest?.area?.[0]?.value??'').trim(),nearestCountry=String(nearest?.country?.[0]?.value??'').trim();
  return {status:'AVAILABLE',city:nearestCity||city,country:nearestCountry||country,temperature,feelsLike:numeric(c.FeelsLikeC,-110,75),humidity:numeric(c.humidity,0,100),windKmph:numeric(c.windspeedKmph,0,500),condition:String(c.weatherDesc?.[0]?.value??'Current conditions').slice(0,100),code:String(c.weatherCode??''),fetchedAt:new Date(now).toISOString(),source:'https://wttr.in'};
 }
+
+function meteoCondition(code:number){
+ const descriptions:Record<number,string>={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Dense freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light rain showers',81:'Rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Heavy thunderstorm with hail'};
+ return descriptions[code]??'Current conditions';
+}
+async function coordinateWeather(latitude:number,longitude:number,fetcher:typeof fetch=fetch,now=Date.now()){
+ const location=`${latitude.toFixed(3)},${longitude.toFixed(3)}`,key='open-meteo:'+location,stored=cache.get(key);
+ if(stored&&stored.expiresAt>now&&stored.data)return stored.data;
+ if(stored&&stored.retryAt>now)return stored.data?{...stored.data,stale:true}:{status:'UNAVAILABLE',city:'Current location',country:''};
+ if(pending.has(key))return pending.get(key);
+ const work=(async()=>{const controller=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+   const url=new URL('https://api.open-meteo.com/v1/forecast');
+   url.searchParams.set('latitude',String(latitude));url.searchParams.set('longitude',String(longitude));
+   url.searchParams.set('current','temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m');
+   url.searchParams.set('timezone','auto');
+   const deadline=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Weather timeout'))},8000)});
+   const body=await Promise.race([(async()=>{const response=await fetcher(url.toString(),{signal:controller.signal,headers:{Accept:'application/json'}});if(!response.ok)throw Error('Weather unavailable');return response.json()})(),deadline]);
+   const current=body?.current,temperature=numeric(current?.temperature_2m,-100,65),code=numeric(current?.weather_code,0,99);
+   if(!current||temperature===null||code===null)throw Error('Invalid location weather response');
+   const data:Weather={status:'AVAILABLE',city:'Current location',country:'',temperature,feelsLike:numeric(current.apparent_temperature,-110,75),humidity:numeric(current.relative_humidity_2m,0,100),windKmph:numeric(current.wind_speed_10m,0,500),condition:meteoCondition(code),code:String(code),fetchedAt:new Date(now).toISOString(),source:'https://open-meteo.com'};
+   cache.set(key,{data,expiresAt:now+15*60000,retryAt:0});return data;
+  }catch{
+   const data=stored?.data&&Date.parse(stored.data.fetchedAt)>now-60*60000?stored.data:undefined;
+   cache.set(key,{data,expiresAt:0,retryAt:now+60000});
+   return data?{...data,stale:true}:{status:'UNAVAILABLE',city:'Current location',country:''};
+  }finally{if(timer)clearTimeout(timer);pending.delete(key)}
+ })();
+ pending.set(key,work);return work;
+}
+
 export async function cityWeather(city:string,country:string,fetcher:typeof fetch=fetch,now=Date.now()){
  const location=[city,country].filter(Boolean).join(', '),key=location.toLowerCase(),stored=cache.get(key);
  if(stored&&stored.expiresAt>now&&stored.data)return stored.data;
@@ -28,7 +59,7 @@ export async function workspaceWeather(db:Database,ctx:Context,query?:{latitude?
  else{const company=await db.tenant.findUnique({where:{id:ctx.tenantId!},select:{profile:true,timezone:true}});profile=company?.profile??{};timezone=company?.timezone||timezone}
  const city=String(profile.city??'').trim().slice(0,120),country=String(profile.country??'').trim().slice(0,80);
  const latitude=numeric(query?.latitude,-90,90),longitude=numeric(query?.longitude,-180,180);
- if(latitude!==null&&longitude!==null){const local=await cityWeather(`${latitude.toFixed(3)},${longitude.toFixed(3)}`,'');if(local.status==='AVAILABLE')return {...local,timezone,locationSource:'DEVICE'};if(city&&!/[@/\\\u0000-\u001f]/.test(city+country)){const fallback=await cityWeather(city,country);if(fallback.status==='AVAILABLE')return {...fallback,timezone,locationSource:'COMPANY',locationFallback:true}}return {...local,timezone,locationSource:'DEVICE'}}
+ if(latitude!==null&&longitude!==null){const local=await coordinateWeather(latitude,longitude);if(local.status==='AVAILABLE')return {...local,timezone,locationSource:'DEVICE'};if(city&&!/[@/\\\u0000-\u001f]/.test(city+country)){const fallback=await cityWeather(city,country);if(fallback.status==='AVAILABLE')return {...fallback,timezone,locationSource:'COMPANY',locationFallback:true}}return {...local,timezone,locationSource:'DEVICE'}}
  if(!city||/[@/\\\u0000-\u001f]/.test(city+country))return {status:'LOCATION_REQUIRED',timezone,city:'',country};
  return {...await cityWeather(city,country),timezone,locationSource:'COMPANY'};
 }
