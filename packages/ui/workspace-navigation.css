@@ -255,3 +255,18 @@ html body .navigation-design .org-navigation>button.active{border-bottom:2px sol
 .navigation-design[data-nav-collapsed=false] .sidebar>nav,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav{scrollbar-width:thin!important;scrollbar-color:#c9c3d1 transparent!important;-ms-overflow-style:auto!important}
 .navigation-design[data-nav-collapsed=false] .sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar{display:block!important;width:4px!important;height:4px!important}
 .navigation-design[data-nav-collapsed=false] .sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar-thumb{border-radius:999px!important;background:#c9c3d1!important}
+
+/* On phones, anchor notification content to the viewport so it never clips off the left edge. */
+@media(max-width:640px){
+ html body .navigation-design .notification-control{position:static!important}
+ html body .navigation-design .notification-popover{
+  position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 78px)!important;left:12px!important;right:12px!important;
+  width:auto!important;max-width:none!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 96px)!important;
+  box-sizing:border-box!important;transform:none!important;transform-origin:top center!important;border-radius:18px!important
+ }
+ html body .navigation-design .notification-popover>header{min-width:0;gap:8px;padding:13px 14px}
+ html body .navigation-design .notification-popover>header>strong{min-width:0;white-space:nowrap}
+ html body .navigation-design .notification-popover-head-actions{min-width:0;gap:6px}
+ html body .navigation-design .notification-popover-list{min-width:0;padding:5px 8px}
+ html body .navigation-design .notification-popover-empty{padding:24px 14px;overflow-wrap:anywhere}
+}
