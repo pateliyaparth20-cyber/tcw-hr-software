@@ -2,10 +2,10 @@
 import React,{useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
-import {Users,UserCheck,Building2,CalendarDays,Plus,Search,LayoutGrid,List,RefreshCw,ChevronLeft,ChevronRight,Pencil,Trash2,ClipboardCheck,Smartphone,Mail,MapPin,Clock3,ArrowUpRight,Upload,ShieldCheck,Wallet,X,Eye} from 'lucide-react';
+import {Users,UserCheck,Building2,CalendarDays,Plus,Search,LayoutGrid,List,RefreshCw,ChevronLeft,ChevronRight,Pencil,Trash2,Smartphone,Mail,MapPin,Clock3,ArrowUpRight,Upload,ShieldCheck,Wallet,X,Eye} from 'lucide-react';
 import {modules,type Row} from './config';
 import {useApp,useData,Modal,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,PhotoViewer,currencyValue,displayDate} from './core';
-import {EmployeeImportModal,EmployeeTasksModal} from './hr-operations';
+import {EmployeeImportModal} from './hr-operations';
 import {EmployeeAppAccessModal} from './modules';
 import './people.css';
 
@@ -27,7 +27,7 @@ export function PeopleDirectory(){
  const canCreate=can('employees','CREATE')&&!restricted,canEdit=can('employees','EDIT')&&!restricted,canDelete=can('employees','DELETE')&&!restricted;
  const canImport=can('employees','IMPORT')&&!restricted&&(canCreate||canEdit);
  const [search,setSearch]=useState(params.get('search')??''),[query,setQuery]=useState(search),[status,setStatus]=useState(''),[department,setDepartment]=useState(''),[branch,setBranch]=useState(''),[shift,setShift]=useState(''),[team,setTeam]=useState(params.get('teamId')??''),[sort,setSort]=useState('recent'),[page,setPage]=useState(1),[view,setView]=useState<'list'|'cards'>('list');
- const [editing,setEditing]=useState<Row|null>(null),[profile,setProfile]=useState<Row|null>(null),[deleting,setDeleting]=useState<Row|null>(null),[importing,setImporting]=useState(false),[tasks,setTasks]=useState<Row|null>(null),[access,setAccess]=useState<Row|null>(null),[photo,setPhoto]=useState<{src:string;name:string}|null>(null);
+ const [editing,setEditing]=useState<Row|null>(null),[profile,setProfile]=useState<Row|null>(null),[deleting,setDeleting]=useState<Row|null>(null),[importing,setImporting]=useState(false),[access,setAccess]=useState<Row|null>(null),[photo,setPhoto]=useState<{src:string;name:string}|null>(null);
  useEffect(()=>{if(params.get('new')==='1'&&canCreate)setEditing({})},[params,canCreate]);
  useEffect(()=>{setSearch(params.get('search')??'');setTeam(params.get('teamId')??'');setPage(1)},[params]);
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setPage(1)},250);return()=>clearTimeout(timer)},[search]);
@@ -39,7 +39,7 @@ export function PeopleDirectory(){
  const filtered=!!(search||status||department||branch||shift||team);
  function clear(){setSearch('');setQuery('');setStatus('');setDepartment('');setBranch('');setShift('');setTeam('');setPage(1)}
  const add=canCreate?<button type="button" className="btn primary" onClick={()=>setEditing(team?{teamId:team}:{})}><Plus size={18}/>Add Employee</button>:undefined;
- const actions=(p:Row)=><div className="pd-actions">{!restricted&&<button type="button" aria-label={'Checklists for '+fullName(p)} title="Joining / exit checklists" onClick={()=>setTasks(p)}><ClipboardCheck size={16}/></button>}{can('users','MANAGE')&&!restricted&&<button type="button" aria-label={'Employee App Access for '+fullName(p)} title="Employee App access" onClick={()=>setAccess(p)}><Smartphone size={16}/></button>}{canEdit&&<button type="button" aria-label="Edit employee" title={'Edit '+fullName(p)} onClick={()=>setEditing(p)}><Pencil size={16}/></button>}{canDelete&&<button type="button" className="pd-delete" aria-label="Delete employee" title={'Delete '+fullName(p)} onClick={()=>setDeleting(p)}><Trash2 size={16}/></button>}</div>;
+ const actions=(p:Row)=><div className="pd-actions">{can('users','MANAGE')&&!restricted&&<button type="button" aria-label={'Employee App Access for '+fullName(p)} title="Employee App access" onClick={()=>setAccess(p)}><Smartphone size={16}/></button>}{canEdit&&<button type="button" aria-label="Edit employee" title={'Edit '+fullName(p)} onClick={()=>setEditing(p)}><Pencil size={16}/></button>}{canDelete&&<button type="button" className="pd-delete" aria-label="Delete employee" title={'Delete '+fullName(p)} onClick={()=>setDeleting(p)}><Trash2 size={16}/></button>}</div>;
  const person=(p:Row)=><div className="pd-person">{p.photo?<button type="button" className="pd-avatar" aria-label={'Open '+fullName(p)+' photo'} onClick={()=>setPhoto({src:p.photo,name:fullName(p)})}><Avatar name={fullName(p)} src={p.photo}/></button>:<Avatar name={fullName(p)}/>}<button type="button" className="pd-person-link" onClick={()=>setProfile(p)} aria-label={'View profile of '+fullName(p)}><strong>{fullName(p)}</strong><span>{p.employeeCode}</span></button></div>;
  const change=(fn:(v:string)=>void)=>(e:React.ChangeEvent<HTMLSelectElement>)=>{fn(e.target.value);setPage(1)};
  return <div className="people-workspace">
@@ -54,9 +54,9 @@ export function PeopleDirectory(){
   </section>
   <div className="pd-footnote"><ShieldCheck size={16}/><span>Employee records and actions follow your workspace permissions.</span>{can('organization')&&<Link href="/organization">Manage organization <ArrowUpRight size={14}/></Link>}</div>
   {editing&&<EmployeeEditor employee={editing} onClose={()=>setEditing(null)}/>}
-  {profile&&<EmployeeProfile employee={profile} onClose={()=>setProfile(null)} onEdit={canEdit?p=>{setProfile(null);setEditing(p)}:undefined} onTasks={!restricted?p=>{setProfile(null);setTasks(p)}:undefined} onAccess={can('users','MANAGE')&&!restricted?p=>{setProfile(null);setAccess(p)}:undefined} onPhoto={(src,name)=>setPhoto({src,name})}/>}
+  {profile&&<EmployeeProfile employee={profile} onClose={()=>setProfile(null)} onEdit={canEdit?p=>{setProfile(null);setEditing(p)}:undefined}  onAccess={can('users','MANAGE')&&!restricted?p=>{setProfile(null);setAccess(p)}:undefined} onPhoto={(src,name)=>setPhoto({src,name})}/>}
   {deleting&&<Confirm title="Delete employee permanently?" description={`Delete ${fullName(deleting)} (${deleting.employeeCode})? This deactivates the employee, removes linked login accounts and deletes operational attendance, leave, goals, expenses, travel, checklist and document records. Assigned assets become available. Raw punches and historical payroll are retained. Operational deletions cannot be undone.`} onClose={()=>setDeleting(null)} onConfirm={()=>mutate('employees/'+deleting.id,'DELETE')}/>}
-  {importing&&<EmployeeImportModal onClose={()=>setImporting(false)}/>}{tasks&&<EmployeeTasksModal employee={tasks} onClose={()=>setTasks(null)}/>}{access&&<EmployeeAppAccessModal employee={access} onClose={()=>setAccess(null)}/>}{photo&&<PhotoViewer {...photo} onClose={()=>setPhoto(null)}/>}
+  {importing&&<EmployeeImportModal onClose={()=>setImporting(false)}/>}{access&&<EmployeeAppAccessModal employee={access} onClose={()=>setAccess(null)}/>}{photo&&<PhotoViewer {...photo} onClose={()=>setPhoto(null)}/>}
  </div>;
 }
 
@@ -71,7 +71,7 @@ function EmployeeRecordForm({row,onClose}:{row:Row;onClose:()=>void}){
  return <RecordForm fields={fields} initial={snapshot} sections={sections} formClassName="pd-employee-form" submit={snapshot.id?'Save changes':'Create employee'} onCancel={onClose} onSave={async body=>{const saved=await mutate('employees'+(snapshot.id?'/'+snapshot.id:''),snapshot.id?'PATCH':'POST',{...body,...(snapshot.id?{expectedUpdatedAt:snapshot.updatedAt}:{})});if(saved?.appAccessNote)notify(saved.appAccessNote);onClose()}}/>;
 }
 
-function EmployeeProfile({employee,onClose,onEdit,onTasks,onAccess,onPhoto}:{employee:Row;onClose:()=>void;onEdit?:(p:Row)=>void;onTasks?:(p:Row)=>void;onAccess?:(p:Row)=>void;onPhoto:(src:string,name:string)=>void}){
+function EmployeeProfile({employee,onClose,onEdit,onAccess,onPhoto}:{employee:Row;onClose:()=>void;onEdit?:(p:Row)=>void;onAccess?:(p:Row)=>void;onPhoto:(src:string,name:string)=>void}){
  const {can,currency}=useApp(),data=useData('employees/'+employee.id),[tab,setTab]=useState('overview');
  const p=data.data??employee,personal=p.personal??{};
  const tabs=[['overview','Overview'],['personal','Personal & emergency'],...(can('payroll')?[['salary','Salary & bank']]:[]),['compliance','Compliance'],['notes','Skills & notes']];
@@ -79,7 +79,7 @@ function EmployeeProfile({employee,onClose,onEdit,onTasks,onAccess,onPhoto}:{emp
  return <Modal title="Employee profile" onClose={onClose} wide className="pd-profile-modal"><div className="pd-profile">
   {data.isLoading?<Loading/>:data.error?<Failure error={data.error} retry={()=>data.refetch()}/>:<>
    <header className="pd-profile-head">{p.photo?<button type="button" className="pd-avatar" aria-label={'Open '+fullName(p)+' photo'} onClick={()=>onPhoto(p.photo,fullName(p))}><Avatar large name={fullName(p)} src={p.photo}/></button>:<Avatar large name={fullName(p)}/>}<div><span>{p.employeeCode}</span><h2>{fullName(p)}</h2><p>{p.designation||'Designation not assigned'} · {p.departmentName||'Department not assigned'}</p><Badge value={p.status}/></div></header>
-   <div className="pd-profile-actions">{onEdit&&<button type="button" className="btn primary small" onClick={()=>onEdit(p)}><Pencil size={15}/>Edit profile</button>}{onTasks&&<button type="button" className="btn secondary small" onClick={()=>onTasks(p)}><ClipboardCheck size={15}/>Checklists</button>}{onAccess&&<button type="button" className="btn secondary small" onClick={()=>onAccess(p)}><Smartphone size={15}/>Employee App Access</button>}</div>
+   <div className="pd-profile-actions">{onEdit&&<button type="button" className="btn primary small" onClick={()=>onEdit(p)}><Pencil size={15}/>Edit profile</button>}{onAccess&&<button type="button" className="btn secondary small" onClick={()=>onAccess(p)}><Smartphone size={15}/>Employee App Access</button>}</div>
    <nav className="pd-profile-tabs" aria-label="Employee profile sections">{tabs.map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</nav>
    <section key={tab} className="pd-profile-section" tabIndex={0} aria-label={tab==='overview'?'Employment details':tabs.find(t=>t[0]===tab)?.[1]}>
     {tab==='overview'&&<><h3>Employment details</h3>{facts([['Employee ID',p.employeeCode],['Email',p.email],['Mobile number',p.phone],['Team',p.teamName],['Department',p.departmentName],['Branch / location',p.branchName],['Assigned shift',p.shiftName],['Reports to',p.managerName||(p.managerId?'Not available':'HR (Company HR)')],['Employment type',human(p.employmentType)],['Joining date',displayDate(p.joiningDate)],['Work location',personal.workLocation],['Shift / roster note',personal.shiftName],['Probation end',personal.probationEnd?displayDate(personal.probationEnd):null],['Confirmation date',personal.confirmationDate?displayDate(personal.confirmationDate):null]])}</>}
