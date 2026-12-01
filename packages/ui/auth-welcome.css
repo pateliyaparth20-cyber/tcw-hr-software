@@ -1,6 +1,6 @@
 /* Shared desktop and mobile authentication, scoped away from workspace forms. */
 body:has(.auth-welcome){background:#f1edf8}
-html body .auth-refresh.auth-welcome{--primary:#7c3aed!important;--entry-ink:#28243c;display:grid;grid-template-columns:minmax(0,56%) minmax(0,44%);width:calc(100% - 80px);max-width:1120px;min-height:700px;margin:48px auto;background:#fff;border:1px solid #e8e1f1;border-radius:24px;box-shadow:0 24px 80px #3423571c;overflow:hidden}
+html body .auth-refresh.auth-welcome{--primary:#7c3aed!important;--entry-ink:#28243c;display:grid;grid-template-columns:minmax(0,56%) minmax(0,44%);width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;background:#fff;border:0;border-radius:0;box-shadow:none;overflow:hidden}
 html body .auth-welcome .entry-main{order:1;min-height:0;padding:48px 52px;background:#fff;align-items:center}
 html body .auth-welcome .entry-card{width:100%;max-width:420px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
 html body .auth-welcome .entry-side{order:2;display:flex;justify-content:flex-start;gap:0;padding:62px 36px 80px 42px;clip-path:polygon(0 0,100% 0,100% 100%,0 30%);background:conic-gradient(from 35deg at 65% 18%,#ffffff10 0deg 65deg,#00000008 65deg 125deg,transparent 125deg 240deg,#ffffff0c 240deg),conic-gradient(from 110deg at 20% 48%,transparent 0deg 95deg,#ffffff12 95deg 155deg,#0000000d 155deg 235deg,transparent 235deg),linear-gradient(155deg,#a331dc 0%,#7b30dd 35%,#593aca 63%,#21bfca 100%)!important;color:white}
@@ -39,7 +39,7 @@ html body .auth-welcome .entry-section-heading small{background:#f3eafa;color:#8
 html body .auth-welcome .entry-form .signup-short-note{background:#faf7fe;border-color:#ece3f5;color:#80718f}
 html body .auth-welcome.entry-signup{grid-template-columns:minmax(0,60%) minmax(0,40%)}
 html body .auth-welcome.entry-signup .entry-card{max-width:510px}
-@media(max-width:1000px) and (min-width:801px){html body .auth-refresh.auth-welcome{width:calc(100% - 40px);margin:24px auto;grid-template-columns:minmax(0,58%) minmax(0,42%)}html body .auth-welcome .entry-main{padding:40px 30px}html body .auth-welcome .entry-side{padding:54px 26px}html body .auth-welcome .entry-copy h1{font-size:44px}}
+@media(max-width:1000px) and (min-width:801px){html body .auth-refresh.auth-welcome{width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;grid-template-columns:minmax(0,58%) minmax(0,42%)}html body .auth-welcome .entry-main{padding:40px 30px}html body .auth-welcome .entry-side{padding:54px 26px}html body .auth-welcome .entry-copy h1{font-size:44px}}
 @media(max-width:800px){
  html body .auth-refresh.auth-welcome,html body .auth-refresh.auth-welcome.entry-signup{display:block;width:100%;max-width:none;min-height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;overflow:visible;background:#fff}
  html body .auth-welcome .entry-side{display:flex;min-height:285px;padding:28px 24px 64px;clip-path:none;align-items:center;background:radial-gradient(ellipse at 5% 100%,#6532b9 0%,#6532b900 57%),radial-gradient(ellipse at 95% 0%,#944bd0 0%,#944bd000 60%),linear-gradient(120deg,#a541cf,#7439d4)!important}
