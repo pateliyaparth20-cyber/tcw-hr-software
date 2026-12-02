@@ -264,3 +264,42 @@
  .employee-home-clock-weather .workspace-clock time>strong{font-size:1.55rem!important}
  .employee-home-clock-weather .workspace-clock-date{font-size:.62rem!important}
 }
+
+/* Compact, high-contrast employee clock and live weather card. */
+.employee-home-clock-weather{box-sizing:border-box;width:min(100%,460px);min-width:0;padding:14px 15px;border:1px solid #eee7f5;border-radius:22px;background:#fff;box-shadow:0 8px 24px rgba(53,30,80,.06)}
+.employee-home-clock-weather .clock-weather{grid-template-columns:minmax(145px,.95fr) minmax(0,1fr);align-items:stretch;gap:14px}
+.employee-home-clock-weather .workspace-clock{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;min-width:0;padding:14px 15px;border:1px solid #eee6f6;border-right:1px solid #eee6f6;border-radius:18px;background:#faf7fd;text-align:left}
+.employee-home-clock-weather .workspace-clock time{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.employee-home-clock-weather .workspace-clock time>strong{color:#1d2939!important;font-size:clamp(1.65rem,6vw,2.05rem)!important;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.055em;line-height:1.05}
+.employee-home-clock-weather .workspace-clock time>.clock-period{color:#1d2939!important;font-size:1rem!important;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.employee-home-clock-weather .workspace-clock .workspace-clock-date{color:#748293;font-size:.78rem;line-height:1.3;white-space:nowrap}
+.employee-home-clock-weather .workspace-clock .workspace-clock-zone{width:fit-content;padding:4px 10px;border-radius:999px;background:#f0e9fa;color:#7040a0;font-size:.7rem;font-weight:750}
+.employee-home-clock-weather .workspace-weather{align-content:center;gap:5px;min-width:0;color:#667085;font-size:.76rem}
+.employee-home-clock-weather .weather-value{gap:8px;color:#7140a0}
+.employee-home-clock-weather .weather-value svg{width:26px;height:26px}
+.employee-home-clock-weather .weather-value strong{color:#7140a0;font-size:1.8rem;font-weight:750;line-height:1.1}
+.employee-home-clock-weather .workspace-weather>span{color:#697586;font-size:.92rem;font-weight:750;line-height:1.3;white-space:normal}
+.employee-home-clock-weather .workspace-weather small{color:#697586;font-size:.68rem;line-height:1.35}
+.employee-home-clock-weather .workspace-weather .weather-source a{color:#7b5b96;text-decoration:none}
+.employee-home-clock-weather .workspace-weather .weather-source a:hover{text-decoration:underline}
+.employee-home-clock-weather .workspace-weather button{margin-top:2px;font-size:.76rem}
+@media(max-width:820px){
+ .employee-home-clock-weather{width:100%;max-width:none;padding:13px}
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(0,.98fr) minmax(0,1fr);gap:12px}
+}
+@media(max-width:420px){
+ .employee-home-clock-weather .workspace-clock{padding:12px 11px}
+ .employee-home-clock-weather .workspace-clock time>strong{font-size:clamp(1.42rem,7vw,1.72rem)!important}
+ .employee-home-clock-weather .workspace-clock time>.clock-period{font-size:.84rem!important}
+ .employee-home-clock-weather .workspace-clock .workspace-clock-date{font-size:.68rem}
+ .employee-home-clock-weather .workspace-weather{font-size:.7rem}
+ .employee-home-clock-weather .weather-value strong{font-size:1.55rem}
+ .employee-home-clock-weather .workspace-weather small{font-size:.62rem}
+}
+@media(max-width:360px){
+ .employee-home-clock-weather{padding:10px}
+ .employee-home-clock-weather .clock-weather{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px}
+ .employee-home-clock-weather .workspace-clock{padding:10px 8px}
+ .employee-home-clock-weather .workspace-clock time>strong{font-size:1.35rem!important}
+ .employee-home-clock-weather .workspace-clock time>.clock-period{font-size:.75rem!important}
+}
