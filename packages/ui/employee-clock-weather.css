@@ -132,3 +132,83 @@
  .employee-home-clock-weather .workspace-clock time>strong{font-size:1rem!important}
  .employee-home-clock-weather .workspace-clock time>span{font-size:.62rem!important}
 }
+
+/* Refined employee clock: a clear local-time block beside the live weather. */
+.employee-home-clock-weather .clock-weather{
+ display:grid!important;
+ grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)!important;
+ align-items:stretch!important;
+ gap:0!important;
+}
+.employee-home-clock-weather .workspace-clock{
+ display:flex!important;
+ min-width:0;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:center;
+ gap:9px!important;
+ padding:2px 14px 2px 2px!important;
+ border-right:1px solid #e8e0f1!important;
+ text-align:left!important;
+}
+.employee-home-clock-weather .workspace-clock-heading{
+ display:flex;
+ align-items:center;
+ gap:6px;
+ color:#8661b1;
+ font-size:.63rem;
+ font-weight:800;
+ letter-spacing:.12em;
+}
+.employee-home-clock-weather .workspace-clock time{
+ display:flex!important;
+ align-items:baseline;
+ gap:4px;
+ white-space:nowrap;
+}
+.employee-home-clock-weather .workspace-clock time>strong{
+ color:#341657!important;
+ font-size:clamp(1.65rem,7vw,2.25rem)!important;
+ font-weight:800;
+ font-variant-numeric:tabular-nums;
+ letter-spacing:-.045em;
+ line-height:1!important;
+}
+.employee-home-clock-weather .workspace-clock time>.clock-seconds{
+ color:#8b71a8!important;
+ font-size:.9rem!important;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.employee-home-clock-weather .workspace-clock-date{
+ color:#667085!important;
+ font-size:.75rem!important;
+ line-height:1.3;
+ white-space:normal!important;
+}
+.employee-home-clock-weather .workspace-clock-zone{
+ width:fit-content;
+ padding:4px 8px;
+ border:1px solid #ece5f4;
+ border-radius:999px;
+ background:#f8f5fc;
+ color:#77559c!important;
+ font-size:.62rem!important;
+ font-weight:700;
+ letter-spacing:.04em;
+}
+.employee-home-clock-weather .workspace-weather{
+ align-content:center;
+ gap:5px!important;
+ padding-left:14px;
+ font-size:.76rem!important;
+}
+@media(max-width:380px){
+ .employee-home-clock-weather .clock-weather{
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important;
+ }
+ .employee-home-clock-weather .workspace-clock{padding-right:9px!important}
+ .employee-home-clock-weather .workspace-clock time>strong{font-size:1.5rem!important}
+ .employee-home-clock-weather .workspace-clock time>.clock-seconds{font-size:.75rem!important}
+ .employee-home-clock-weather .workspace-weather{padding-left:9px}
+}
