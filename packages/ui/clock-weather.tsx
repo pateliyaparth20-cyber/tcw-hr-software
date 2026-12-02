@@ -90,15 +90,19 @@ export function ClockWeather(){
    <span className="workspace-clock-zone">{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</span>
   </div>
   <div className="workspace-weather" aria-label={fromDevice?'Weather at your current location':'Company location weather'}>
-   {location.status==='pending'?<>
-    <CloudSun size={24}/><span>Requesting phone location…</span><small>Allow location access to show nearby weather.</small>
+   {location.status==='pending'||(deviceWeather&&q.isLoading)?<>
+    <CloudSun size={24}/><span role="status">Loding</span>
    </>:available?<>
     <div className="weather-value"><Icon size={24}/><strong>{Math.round(weather.temperature)}°C</strong></div>
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
-    <small>{weather.condition}</small>
+    <small>
+     {weather.condition}
+     {weather.source?.includes('open-meteo')&&<>
+      {' · '}<a href="https://open-meteo.com/en/license" target="_blank" rel="noreferrer" aria-label="Open-Meteo weather data and license">Open-Meteo</a>
+     </>}
+    </small>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known data · ':''}Updated {updated?`${updated.time} ${updated.period}`:'—'}</small>
-    {weather.source?.includes('open-meteo')?<small className="weather-source"><a href="https://open-meteo.com/en/license" target="_blank" rel="noreferrer">Weather data by Open-Meteo</a></small>:null}
     {locationMessage&&<small role="status">{locationMessage}</small>}
     <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
    </>:weather?.status==='LOCATION_REQUIRED'?<>
