@@ -21,7 +21,7 @@ async function reversePlace(latitude:number,longitude:number,fetcher:typeof fetc
   const hit=placeCache.get(key);if(hit&&hit.expiresAt>Date.now())return hit.place;
   const delay=Math.max(0,1000-(Date.now()-lastGeocodeAt));if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
   lastGeocodeAt=Date.now();
-  const root=(process.env.NOMINATIM_BASE_URL||'https://nominatim.openstreetmap.org').replace(/\\/+$/,'');
+    const root=(process.env.NOMINATIM_BASE_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/g,'');
   const url=new URL(root+'/reverse');url.searchParams.set('lat',String(lat));url.searchParams.set('lon',String(lon));url.searchParams.set('format','jsonv2');url.searchParams.set('zoom','10');url.searchParams.set('addressdetails','1');url.searchParams.set('accept-language','en');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4000);
   try{
