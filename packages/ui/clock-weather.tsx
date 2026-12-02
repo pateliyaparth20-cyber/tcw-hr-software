@@ -12,6 +12,8 @@ type DeviceLocation=
  | {status:'unsupported'}
  | {status:'unavailable'};
 
+function clockTime(value:Date|string,timezone:string){const parts=new Intl.DateTimeFormat('en-IN',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hour12:true}).formatToParts(new Date(value)),hour=parts.find(p=>p.type==='hour')?.value??'—',minute=parts.find(p=>p.type==='minute')?.value??'—',period=(parts.find(p=>p.type==='dayPeriod')?.value??'').toUpperCase();return {time:`${hour}:${minute}`,period}}
+
 function meteoCondition(code:number){
  const descriptions:Record<number,string>={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Dense freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Light rain showers',81:'Rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Heavy thunderstorm with hail'};
  return descriptions[code]??'Current conditions';
@@ -66,6 +68,7 @@ export function ClockWeather(){
  const deviceZone=typeof Intl!=='undefined'?Intl.DateTimeFormat().resolvedOptions().timeZone:'';
  const zone=deviceZone||weather?.timezone||session.company?.timezone||'Asia/Kolkata';
  const format=(options:Intl.DateTimeFormatOptions)=>now?.toLocaleString('en-IN',{timeZone:zone,...options})??'—';
+ const clock=now?clockTime(now,zone):{time:'—',period:''},updated=weather?.fetchedAt?clockTime(weather.fetchedAt,zone):null;
  const Icon=/rain|drizzle|shower|thunder/i.test(weather?.condition??'')?CloudRain:/clear|sunny/i.test(weather?.condition??'')?Sun:/overcast|cloudy/i.test(weather?.condition??'')?Cloud:CloudSun;
  const fromDevice=weather?.locationSource==='DEVICE';
  const locationMessage=location.status==='denied'
@@ -81,7 +84,7 @@ export function ClockWeather(){
  return <div className="clock-weather">
   <div className="workspace-clock">
    <time dateTime={now?.toISOString()}>
-    <strong>{format({hour:'2-digit',minute:'2-digit',hour12:true})}</strong>
+    <strong>{clock.time}</strong><span className="clock-period">{clock.period}</span>
    </time>
    <span className="workspace-clock-date">{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
    <span className="workspace-clock-zone">{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</span>
@@ -94,8 +97,8 @@ export function ClockWeather(){
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
     <small>{weather.condition}</small>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
-    <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hour12:true})}</small>
-    {weather.attribution&&<small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></small>}
+    <small>{weather.stale?'Last known data · ':''}Updated {updated?`${updated.time} ${updated.period}`:'—'}</small>
+    {weather.source?.includes('open-meteo')?<small className="weather-source"><a href="https://open-meteo.com/en/license" target="_blank" rel="noreferrer">Weather data by Open-Meteo</a></small>:null}
     {locationMessage&&<small role="status">{locationMessage}</small>}
     <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
    </>:weather?.status==='LOCATION_REQUIRED'?<>
