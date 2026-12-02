@@ -44,7 +44,7 @@ export function ClockWeather(){
   navigator.geolocation.getCurrentPosition(
    point=>setLocation({status:'current',latitude:point.coords.latitude,longitude:point.coords.longitude}),
    error=>setLocation(error.code===1?{status:'denied'}:{status:'unavailable'}),
-   {enableHighAccuracy:false,maximumAge:5*60*1000,timeout:12000}
+   {enableHighAccuracy:true,maximumAge:60*1000,timeout:15000}
   );
  },[deviceWeather]);
 
@@ -91,15 +91,12 @@ export function ClockWeather(){
   </div>
   <div className="workspace-weather" aria-label={fromDevice?'Weather at your current location':'Company location weather'}>
    {location.status==='pending'||(deviceWeather&&q.isLoading)?<>
-    <CloudSun size={24}/><span role="status">Loding</span>
+    <CloudSun size={24}/><span role="status">Loading…</span>
    </>:available?<>
     <div className="weather-value"><Icon size={24}/><strong>{Math.round(weather.temperature)}°C</strong></div>
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
     <small>
      {weather.condition}
-     {weather.source?.includes('open-meteo')&&<>
-      {' · '}<a href="https://open-meteo.com/en/license" target="_blank" rel="noreferrer" aria-label="Open-Meteo weather data and license">Open-Meteo</a>
-     </>}
     </small>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known data · ':''}Updated {updated?`${updated.time} ${updated.period}`:'—'}</small>
