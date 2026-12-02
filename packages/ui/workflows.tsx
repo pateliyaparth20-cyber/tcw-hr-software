@@ -137,7 +137,7 @@ export function PayrollPage(){
  if(restricted){
   if(tab==='tax')return <><button className="btn secondary" onClick={()=>setTab('runs')}>Back to payslips</button><TaxPanel self/></>;
   const slips=rows;
-  const slipMonths=[...new Set(slips.map(r=>String(r.run?.month??r.month)).filter(v=>/^\\d{4}-\\d{2}$/.test(v)))].sort((a,b)=>b.localeCompare(a));
+  const slipMonths=[...new Set(slips.map(r=>String(r.run?.month??r.month)).filter(v=>/^\d{4}-\d{2}$/.test(v)))].sort((a,b)=>b.localeCompare(a));
   const activeSlipMonth=slipMonths.includes(slipMonth)?slipMonth:slipMonths[0]??'';
   const monthSlips=slips.filter(r=>String(r.run?.month??r.month)===activeSlipMonth);
   const current=slips.find(r=>r.id===detail?.id)??detail;
