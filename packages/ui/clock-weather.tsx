@@ -81,7 +81,7 @@ export function ClockWeather(){
  return <div className="clock-weather">
   <div className="workspace-clock">
    <time dateTime={now?.toISOString()}>
-    <strong>{format({hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})}</strong>
+    <strong>{format({hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</strong>
     <span>{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
    </time>
    <small>{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</small>
@@ -94,7 +94,7 @@ export function ClockWeather(){
     <span>{weather.city}{weather.country?', '+weather.country:''}</span>
     <small>{weather.condition}</small>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
-    <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit'})} · {fromDevice?'Current location':'Company city'}</small>
+    <small>{weather.stale?'Last known weather · ':''}Updated {new Date(weather.fetchedAt).toLocaleTimeString('en-IN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hour12:false})}</small>
     {weather.attribution&&<small>{weather.attribution}</small>}
     {locationMessage&&<small role="status">{locationMessage}</small>}
     <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
