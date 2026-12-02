@@ -479,12 +479,12 @@ export class Workflows {
       const employees=await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null,...(scope?{id:{in:scope}}:{})},select:{id:true,firstName:true,lastName:true,employeeCode:true,photo:true,departmentId:true,branchId:true,shiftId:true}});
       const employeeIds=employees.map(e=>e.id),since=new Date(Date.now()-36*3600000);
       const [events,punches,shifts]=await Promise.all([
-        this.db.activityEvent.findMany({where:{tenantId:tid,eventTime:{gte:new Date(Date.now()-24*3600000)},...(scope?{employeeId:{in:scope}}:{})},orderBy:{eventTime:'desc'},take:5000}),
+        this.db.activityEvent.findMany({where:{tenantId:tid,eventTime:{gte:new Date(Date.now()-48*3600000)},...(scope?{employeeId:{in:scope}}:{})},orderBy:{eventTime:'desc'},take:5000}),
         employeeIds.length?this.db.attendancePunch.findMany({where:{tenantId:tid,employeeId:{in:employeeIds},punchTime:{gte:since}},orderBy:{punchTime:'asc'},select:{employeeId:true,punchTime:true,punchType:true,verificationType:true,rawPayload:true}}):[],
         this.db.shift.findMany({where:{tenantId:tid},select:{id:true,startMinute:true,endMinute:true,timezone:true,breakMinutes:true,punchDrivenBreaks:true,flexibleBreakAnytime:true,breakStartMinute:true,breakEndMinute:true}})
       ]),shiftById=new Map(shifts.map(s=>[s.id,s]));
       return {items:employees.map(e=>{
-        const rawEmployeePunches=punches.filter(p=>p.employeeId===e.id),allEmployeePunches=attendanceCalculationPunches(rawEmployeePunches),latest=events.find(v=>v.employeeId===e.id),shift=e.shiftId?shiftById.get(e.shiftId):undefined,now=new Date();
+        const rawEmployeePunches=punches.filter(p=>p.employeeId===e.id),allEmployeePunches=attendanceCalculationPunches(rawEmployeePunches),employeeEvents=events.filter(v=>v.employeeId===e.id).sort((a,b)=>+a.eventTime-+b.eventTime),latest=employeeEvents.at(-1),shift=e.shiftId?shiftById.get(e.shiftId):undefined,now=new Date();let meetingStart:Date|null=null,meetingWith:string|null=null,meetingTopic:string|null=null,meetingSeconds=0;for(const ev of employeeEvents){if(ev.status==='MEETING'){if(!meetingStart){meetingStart=ev.eventTime;meetingWith=ev.domain??null;meetingTopic=ev.app??null}}else if(meetingStart){meetingSeconds+=Math.max(0,Math.floor((+ev.eventTime-+meetingStart)/1000));meetingStart=null;meetingWith=null;meetingTopic=null}}if(meetingStart)meetingSeconds+=Math.max(0,Math.floor((+now-+meetingStart)/1000));const activity={meetingSeconds,meetingSince:latest?.status==='MEETING'?meetingStart:null,meetingWith:latest?.status==='MEETING'?meetingWith:null,meetingTopic:latest?.status==='MEETING'?meetingTopic:null};
         let employeePunches=allEmployeePunches,insideShift=false,activeBreakState:'BREAK'|'OVER_BREAK'|null=null,shiftStart:Date|null=null,shiftEnd:Date|null=null,breakWindow:ReturnType<typeof shiftBreakWindow>=null,flexibleBreakAnytime=false;
         if(shift){
           const workDay=attendanceWorkdayDate(now,shift.startMinute,shift.endMinute,shift.timezone),night=shift.endMinute<=shift.startMinute;
@@ -492,7 +492,7 @@ export class Workflows {
           employeePunches=allEmployeePunches.filter(p=>attendanceWorkdayDate(p.punchTime,shift.startMinute,shift.endMinute,shift.timezone)===workDay);
         }
         let open:any=null,lastPunch:any=null;for(const p of employeePunches){lastPunch=p;if(p.punchType==='IN'){if(!open)open=p}else if(open)open=null}
-        const punchBreaks=attendancePunchDrivenBreaks(shift??{},employeePunches);flexibleBreakAnytime=punchBreaks&&flexibleBreakAnytime;if(open){const automaticBreak=!!shift&&!punchBreaks&&insideShift&&!!breakWindow&&now>=breakWindow.start&&now<breakWindow.end,status=automaticBreak?'BREAK':'WORKING';return {...e,event:{eventTime:automaticBreak?breakWindow!.start:open.punchTime,source:open.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':open.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status},status};}
+        const punchBreaks=attendancePunchDrivenBreaks(shift??{},employeePunches);flexibleBreakAnytime=punchBreaks&&flexibleBreakAnytime;if(open){const automaticBreak=!!shift&&!punchBreaks&&insideShift&&!!breakWindow&&now>=breakWindow.start&&now<breakWindow.end,status=latest?.status==='MEETING'?'MEETING':automaticBreak?'BREAK':'WORKING';return {...e,...activity,event:{...(latest?.status==='MEETING'?latest:{}),eventTime:latest?.status==='MEETING'?latest.eventTime:automaticBreak?breakWindow!.start:open.punchTime,source:latest?.status==='MEETING'?'PORTAL':open.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':open.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status},status};}
         if(lastPunch?.punchType==='OUT'&&insideShift&&shift&&shiftStart&&shiftEnd){
           const allowedBreakSeconds=Math.max(0,Number(shift.breakMinutes??0))*60;let completedPunchBreak=false,usedScheduledBreakSeconds=0;
           for(let i=0;i<employeePunches.length-1;i++){const out=employeePunches[i],next=employeePunches[i+1];if(out.punchType!=='OUT'||next.punchType!=='IN')continue;const eligible=flexibleBreakAnytime?out.punchTime>=shiftStart&&out.punchTime<shiftEnd:!!breakWindow&&isScheduledBreakOut(out.punchTime,breakWindow.start,breakWindow.end);if(!eligible)continue;completedPunchBreak=true;if(flexibleBreakAnytime)break;const gapSeconds=Math.max(0,Math.floor((Math.min(next.punchTime.getTime(),shiftEnd.getTime())-out.punchTime.getTime())/1000));usedScheduledBreakSeconds+=allocateBreakUsageSeconds(gapSeconds,usedScheduledBreakSeconds,allowedBreakSeconds).breakSeconds;}
@@ -502,15 +502,15 @@ export class Workflows {
             const currentGapSeconds=Math.max(0,Math.floor((Math.min(now.getTime(),shiftEnd.getTime())-lastPunch.punchTime.getTime())/1000));activeBreakState=punchBreaks?(currentGapSeconds>Math.max(0,allowedBreakSeconds-usedScheduledBreakSeconds)?'OVER_BREAK':'BREAK'):(Math.floor((now.getTime()-breakWindow.end.getTime())/1000)>0?'OVER_BREAK':'BREAK');
           }
         }
-        if(lastPunch?.punchType==='OUT'&&insideShift&&activeBreakState)return {...e,event:{eventTime:lastPunch.punchTime,source:lastPunch.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':lastPunch.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status:activeBreakState},status:activeBreakState};
-        if(lastPunch?.punchType==='OUT'&&insideShift)return {...e,event:{eventTime:lastPunch.punchTime,source:lastPunch.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':lastPunch.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status:'OUT'},status:'OUT'};
-        return {...e,event:latest,status:latest&&Date.now()-+latest.eventTime<120000?latest.status:'OFFLINE'};
+        if(lastPunch?.punchType==='OUT'&&insideShift&&activeBreakState)return {...e,...activity,event:{eventTime:lastPunch.punchTime,source:lastPunch.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':lastPunch.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status:activeBreakState},status:activeBreakState};
+        if(lastPunch?.punchType==='OUT'&&insideShift)return {...e,...activity,event:{eventTime:lastPunch.punchTime,source:lastPunch.verificationType==='PHONE_BIOMETRIC'?'Phone biometric':lastPunch.verificationType==='FACE_SCAN'?'Mobile Face':'Attendance',status:'OUT'},status:'OUT'};
+        return {...e,...activity,event:latest,status:latest&&(latest.status==='MEETING'||Date.now()-+latest.eventTime<120000)?latest.status:'OFFLINE'};
       }),events};
     }
     if(!ctx.user.employeeId)throw new BadRequestException('Link your user account to an employee before setting activity.');
-    const input=z.object({status:z.enum(['WORKING','MEETING','BREAK','IDLE','OFFLINE']),sourceId:z.string().min(1).max(100)}).strict().parse(body);
+    const input=z.object({status:z.enum(['WORKING','MEETING','BREAK','IDLE','OFFLINE']),sourceId:z.string().min(1).max(100),meetingWith:z.string().trim().max(120).optional(),meetingTopic:z.string().trim().max(160).optional()}).strict().parse(body);if(input.status==='MEETING'&&!input.meetingWith)throw new BadRequestException('Enter who the meeting is with.');
     await assertEmployee(this.db,ctx,ctx.user.employeeId);
-    const row=await this.db.activityEvent.upsert({where:{tenantId_sourceId:{tenantId:tid,sourceId:input.sourceId}},create:{tenantId:tid,employeeId:ctx.user.employeeId,status:input.status,sourceId:input.sourceId,eventTime:new Date(),source:'PORTAL'},update:{}});return row;
+    const row=await this.db.activityEvent.upsert({where:{tenantId_sourceId:{tenantId:tid,sourceId:input.sourceId}},create:{tenantId:tid,employeeId:ctx.user.employeeId,status:input.status,sourceId:input.sourceId,eventTime:new Date(),source:'PORTAL',...(input.status==='MEETING'?{domain:input.meetingWith,app:input.meetingTopic||'Meeting'}:{})},update:{}});return row;
   }
   async exit(ctx:Context,recordId:string,body:any){
     const tid=tenant(ctx);requirePermission(ctx,'exit','APPROVE');
