@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {CloudSun,CloudRain,Cloud,Sun,RefreshCw,Clock3} from 'lucide-react';
+import {CloudSun,CloudRain,Cloud,Sun,RefreshCw} from 'lucide-react';
 import {api,useApp,useData} from './core';
 
 type DeviceLocation=
@@ -80,10 +80,8 @@ export function ClockWeather(){
 
  return <div className="clock-weather">
   <div className="workspace-clock">
-   <div className="workspace-clock-heading"><Clock3 size={15}/><span>LOCAL TIME</span></div>
    <time dateTime={now?.toISOString()}>
     <strong>{format({hour:'2-digit',minute:'2-digit',hour12:false})}</strong>
-    <span className="clock-seconds">{format({second:'2-digit'})}</span>
    </time>
    <span className="workspace-clock-date">{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
    <span className="workspace-clock-zone">{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</span>
