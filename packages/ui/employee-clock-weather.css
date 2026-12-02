@@ -212,3 +212,55 @@
  .employee-home-clock-weather .workspace-clock time>.clock-seconds{font-size:.75rem!important}
  .employee-home-clock-weather .workspace-weather{padding-left:9px}
 }
+
+/* Minimal digital time tile based on the employee's clock reference. */
+.employee-home-clock-weather .workspace-clock{
+ display:flex!important;
+ min-width:0;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:center;
+ gap:8px!important;
+ padding:12px!important;
+ border:1px solid #eee8f4!important;
+ border-right:1px solid #eee8f4!important;
+ border-radius:15px;
+ background:#faf8fd;
+ text-align:left!important;
+}
+.employee-home-clock-weather .workspace-clock-heading{display:none!important}
+.employee-home-clock-weather .workspace-clock time{
+ display:block!important;
+ white-space:nowrap;
+}
+.employee-home-clock-weather .workspace-clock time>strong{
+ color:#242936!important;
+ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+ font-size:clamp(1.75rem,7.1vw,2.3rem)!important;
+ font-weight:750;
+ font-variant-numeric:tabular-nums;
+ letter-spacing:-.065em;
+ line-height:1!important;
+}
+.employee-home-clock-weather .workspace-clock time>.clock-seconds{display:none!important}
+.employee-home-clock-weather .workspace-clock-date{
+ color:#737b89!important;
+ font-size:.68rem!important;
+ line-height:1.3;
+ white-space:normal!important;
+}
+.employee-home-clock-weather .workspace-clock-zone{
+ padding:3px 8px;
+ border:0!important;
+ border-radius:999px;
+ background:#eee8f7!important;
+ color:#70548d!important;
+ font-size:.6rem!important;
+ font-weight:750;
+ letter-spacing:.06em;
+}
+@media(max-width:380px){
+ .employee-home-clock-weather .workspace-clock{padding:10px!important}
+ .employee-home-clock-weather .workspace-clock time>strong{font-size:1.55rem!important}
+ .employee-home-clock-weather .workspace-clock-date{font-size:.62rem!important}
+}
