@@ -1,0 +1,18 @@
+.whatsapp-content,.whatsapp-block,.whatsapp-block fieldset{display:grid;gap:14px}
+.whatsapp-block{min-width:0;border-bottom:1px solid #e7e0ef;padding:0 0 18px}
+.whatsapp-block:last-child{border-bottom:0;padding-bottom:0}
+.whatsapp-block h3,.whatsapp-block p,.whatsapp-metrics{margin:0}
+.whatsapp-block fieldset{min-width:0;border:0;padding:0;margin:0}
+.whatsapp-grid,.whatsapp-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.whatsapp-metrics div{min-width:0;padding:12px;background:#f7f4fb;border-radius:9px}
+.whatsapp-metrics dt{color:#4c435d;font-size:.86rem}
+.whatsapp-metrics dd{margin:6px 0 0;font-weight:700;overflow-wrap:anywhere}
+.whatsapp-actions,.whatsapp-confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.whatsapp-confirm{flex-wrap:nowrap}
+.whatsapp-block button{justify-self:start}
+.whatsapp-notice,.whatsapp-warning{margin:0;border-radius:8px;padding:10px 12px}
+.whatsapp-notice{background:#eef8f1;color:#24452c}
+.whatsapp-warning{background:#fff3dd;color:#704300}
+.whatsapp-table{overflow-x:auto}
+.whatsapp-table table{width:100%;border-collapse:collapse}
+.whatsapp-table :is(th,td){text-align:left;padding:9px;border-bottom:1px solid #eee}
