@@ -4,3 +4,54 @@
 @media(prefers-reduced-motion:reduce){.py-overview *,.py-employee-panel *{scroll-behavior:auto!important;transition:none!important}}
 .py-table-scroll{padding-bottom:8px}.py-table-footer{margin-top:0}.py-table-scroll tbody:has(tr:nth-child(4)) tr:nth-last-child(-n+2) .py-row-menu>div{top:auto;bottom:29px}.py-table-scroll td{color:#796386}.py-table-scroll th{color:#826991}.py-person strong{color:#6b4c80}.py-expense-legend>div>span,.py-metric small,.py-action-card small,.py-budget-value small{color:#857192}.payroll-v4-head h1{font-size:29px;letter-spacing:-.8px}.payroll-v4-head p{max-width:590px;font-size:12px;line-height:1.8}
 .payroll-settings-hub>header{margin:25px 0 20px}.payroll-settings-hub>header>span{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#9b83b0}.payroll-settings-hub h1{font-size:28px;letter-spacing:-.8px;color:#50336a;margin:8px 0}.payroll-settings-hub>header>p{font-size:13px;color:#927ca5;line-height:1.8;margin:0}.payroll-settings-hub-nav{display:flex;flex-wrap:wrap;gap:7px;background:#fff;border:1px solid #e7ddf0;border-radius:12px;padding:9px;margin-bottom:22px}.payroll-settings-hub-nav button{border:0;border-radius:8px;padding:11px 15px;min-height:40px;background:#faf7fd;color:#8c6da2;font-size:12px}.payroll-settings-hub-nav button.active{background:#eee3fc;color:#783bb3;font-weight:650}.payroll-settings-hub-nav button:focus-visible{outline:3px solid #be97df;outline-offset:2px}@media(max-width:600px){.payroll-settings-hub-nav{gap:6px;padding:7px}.payroll-settings-hub-nav button{flex:1 1 140px;padding:10px;font-size:11px}.payroll-settings-hub h1{font-size:24px}}
+
+
+/* Payroll details accordion and help note */
+.py-calculation-details{margin:16px 20px 0;border:1px solid #e3e8f0;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(41,54,77,.04)}
+.py-calculation-details>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;min-height:58px;padding:12px 16px;background:#fff;color:#344256;cursor:pointer}
+.py-calculation-details>summary::-webkit-details-marker{display:none}
+.py-calculation-details>summary::marker{content:""}
+.py-calculation-details>summary>span{display:grid;gap:3px;min-width:0}
+.py-calculation-details>summary strong{font-size:13px;line-height:1.4;color:#344256;font-weight:650}
+.py-calculation-details>summary small{font-size:12px;line-height:1.4;color:#718096;font-weight:400}
+.py-calculation-details>summary>svg{flex:0 0 auto;color:#6e43cb;transition:transform .18s ease}
+.py-calculation-details[open]>summary{background:#f8f9fc;border-bottom:1px solid #e3e8f0}
+.py-calculation-details[open]>summary>svg{transform:rotate(90deg)}
+.py-calculation-details>.table-scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:0;border:0;border-radius:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#c9cfe0 #f6f7fa}
+.py-calculation-details>.table-scroll table{min-width:1120px;font-size:12px}
+.py-calculation-details>.table-scroll th{padding:12px 14px;color:#59677c;background:#f3f5f9;font-size:11px;font-weight:650}
+.py-calculation-details>.table-scroll td{padding:12px 14px;color:#526176;font-size:12px}
+.py-calculation-details>.table-scroll tr:nth-child(even) td{background:#fbfcfe}
+.py-calculation-details>.table-scroll .badge{white-space:nowrap}
+.payroll-v2-run>.form-help{display:flex;align-items:center;min-height:50px;margin:0;padding:12px 20px;border-top:1px solid #e9edf3;background:#f8f9fc;color:#58677d;font-size:13px;line-height:1.55}
+
+/* Consistent, readable payroll confirmation dialogs */
+.modal.payroll-confirm-dialog{width:min(560px,calc(100vw - 32px));max-width:560px;max-height:min(86dvh,620px);overflow:hidden;border:1px solid #e2e7ef;border-radius:20px;background:#fff;box-shadow:0 26px 80px rgba(22,32,52,.24)}
+.modal.payroll-confirm-dialog::backdrop{background:rgba(23,31,48,.46);backdrop-filter:blur(3px)}
+.payroll-confirm-dialog .modal-head{display:flex;align-items:center;gap:16px;padding:18px 22px;background:linear-gradient(115deg,#f7f5ff,#fff);border-bottom:1px solid #e8eaf0}
+.payroll-confirm-dialog .modal-head h2{margin:0;color:#28364b;font-size:19px;line-height:1.35;font-weight:700}
+.payroll-confirm-dialog .modal-head .icon-button{flex:0 0 auto;color:#667085;border-radius:11px}
+.payroll-confirm-dialog .modal-body{max-height:calc(86dvh - 76px);overflow:auto;padding:22px;color:#4d5c72}
+.payroll-confirm-dialog .modal-body>p:not(.form-error){margin:0;color:#526176;font-size:14px;line-height:1.7}
+.payroll-confirm-dialog .form-error{margin-top:14px}
+.payroll-confirm-dialog .form-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding:16px 0 0;border-top:1px solid #e8eaf0;background:transparent;position:static}
+.payroll-confirm-dialog .form-footer>.btn{min-width:108px;min-height:42px;border-radius:11px;font-size:14px;font-weight:650}
+.payroll-confirm-dialog .form-footer>.btn.secondary{background:#fff;color:#475569;border:1px solid #d8dee8}
+.payroll-confirm-dialog .form-footer>.btn.danger{background:#dc4652;color:#fff;border:1px solid #dc4652;box-shadow:0 5px 14px rgba(220,70,82,.16)}
+.payroll-confirm-dialog .form-footer>.btn:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
+@media(max-width:760px){
+ .py-calculation-details{margin:14px 12px 0;border-radius:12px}
+ .py-calculation-details>summary{min-height:62px;padding:12px 13px;gap:10px}
+ .py-calculation-details>summary strong{font-size:12px}
+ .py-calculation-details>summary small{font-size:11px}
+ .py-calculation-details>.table-scroll table{min-width:1040px}
+ .py-calculation-details>.table-scroll th,.py-calculation-details>.table-scroll td{padding:11px 12px}
+ .payroll-v2-run>.form-help{padding:12px 14px;font-size:12px}
+ .modal.payroll-confirm-dialog{width:calc(100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);border-radius:17px}
+ .payroll-confirm-dialog .modal-head{padding:14px 16px}
+ .payroll-confirm-dialog .modal-head h2{font-size:17px}
+ .payroll-confirm-dialog .modal-body{max-height:calc(100dvh - 96px);padding:17px 16px 16px}
+ .payroll-confirm-dialog .modal-body>p:not(.form-error){font-size:14px;line-height:1.65}
+ .payroll-confirm-dialog .form-footer{gap:8px;margin-top:18px;padding-top:14px}
+ .payroll-confirm-dialog .form-footer>.btn{flex:1;min-width:0;min-height:44px}
+}
