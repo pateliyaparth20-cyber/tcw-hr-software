@@ -1,0 +1,85 @@
+html body dialog.otp-dialog {
+ width:min(440px,calc(100vw - 24px));
+ max-height:calc(100dvh - 24px);
+ border-radius:24px;
+ background:#fff;
+ color:#1b302a;
+}
+.otp-dialog .modal-head{border:0;padding:18px 22px 8px}
+.otp-dialog .modal-head h2{font-size:1.12rem;line-height:1.3}
+.otp-dialog .tcw-modal-content{padding:0 22px 22px}
+.otp-dialog-icon{
+ display:grid;
+ place-items:center;
+ width:46px;
+ height:46px;
+ margin:6px auto 16px;
+ border-radius:15px;
+ background:#e9f6ef;
+ color:#197452;
+}
+.otp-dialog-form,.otp-dialog .otp-code-field,.profile-contact-editor{display:grid;gap:8px;min-width:0}
+.otp-dialog-form{gap:15px}
+.otp-code-field label{font-size:.86rem;font-weight:700}
+.otp-code-field small{color:#4c625a;font-size:.78rem;overflow-wrap:anywhere}
+.otp-code-control{position:relative;border-radius:10px}
+html body .otp-code-control input{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ margin:0;
+ opacity:0;
+ font-size:16px;
+ cursor:text;
+}
+.otp-code-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,2vw,9px);pointer-events:none}
+.otp-code-cells span{
+ display:grid;
+ place-items:center;
+ height:46px;
+ border:1px solid #bfd2cb;
+ border-radius:10px;
+ background:#fcfefd;
+ color:#183e32;
+ font-size:1.15rem;
+ font-weight:650;
+}
+.otp-code-control:focus-within [data-active="true"]{outline:2px solid #227956;outline-offset:1px}
+.otp-code-control[data-invalid="true"] .otp-code-cells span{border-color:#b42318}
+.otp-dialog .otp-confirm{
+ width:100%;
+ min-height:44px;
+ border:0;
+ border-radius:12px;
+ background:#167350;
+ color:#fff;
+ font-weight:700;
+ cursor:pointer;
+}
+.otp-dialog .otp-confirm:disabled{opacity:.65;cursor:default}
+.otp-dialog .otp-resend,.profile-contact-editor .otp-resend{
+ justify-self:center;
+ min-height:32px;
+ border:0;
+ background:transparent;
+ color:#166047;
+ font-weight:700;
+ cursor:pointer;
+}
+.otp-dialog .otp-resend:disabled{opacity:.65;cursor:default}
+.otp-dialog-form .otp-password{display:grid;gap:6px;font-size:.84rem;font-weight:600}
+.otp-dialog-form .otp-password input{width:100%;min-width:0}
+html body :is(.otp-dialog,.my-profile-contact,.entry-form) .verification-error{
+ margin:0;
+ padding:8px 10px;
+ border:1px solid #f1b9b4;
+ border-radius:8px;
+ background:#fff3f2;
+ color:#a52218;
+ font-size:.82rem;
+ line-height:1.4;
+ overflow-wrap:anywhere;
+}
+.profile-contact-editor{margin-top:6px}
+.profile-contact-editor-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
