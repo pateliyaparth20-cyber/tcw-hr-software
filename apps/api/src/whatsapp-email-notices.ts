@@ -13,14 +13,24 @@ const preference = z.discriminatedUnion('enabled',[
   z.object({enabled:z.literal(true),consent:z.literal(true),phone:z.string().trim().regex(/^\+[1-9]\d{7,14}$/,'Enter your WhatsApp number with a country code, for example +919876543210.').optional()}).strict(),
 ]);
 const emailAddress=z.email();
-const noticePayload=z.object({userId:z.uuid(),emailHash:z.string(),consentAt:z.string(),expiresAt:z.string()}).strict();
+const noticePayload=z.object({userId:z.uuid(),emailHash:z.string(),consentAt:z.string(),expiresAt:z.string(),purpose:z.literal('signup-welcome').optional()}).strict();
 const notificationKind='WHATSAPP_EMAIL_NOTICE';
 
-function template(){
-  const name=process.env.WHATSAPP_EMAIL_NOTICE_TEMPLATE?.trim();
-  const language=process.env.WHATSAPP_EMAIL_NOTICE_LANGUAGE?.trim()||'en';
+function template(purpose?:'signup-welcome'){
+  const name=(purpose?process.env.WHATSAPP_SIGNUP_WELCOME_TEMPLATE:process.env.WHATSAPP_EMAIL_NOTICE_TEMPLATE)?.trim();
+  const language=(purpose?process.env.WHATSAPP_SIGNUP_WELCOME_LANGUAGE:process.env.WHATSAPP_EMAIL_NOTICE_LANGUAGE)?.trim()||'en';
   if(!name||!/^[a-z0-9_]{1,100}$/.test(name)||!/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(language))return null;
   return {name,language};
+}
+
+export async function queueSignupWhatsAppWelcome(tx:Prisma.TransactionClient,user:{id:string;tenantId:string|null;email:string;registeredMobile:string|null;whatsappNotificationPhone:string|null;whatsappNotificationConsentAt:Date|null}){
+  const consent=user.whatsappNotificationConsentAt;
+  if(!template('signup-welcome')||!user.registeredMobile||user.registeredMobile!==user.whatsappNotificationPhone||!consent)return false;
+  await tx.outbox.create({data:{tenantId:user.tenantId,kind:notificationKind,payload:{
+    purpose:'signup-welcome',userId:user.id,emailHash:digest(user.email.toLowerCase()),consentAt:consent.toISOString(),
+    expiresAt:new Date(Date.now()+23*60*60000).toISOString(),
+  }}});
+  return true;
 }
 
 export async function whatsappEmailPreference(db:Database,ctx:Context,method:'GET'|'PUT',body?:unknown){
@@ -60,7 +70,7 @@ export async function markEmailDelivered(tx:Prisma.TransactionClient,row:Outbox,
     sentAt:new Date(),error:null,payload:redactDeliveredCredential(payload),
   }});
   const to=emailAddress.safeParse(payload.to);
-  if(!delivered.count||!to.success||!template())return;
+  if(!delivered.count||!to.success||!template()||(payload.type==='TRIAL_CREDENTIALS'&&payload.whatsappWelcomeQueued===true))return;
   const email=to.data.toLowerCase();
   const users=await tx.user.findMany({
     where:{tenantId:row.tenantId,email:{equals:email,mode:'insensitive'},active:true},
@@ -77,28 +87,28 @@ export async function markEmailDelivered(tx:Prisma.TransactionClient,row:Outbox,
 }
 
 export async function deliverWhatsAppEmailNotice(db:Database,id:string,whatsapp=new WhatsApp(db)){
-  const config=template();
-  const destination=await db.$transaction(async tx=>{
+  const delivery=await db.$transaction(async tx=>{
     const claimed=await tx.outbox.updateMany({where:{id,kind:notificationKind,sentAt:null,attempts:0},data:{
       attempts:5,error:'WhatsApp delivery not confirmed. Check provider before retrying.',
     }});
     if(!claimed.count)return null;
     const row=await tx.outbox.findUniqueOrThrow({where:{id}});
     const notice=noticePayload.safeParse(row.payload);
+    const config=notice.success?template(notice.data.purpose):null;
     if(config&&notice.success&&Date.parse(notice.data.expiresAt)>Date.now()){
       const user=await tx.user.findFirst({where:{id:notice.data.userId,tenantId:row.tenantId,active:true},
         select:{email:true,registeredMobile:true,role:{select:{code:true}},whatsappNotificationPhone:true,whatsappNotificationConsentAt:true}});
       if(user?.whatsappNotificationPhone&&(!usesVerifiedProfileContacts(user.role.code)||user.whatsappNotificationPhone===user.registeredMobile)&&user.whatsappNotificationConsentAt?.toISOString()===notice.data.consentAt&&digest(user.email.toLowerCase())===notice.data.emailHash)
-        return user.whatsappNotificationPhone;
+        return {to:user.whatsappNotificationPhone,config};
     }
     await tx.outbox.update({where:{id},data:{error:'WhatsApp notification skipped: no current consent, expired notice, or no configured template.'}});
     return null;
   });
-  if(!destination||!config)return;
+  if(!delivery)return;
   // A timeout can occur after Meta accepts the request. Never automatically resend
   // the same notice when the result of a send is uncertain.
   try{
-    const accepted=await whatsapp.sendEmailNotice(destination,config);
+    const accepted=await whatsapp.sendEmailNotice(delivery.to,delivery.config);
     await db.outbox.update({where:{id},data:accepted
       ?{sentAt:new Date(),error:null}
       :{error:'Meta did not confirm the WhatsApp notification.'}});

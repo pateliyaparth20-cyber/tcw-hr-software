@@ -7,6 +7,7 @@ import {LoadingSettings} from './loading-settings';
 import {SubscriptionGatewaySettings} from './subscription-plans';
 import {WhatsAppSettings} from './whatsapp-settings';
 import {TwoFactorSettings} from './two-factor';
+import {OtpCode,OtpDialog,maskedOtpContact} from './otp-verification';
 import React,{useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useRouter} from 'next/navigation';
@@ -100,58 +101,76 @@ function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value
 
 type ProfileContactChannel='email'|'whatsapp';
 
-function ProfileContactField({channel,value,verified,onVerify}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerify:()=>void}){
+function ProfileContactField({channel,value,verified,onVerified}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void}){
+ const {session}=useApp();
  const email=channel==='email',Icon=email?Mail:Phone;
  const label=email?'Email address':'WhatsApp mobile number';
- const action=email?(verified?'Change email':'Verify email'):(value?'Change number':'Add number');
- return <div className="my-profile-contact">
-  <label><span>{label}</span><div className="profile-field-control readonly"><Icon size={19}/><input type={email?'email':'tel'} readOnly value={value} placeholder={email?'':'No number added'}/></div></label>
-  <div className="my-profile-contact-actions">
-   {value&&<span className="my-profile-contact-status" data-verified={verified}>{verified?<Check size={11} aria-hidden="true"/>:null}{verified?'Verified':'Unverified'}</span>}
-   <button type="button" className="my-profile-contact-action" onClick={onVerify}>{action}</button>
-  </div>
- </div>;
-}
-
-function VerifyProfileContact({channel,value,onClose,onVerified}:{channel:ProfileContactChannel;value:string;onClose:()=>void;onVerified:()=>void}){
- const{session}=useApp();
- const email=channel==='email',label=email?'email address':'mobile number';
- const[destination,setDestination]=useState(value),[password,setPassword]=useState(''),[code,setCode]=useState('');
- const[challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function submit(event:React.FormEvent){
-  event.preventDefault();setBusy(true);setError('');
+ const verifyLabel=email?'Verify email':'Verify number';
+ const [editing,setEditing]=useState(false),[destination,setDestination]=useState(value),[password,setPassword]=useState('');
+ const [challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null);
+ const [otpOpen,setOtpOpen]=useState(false);
+ const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [resending,setResending]=useState(false);
+ const contactInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(editing)contactInput.current?.focus()},[editing]);
+ const closeOtp=()=>{if(!busy){setOtpOpen(false);setResending(false);setPassword('');setError('')}};
+ function cancelEdit(){
+  setEditing(false);setDestination(value);setPassword('');setChallenge(null);setCode('');setError('');
+ }
+ async function issue(){
+  if(busy)return;
+  if(challenge&&!otpOpen){setOtpOpen(true);return;}
+  const target=destination.trim(),number=target.replace(/[ ()-]/g,'');
+  if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!/^\+[1-9]\d{7,14}$/.test(number)){
+   setError(email?'Enter a valid email address.':'Enter a valid mobile number with country code.');return;
+  }
+  if(!password){setError('Enter your current password.');return;}
+  setBusy(true);setError('');
   try{
-   if(challenge){
-    await api('auth/profile-contact/confirm','POST',{channel,destination,id:challenge.id,code},session.csrf);
-    onVerified();
-   }else{
-    const result=await api('auth/profile-contact/request','POST',{channel,destination,currentPassword:password},session.csrf);
-    setChallenge(result);setPassword('');
-   }
-  }catch(failure){setError(failure instanceof Error?failure.message:'Verification is temporarily unavailable.')}
+   const sent=await api('auth/profile-contact/request','POST',{channel,destination:target,currentPassword:password},session.csrf);
+   setDestination(target);setChallenge(sent);setOtpOpen(true);setCode('');setPassword('');setResending(false);
+  }catch(failure){setError(failure instanceof Error?failure.message:'Unable to send the verification code.')}
   finally{setBusy(false)}
  }
- return <Modal title={'Verify '+label} onClose={onClose}>
-  <form className="platform-profile-fields single" onSubmit={submit}>
-   {challenge?<>
-    <p role="status">Enter the code sent {email?'by email':'on WhatsApp'} to <strong>{destination}</strong>. It expires in {challenge.expiresInMinutes} minutes.</p>
-    <label>Verification code<input autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,''))}/></label>
-    <button type="button" className="btn secondary" disabled={busy} onClick={()=>{setChallenge(null);setCode('');setError('')}}>Request a new code or edit {label}</button>
-   </>:<>
-    <label>{email?'Email address':'WhatsApp mobile number'}<input autoFocus required type={email?'email':'tel'} maxLength={email?200:30} autoComplete={email?'email':'tel'} placeholder={email?'name@example.com':'+919876543210'} value={destination} onChange={event=>setDestination(event.target.value)}/></label>
-    <label>Current password<input required type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event=>setPassword(event.target.value)}/></label>
-    {!email&&<small>Include the country code. We will send one verification code to this number on WhatsApp.</small>}
-   </>}
-   {error&&<div className="entry-error" role="alert">{error}</div>}
-   <div className="form-actions-end"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>{challenge?(busy?'Verifying…':'Verify and save'):(busy?'Sending code…':'Send code')}</button></div>
-  </form>
- </Modal>;
+ async function confirm(event:React.FormEvent){
+  event.preventDefault();event.stopPropagation();
+  if(busy||!challenge)return;
+  if(resending){await issue();return;}
+  if(code.length!==6){setError('Enter all six digits of the verification code.');return;}
+  setBusy(true);setError('');
+  try{
+   await api('auth/profile-contact/confirm','POST',{channel,destination,id:challenge.id,code},session.csrf);
+   setOtpOpen(false);setChallenge(null);setCode('');setEditing(false);onVerified();
+  }catch(failure){setError(failure instanceof Error?failure.message:'Unable to verify the code.')}
+  finally{setBusy(false)}
+ }
+ return <div className="my-profile-contact">
+  <label><span>{label}</span><div className={'profile-field-control '+(editing?'':'readonly')}><Icon size={19}/><input ref={contactInput} type={email?'text':'tel'} inputMode={email?'email':'tel'} readOnly={!editing} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={editing?destination:value} placeholder={email?'name@example.com':editing?'+919876543210':'No number added'} onChange={event=>{setDestination(event.target.value);setChallenge(null);setCode('');setError('')}} onKeyDown={event=>{if(editing&&event.key==='Enter'){event.preventDefault();void issue()}}}/></div></label>
+  {editing?<div className="profile-contact-editor">
+   {!challenge&&<label><span>Current password</span><input type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event=>{setPassword(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void issue()}}}/></label>}
+   {!otpOpen&&error&&<p className="verification-error" role="alert">{error}</p>}
+   <div className="profile-contact-editor-actions">
+    <button type="button" className="my-profile-contact-action" disabled={busy} onClick={cancelEdit}>Cancel</button>
+    <button type="button" className="btn primary" disabled={busy} onClick={()=>void issue()}>{busy?'Sending OTP…':challenge?'Enter OTP':verifyLabel}</button>
+   </div>
+  </div>:<div className="my-profile-contact-actions">
+   {value&&<span className="my-profile-contact-status" data-verified={verified}>{verified?<Check size={11} aria-hidden="true"/>:null}{verified?'Verified':'Unverified'}</span>}
+   <button type="button" className="my-profile-contact-action" onClick={()=>{setDestination(value);setEditing(true)}}>{email?(verified?'Change email':'Verify email'):(value?'Change number':'Add number')}</button>
+  </div>}
+  {otpOpen&&challenge&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={closeOtp}>
+   <form className="otp-dialog-form" onSubmit={confirm} noValidate>
+    {resending?<label className="otp-password">Current password<input autoFocus type="password" autoComplete="current-password" value={password} maxLength={128} onChange={event=>{setPassword(event.target.value);setError('')}}/></label>:<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(destination)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>}
+    {error&&<p className="verification-error" role="alert">{error}</p>}
+    <button className="otp-confirm" disabled={busy}>{busy?(resending?'Sending OTP…':'Verifying…'):(resending?'Send new OTP':'Verify')}</button>
+    <button type="button" className="otp-resend" disabled={busy} onClick={()=>{setResending(!resending);setPassword('');setError('')}}>{resending?'Back to OTP':'Resend OTP'}</button>
+   </form>
+  </OtpDialog>}
+ </div>;
 }
 
 export function MyProfilePage(){
  const profile=useData('auth/profile');const{session,notify}=useApp();
  const[form,setForm]=useState<Row>({name:'',email:'',avatar:null}),[saving,setSaving]=useState(false),[photoPreview,setPhotoPreview]=useState(false);
- const[contact,setContact]=useState<ProfileContactChannel|null>(null);
  useEffect(()=>{if(profile.data?.user)setForm({name:profile.data.user.name??'',email:profile.data.user.email??'',avatar:profile.data.user.avatar??null})},[profile.data]);
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);try{await api('auth/profile','PATCH',{name:form.name,email:form.email,avatar:form.avatar??null},session.csrf);await profile.refetch();notify('Profile saved.');setTimeout(()=>window.location.reload(),300)}catch(e:any){notify(e.message,true)}finally{setSaving(false)}}
  if(profile.isLoading)return <Loading/>;if(profile.error)return <Failure error={profile.error}/>;
@@ -170,15 +189,14 @@ export function MyProfilePage(){
      <div className="platform-profile-fields">
       <label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
       {verifiedContacts?<>
-       <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerify={()=>setContact('email')}/>
-       <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerify={()=>setContact('whatsapp')}/>
+       <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified and saved.')}}/>
+       <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified and saved.')}}/>
       </>:<label><span>Email address</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div></label>}
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
      </div>
      <div className="form-actions-end profile-actions-end"><button className="btn primary" disabled={saving}>{saving?'Saving…':'Save profile changes'}</button></div>
     </form>
-    {contact&&<VerifyProfileContact channel={contact} value={contact==='email'?String(user.email??''):String(user.registeredMobile??'')} onClose={()=>setContact(null)} onVerified={()=>{setContact(null);void profile.refetch();notify(contact==='email'?'Email verified and saved.':'Mobile number verified and saved.')}}/>}
     {photoPreview&&form.avatar&&<PhotoViewer src={form.avatar} name={form.name||user.name} onClose={()=>setPhotoPreview(false)}/>} 
     {user.role==='EMPLOYEE'&&employee&&<section className="employee-profile-details">
      <div className="employee-profile-details-head"><div><small>EMPLOYEE INFORMATION</small><h3>Your work profile</h3><p>Employment details are maintained by your HR team.</p></div><Badge value={employee.status??'ACTIVE'}/></div>
