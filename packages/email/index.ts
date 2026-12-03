@@ -21,8 +21,9 @@ export function buildEmailHtml(payload:any){
     return emailShell('Welcome to your HR workspace',content,{label:'Sign in to TCW HR Software',url:login});
   }
   if(payload.type==='SUBSCRIPTION_RECEIPT')return emailShell('Payment received',`<p style="white-space:pre-line">${escapeHtml(payload.text??'')}</p>`,{label:'Open billing & download invoice',url:String(payload.invoiceUrl??'')});
-  if(payload.type==='SIGNUP_VERIFICATION'){
-    const content=`<p style="margin:0;color:#60758a;font-size:14px;line-height:1.7">Enter this one-time code on the TCW HR Software registration page to verify your email address.</p><div style="margin:20px 0;padding:16px;text-align:center;background:#f2f7ff;border:1px solid #dfe7f0;border-radius:12px;color:#165aca;font-size:30px;letter-spacing:.23em;font-family:monospace;font-weight:700">${escapeHtml(payload.code)}</div><p style="color:#60758a;font-size:13px;line-height:1.7">Your code expires in ${escapeHtml(payload.expiresInMinutes)} minutes. Do not share it. If you did not request this code, you can ignore this email.</p>`;
+  if(payload.type==='SIGNUP_VERIFICATION'||payload.type==='CONTACT_VERIFICATION'){
+    const where=payload.type==='SIGNUP_VERIFICATION'?'the TCW HR Software registration page':'My profile in TCW HR Software';
+    const content=`<p style="margin:0;color:#60758a;font-size:14px;line-height:1.7">Enter this one-time code in ${where} to verify your email address.</p><div style="margin:20px 0;padding:16px;text-align:center;background:#f2f7ff;border:1px solid #dfe7f0;border-radius:12px;color:#165aca;font-size:30px;letter-spacing:.23em;font-family:monospace;font-weight:700">${escapeHtml(payload.code)}</div><p style="color:#60758a;font-size:13px;line-height:1.7">Your code expires in ${escapeHtml(payload.expiresInMinutes)} minutes. Do not share it. If you did not request this code, you can ignore this email.</p>`;
     return emailShell('Verify your email address',content);
   }
   if(payload.type==='PASSWORD_RESET'){
