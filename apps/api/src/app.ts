@@ -8,6 +8,8 @@ import {publicLoading,loadingSettings} from './loading-branding';
 import {salesPipeline} from './sales-pipeline';
 import {subscriptionInvoice} from './subscription-invoices';
 import {SubscriptionGateway} from './subscription-gateway';
+import {WhatsApp} from './whatsapp';
+import {whatsappEmailPreference} from './whatsapp-email-notices';
 import {statutoryImport,statutoryColumns} from './statutory-import';
 import {WorkforceSettings} from './workforce-settings';
 import 'reflect-metadata';
@@ -72,11 +74,16 @@ function allowedAppOrigin(origin:string|undefined){
 export class Api {
   billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
-  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){this.billing=new SubscriptionGateway(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
+  whatsapp:WhatsApp;
+  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
   async handle(req:Request,res:Response){
     const parts=req.path.replace(/^\/api\/?/,'').split('/').filter(Boolean),[resource,key,action]=parts;
     const method=req.method;
     if(resource==='billing'&&key==='razorpay'&&action==='webhook'&&parts[3]&&method==='POST')return this.billing.webhook(parts[3],(req as any).rawBody,String(req.headers['x-razorpay-signature']??''),String(req.headers['x-razorpay-event-id']??''));
+    if(resource==='whatsapp'&&key==='webhook'&&parts.length===2){
+      if(method==='GET'){res.type('text/plain').send(await this.whatsapp.challenge(req.query));return;}
+      if(method==='POST')return this.whatsapp.webhook((req as any).rawBody,String(req.headers['x-hub-signature-256']??''));
+    }
     if(resource==='health'&&method==='GET')return {status:'ok',service:'tcw-hr-api'};
     if(resource==='version'&&method==='GET')return {version:runningRelease(),release:process.env.APP_VERSION??process.env.npm_package_version??'1.3.0',channel:process.env.APP_RELEASE_CHANNEL??'Production'};
     if(resource==='releases'&&key==='deployable'&&method==='GET')return this.releases.deployable();
@@ -103,11 +110,12 @@ export class Api {
       if(key==='proxy-claim'&&method==='POST')return this.auth.claimProxy(req.body,req,res);
       if(key==='login'&&method==='POST')return this.auth.login(req.body,req,res);
       if(key==='signup'&&method==='POST')return this.auth.signup(req.body,req,res);
-      if(key==='forgot-password'&&method==='POST')return this.auth.forgot(req.body);
+      if(key==='forgot-password'&&method==='POST')return this.auth.forgot(req.body,req);
       if(key==='reset-password'&&action==='claim'&&method==='POST')return this.auth.claimReset(req.body,req,res);
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);
     }
     const ctx=await authenticate(this.db,req);
+    if(resource==='auth'&&key==='whatsapp-notifications'&&!action&&(method==='GET'||method==='PUT'))return whatsappEmailPreference(this.db,ctx,method,req.body);
     if(resource==='devices'&&key==='employee-logins'&&!action&&method==='GET'){
       requirePermission(ctx,'devices','VIEW');
       const tenantId=tenant(ctx),now=new Date();
@@ -144,6 +152,7 @@ export class Api {
     if(((resource==='subscription'&&key==='invoices'&&action&&parts[3]==='download')||(resource==='platform'&&key==='invoices'&&action&&parts[3]==='download'))&&method==='GET'){
       const file=await subscriptionInvoice(this.db,ctx,action);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${file.filename}"`);res.setHeader('Cache-Control','private, no-store');res.end(file.bytes);return;
     }
+    if(resource==='system'&&key==='whatsapp'&&parts.length<=3)return this.whatsapp.admin(ctx,method,action,body);
     if(resource==='system'&&key==='billing-gateway')return this.billing.settings(ctx,method,body,req.query);
     if(resource==='subscription'&&key==='contact-sales'&&method==='POST')return this.billing.contactSales(ctx,body);
     if(resource==='subscription'&&key==='quote'&&method==='POST')return this.billing.checkout(ctx,body,true);
@@ -634,7 +643,7 @@ export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCa
   const api=new Api(db,releaseSource);
   @Module({controllers:[RootController,BiomaxPushController],providers:[{provide:'API',useValue:api}]})class AppModule{}
   const app=await NestFactory.create(AppModule,{logger:process.env.NODE_ENV==='test'?false:['error','warn','log'],bodyParser:false});
-  app.use(helmet());app.use(cookieParser());app.use('/iclock',expressText({type:'*/*',limit:'2mb'}));app.use(json({limit:'8mb',verify:(req,_res,buffer)=>{if(req.url?.startsWith('/api/billing/razorpay/webhook/'))(req as any).rawBody=Buffer.from(buffer);}}));
+  app.use(helmet());app.use(cookieParser());app.use('/iclock',expressText({type:'*/*',limit:'2mb'}));app.use(json({limit:'8mb',verify:(req,_res,buffer)=>{if(req.url?.startsWith('/api/billing/razorpay/webhook/')||req.url?.split('?')[0]==='/api/whatsapp/webhook')(req as any).rawBody=Buffer.from(buffer);}}));
   // Edge Nginx adds an independent shared limit. This cap protects a local instance.
   const windows=new Map<string,{start:number;count:number}>();
   // The isolated browser suite shares one loopback IP across every synthetic user.

@@ -42,6 +42,10 @@ export async function embeddedDatabase(directory?:string){
  if(!(workforce.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/202611210015_workforce_policies/migration.sql'),'utf8'));
  const billing=await pg.query("SELECT to_regclass('public.billing_checkouts') AS name");
  if(!(billing.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/202611220016_subscription_gateway/migration.sql'),'utf8'));
+ const whatsapp=await pg.query("SELECT to_regclass('public.whatsapp_messages') AS name");
+ if(!(whatsapp.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/202612030001_whatsapp_admin/migration.sql'),'utf8'));
+ const whatsappNotices=await pg.query("SELECT 1 FROM information_schema.columns WHERE table_name='users' AND column_name='whatsapp_notification_phone'");
+ if(!whatsappNotices.rows.length)await pg.exec(await readFile(path.resolve('prisma/migrations/202612030002_whatsapp_email_notices/migration.sql'),'utf8'));
  const db=new PrismaClient({adapter:new PrismaPGlite(pg)});
  return {db,pg,close:async()=>{await db.$disconnect();await pg.close()}};
 }

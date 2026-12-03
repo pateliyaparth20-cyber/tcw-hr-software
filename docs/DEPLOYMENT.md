@@ -56,3 +56,28 @@ For example, a compatible AI base URL ends in `/v1/`; the implementation appends
 ## Vendor attendance integration
 
 Supply the exact vendor, model, firmware, SDK/API, credentials flow, and a connector host reachable from the device network. Implement the corresponding `DeviceAdapter`, preserve vendor raw payloads, maintain device-user-to-employee mappings, and validate incremental cursors and timezone behavior. The current adapters throw clear unconfigured errors; none pretend to connect to real hardware.
+
+## WhatsApp Business in Super Admin
+
+Apply the normal Prisma migrations and configure the API's `CONFIG_ENCRYPTION_KEY` before saving WhatsApp credentials. In **Super Admin → Settings → WhatsApp Business**, enter the Meta business account and phone number IDs, approved text template name and language, and the billing currency used by the account. Supply a Meta token with WhatsApp messaging and business management permissions, the Meta app secret, and a random verify token of at least 24 URL-safe characters. The settings page keeps these secrets write-only.
+
+In Meta, register `https://<public-api-host>/api/whatsapp/webhook` with the same verify token. Subscribe your app to the WhatsApp Business Account and enable the `messages` webhook field. Use **Verify and refresh Meta** to confirm the phone and template, then send a test to a consenting number. The recent messages table updates when signed delivery callbacks arrive.
+
+Meta's cost and account volume reflect the latest successful dashboard refresh and can lag. The threshold alert compares the distinct recipients this workspace has tracked over the past 24 hours with Meta's portfolio limit. Check WhatsApp Manager for usage from other apps and business phone numbers.
+
+### Optional WhatsApp notices for account email
+
+Set `WHATSAPP_EMAIL_NOTICE_TEMPLATE` to the name of a separate approved utility template
+with a static body and no parameters, and set `WHATSAPP_EMAIL_NOTICE_LANGUAGE` to
+its exact language code (default `en`). Use an account-email notice template such as
+`tcw_hr_account_email_notice` with this body:
+
+> Tech Cyber Warrior HR Software sent an update about your account to your registered email. Please open your email to view the details. You can manage these WhatsApp notifications under My security.
+
+Use the same settings in whichever outbox processor is deployed (the API's embedded
+email outbox or the background worker). Leave the template variable blank until Meta
+approves it on the Messaging account configured in Super Admin. Run the database
+migration before starting the updated API or worker. Users opt in under My security
+or during trial signup. Only emails accepted by the email provider for a uniquely
+matched, opted-in account generate a notice. Previously delivered emails are not replayed.
+Passwords, reset links and email contents stay in email.

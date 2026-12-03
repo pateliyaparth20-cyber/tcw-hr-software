@@ -1,5 +1,5 @@
 import type {Database} from '../../../packages/database';
-import {digest} from '../../../packages/auth';
+import {deliverWhatsAppEmailNotice,emailDeliveryExpired,markEmailDelivered} from './whatsapp-email-notices';
 import {sendEmail,redactDeliveredCredential} from '../../../packages/email';
 
 // For a single free web service without Redis or a separate queue worker.
@@ -18,26 +18,25 @@ export function startEmailOutbox(db:Database){
         const row=await tx.outbox.findUnique({where:{id:candidate.id}});
         if(!row||row.sentAt||row.attempts>=5)return;
         const payload=row.payload as Record<string,any>;
-        // Resend idempotency lasts 24h. Never retry an old queued credential.
-        let expired=Date.now()-row.createdAt.getTime()>23*60*60*1000;
-        if(payload.type==='PASSWORD_RESET'){
-          let token='';try{token=new URL(String(payload.resetUrl)).searchParams.get('token')??'';}catch{}
-          const reset=token?await tx.passwordReset.findUnique({where:{tokenHash:digest(token)}}):null;
-          expired=expired||!reset||!!reset.usedAt||reset.expiresAt<=new Date();
-        }
-        if(expired){
+        if(await emailDeliveryExpired(tx,row,payload)){
           await tx.outbox.update({where:{id:row.id},data:{attempts:5,error:'Email expired before delivery; request a new link or invitation.',payload:redactDeliveredCredential(payload,'[expired]')}});
           return;
         }
         try{
           await sendEmail(payload,`tcw-outbox/${row.id}`);
-          await tx.outbox.update({where:{id:row.id},data:{sentAt:new Date(),error:null,payload:redactDeliveredCredential(payload)}});
+          await markEmailDelivered(tx,row,payload);
         }catch{
           await tx.outbox.update({where:{id:row.id},data:{attempts:{increment:1},error:'Email provider rejected delivery or timed out; retry pending.',...(row.attempts>=4?{payload:redactDeliveredCredential(payload,'[delivery failed]')}:{})}});
           console.error(JSON.stringify({event:'email_delivery_failed',attempt:row.attempts+1}));
         }
       },{maxWait:5000,timeout:30000});
     }
+    const notices=await db.outbox.findMany({where:{kind:'WHATSAPP_EMAIL_NOTICE',sentAt:null,attempts:0},orderBy:{createdAt:'asc'},take:10,select:{id:true}});
+    for(const candidate of notices){
+      if(stopped)break;
+      await deliverWhatsAppEmailNotice(db,candidate.id);
+    }
+
   }
   function tick(){
     if(stopped||running)return;

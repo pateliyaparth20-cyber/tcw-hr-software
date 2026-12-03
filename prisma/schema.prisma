@@ -49,6 +49,8 @@ model User {
   employeeId         String?   @db.Uuid
   active             Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
+  whatsappNotificationPhone String? @map("whatsapp_notification_phone")
+  whatsappNotificationConsentAt DateTime? @map("whatsapp_notification_consent_at")
   sessions           Session[]
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
@@ -1402,4 +1404,22 @@ model BillingGatewayEvent {
  createdAt DateTime @default(now()) @map("created_at")
  @@unique([gatewayRevision,eventId])
  @@map("billing_gateway_events")
+}
+
+model WhatsAppMessage {
+  id             String   @id @db.Uuid
+  accountId      String   @map("account_id")
+  phoneId        String   @map("phone_id")
+  recipientHash  String   @map("recipient_hash")
+  recipientLast4 String   @map("recipient_last4")
+  payloadHash    String   @map("payload_hash")
+  template       String
+  language       String
+  providerId     String?  @unique @map("provider_id")
+  status         String
+  errorCode      Int?     @map("error_code")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([accountId, phoneId, createdAt], map: "whatsapp_messages_account_phone_created_idx")
+  @@map("whatsapp_messages")
 }
