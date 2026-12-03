@@ -65,7 +65,7 @@ export function PwaClient(){
   useEffect(()=>{
     window.__tcwSystemNotify=tcwSystemNotify;
     window.__tcwEnableNotifications=enableNotifications;
-    let pullStart=0,pullDistance=0,pullActive=false,longPress:any=null;
+    let pullStart=0,pullDistance=0,pullActive=false;
     const refreshBadge=document.createElement('div');refreshBadge.className='tcw-pull-refresh';refreshBadge.innerHTML='<span aria-hidden="true"></span>';refreshBadge.setAttribute('aria-label','Refresh');document.body.appendChild(refreshBadge);
     const blocksPullRefresh=(target:EventTarget|null)=>{
       const start=target instanceof Element?target:null;
@@ -82,12 +82,7 @@ export function PwaClient(){
     const onTouchStart=(e:TouchEvent)=>{if(window.scrollY<=0&&e.touches.length===1&&!blocksPullRefresh(e.target)){pullStart=e.touches[0].clientY;pullDistance=0;pullActive=true}else pullActive=false};
     const onTouchMove=(e:TouchEvent)=>{if(!pullActive)return;pullDistance=Math.max(0,e.touches[0].clientY-pullStart);if(pullDistance>18){refreshBadge.classList.add('show');refreshBadge.classList.toggle('ready',pullDistance>86)}};
     const onTouchEnd=()=>{if(pullActive&&pullDistance>86)window.location.reload();pullActive=false;pullDistance=0;refreshBadge.classList.remove('show','ready')};
-    const photoSelector='.my-profile-photo img,.avatar.has-photo img,.image-field img,.person-cell img';
-    const openPhoto=(img:HTMLImageElement)=>{const overlay=document.createElement('div');overlay.className='tcw-photo-viewer';overlay.innerHTML='<button aria-label="Close photo">×</button><img alt="Photo preview"/>';const target=overlay.querySelector('img') as HTMLImageElement;target.src=img.src;overlay.addEventListener('click',ev=>{if(ev.target===overlay||ev.target===overlay.querySelector('button'))overlay.remove()});document.body.appendChild(overlay)};
-    const onPhotoClick=(e:MouseEvent)=>{const img=(e.target as Element)?.closest?.(photoSelector) as HTMLImageElement|null;if(img&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){e.preventDefault();openPhoto(img)}};
-    const onPhotoTouchStart=(e:TouchEvent)=>{const img=(e.target as Element)?.closest?.(photoSelector) as HTMLImageElement|null;if(!img)return;longPress=setTimeout(()=>openPhoto(img),650)};
-    const clearLong=()=>{if(longPress){clearTimeout(longPress);longPress=null}};
-    document.addEventListener('touchstart',onTouchStart,{passive:true});document.addEventListener('touchmove',onTouchMove,{passive:true});document.addEventListener('touchend',onTouchEnd,{passive:true});document.addEventListener('click',onPhotoClick);document.addEventListener('touchstart',onPhotoTouchStart,{passive:true});document.addEventListener('touchend',clearLong,{passive:true});document.addEventListener('touchmove',clearLong,{passive:true});
+    document.addEventListener('touchstart',onTouchStart,{passive:true});document.addEventListener('touchmove',onTouchMove,{passive:true});document.addEventListener('touchend',onTouchEnd,{passive:true});
     let cancelled=false;
     const versionTimer=0;
     const isiOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -137,7 +132,7 @@ export function PwaClient(){
       cancelled=true;
       document.removeEventListener('pointerdown',askOnFirstInteraction,true);
       delete window.__tcwSystemNotify;
-      delete window.__tcwEnableNotifications;document.removeEventListener('touchstart',onTouchStart);document.removeEventListener('touchmove',onTouchMove);document.removeEventListener('touchend',onTouchEnd);document.removeEventListener('click',onPhotoClick);document.removeEventListener('touchstart',onPhotoTouchStart);document.removeEventListener('touchend',clearLong);document.removeEventListener('touchmove',clearLong);refreshBadge.remove();clearLong();
+      delete window.__tcwEnableNotifications;document.removeEventListener('touchstart',onTouchStart);document.removeEventListener('touchmove',onTouchMove);document.removeEventListener('touchend',onTouchEnd);refreshBadge.remove();
       window.removeEventListener('beforeinstallprompt',onPrompt as EventListener);
       window.removeEventListener('appinstalled',onInstalled);
       if(iosGuideTimer)clearTimeout(iosGuideTimer);if(versionTimer)window.clearInterval(versionTimer);iosGuide?.remove();
