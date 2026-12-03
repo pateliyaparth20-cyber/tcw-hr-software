@@ -12,7 +12,7 @@ test('salary challan uses finalized tenant snapshots and distinguishes confirmed
   const fixture=await embeddedDatabase(),db=fixture.db;
   let server:Awaited<ReturnType<typeof createApp>>|undefined;
   try{
-    const company=await db.tenant.create({data:{name:'Synthetic Challan Company',code:'CHALLAN-'+randomUUID(),currency:'INR'}});
+    const company=await db.tenant.create({data:{name:'Synthetic Challan Company',code:'CHALLAN-'+randomUUID(),currency:'INR',plan:'GROWTH'}});
     const ctx:Context={tenantId:company.id,user:{id:randomUUID(),role:roleDefinitions.find(r=>r.code==='COMPANY_OWNER')!},session:{},ip:'127.0.0.1'};
     const statuses=['processed','FAILED','UNKNOWN','INITIATING',null,'processed','processed'];
     const employees=await Promise.all(statuses.map((_,i)=>db.employee.create({data:{tenantId:company.id,employeeCode:'TEST-'+i,firstName:'Current',lastName:'Name',email:`employee-${i}@example.test`,joiningDate:new Date('2020-01-01'),monthlySalary:999999}})));
