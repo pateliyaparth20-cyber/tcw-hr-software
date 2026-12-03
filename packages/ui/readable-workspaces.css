@@ -1,0 +1,187 @@
+/* Readable, light workspace typography shared by Recruitment and Time Off. */
+.timeoff-v4{
+  --leave-ink:#263449;
+  --leave-line:#e2e8f0;
+  color:#263449;
+  font-size:15px;
+  line-height:1.5;
+}
+.timeoff-v4 .timeoff-v3-head{
+  border-color:#d7deea;
+  background:linear-gradient(115deg,#f8fafc,#eef2ff);
+}
+.timeoff-v4 .timeoff-v3-head h1{color:#263449}
+.timeoff-v4 .timeoff-v3-head p{color:#52637a;font-size:15px}
+.timeoff-v4-eyebrow{font-size:12px;color:#6840c6}
+.timeoff-v4 .timeoff-v3-button{font-size:14px}
+.timeoff-v4 .timeoff-v3-stat{padding:18px 16px}
+.timeoff-v4 .timeoff-v3-stat.total{background:#f4f0ff;border-color:#ddd3f7}
+.timeoff-v4 .timeoff-v3-stat strong{font-size:32px;color:#263449}
+.timeoff-v4 .timeoff-v3-stat small{font-size:13px;color:#52637a}
+.timeoff-v4 .timeoff-v3-stat p{font-size:13px;color:#64748b}
+.timeoff-v4-filter-row label{font-size:13px;color:#52637a}
+.timeoff-v4-filter-row select{font-size:14px;color:#263449}
+.timeoff-v4-filter-row .text-button{font-size:14px}
+.timeoff-v4-list-note,.timeoff-v4-balance-note{font-size:13px;color:#52637a}
+.timeoff-v4 .timeoff-v3-table th{font-size:12px;color:#52637a;background:#f8fafc}
+.timeoff-v4 .timeoff-v3-table td{font-size:14px;color:#334155}
+.timeoff-v4 .timeoff-v3-table tr.selected td{background:#f2f5fb}
+.timeoff-v4 .timeoff-v3-table tbody tr:hover td{background:#f8fafc}
+.timeoff-v4 .timeoff-v3-person strong{font-size:14px;color:#263449}
+.timeoff-v4 .timeoff-v3-person small{font-size:12px;color:#64748b}
+.timeoff-v4 .timeoff-v3-pagination{font-size:13px;color:#52637a}
+.timeoff-v4 .timeoff-v3-detail-head{background:#f8fafc;border-color:#e2e8f0}
+.timeoff-v4 .timeoff-v3-detail-head h2{font-size:18px;color:#263449}
+.timeoff-v4 .timeoff-v3-status-line{font-size:13px}
+.timeoff-v4 .timeoff-v3-employee-summary article{background:#f8fafc;border-color:#e2e8f0}
+.timeoff-v4 .timeoff-v3-employee-summary small{font-size:11px;color:#52637a}
+.timeoff-v4 .timeoff-v3-employee-summary strong{font-size:23px;color:#475569}
+.timeoff-v4 .timeoff-v3-employee-summary span{font-size:11px;color:#64748b}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(1){background:#f0fdf4;border-color:#dcfce7}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(1) strong{color:#15803d}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(2){background:#fff7ed;border-color:#ffedd5}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(2) strong{color:#b45309}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(3){background:#f4f0ff;border-color:#e4dcfa}
+.timeoff-v4 .timeoff-v3-employee-summary article:nth-child(3) strong{color:#6840c6}
+.timeoff-v4 .timeoff-v3-detail-grid{grid-template-columns:104px minmax(0,1fr);font-size:14px;color:#334155}
+.timeoff-v4 .timeoff-v3-detail-grid dt{font-size:13px;color:#64748b}
+.timeoff-v4 .timeoff-v3-detail-grid dd{color:#334155}
+.timeoff-v4 .timeoff-v3-balances>div{font-size:14px}
+.timeoff-v4 .timeoff-v3-balances strong{font-size:15px}
+.timeoff-v4 .timeoff-v3-balances small{font-size:12px;color:#64748b}
+.timeoff-v4 .timeoff-v3-note p{font-size:14px;color:#475569;line-height:1.55}
+.timeoff-v4 .timeoff-v3-note-person strong{font-size:14px;color:#334155}
+.timeoff-v4 .timeoff-v3-note-person small{font-size:12px;color:#64748b}
+.timeoff-v4 .timeoff-v3-review-actions .btn{font-size:14px}
+.timeoff-v4 .timeoff-v3-request-form .record-form-section>p{font-size:13px;color:#52637a}
+.timeoff-v4 .timeoff-v4-confirm-summary{background:#f4f0ff;border-color:#ddd3f7;color:#334155}
+.timeoff-v4 .timeoff-v4-confirm-summary p,.timeoff-v4 .timeoff-v4-confirm-summary small{font-size:13px}
+.timeoff-v4 .timeoff-v3-detail-grid,.timeoff-v4 .timeoff-v3-table,.timeoff-v4 .timeoff-v3-detail{color:#334155}
+.timeoff-v4 .timeoff-v3-detail-head button{color:#64748b}
+.timeoff-v4 :is(input,select,textarea){font-size:14px}
+.timeoff-v4 :is(input,select,textarea)::placeholder{color:#94a3b8}
+@media(max-width:640px){
+  .timeoff-v4 .timeoff-v3-head p{font-size:14px}
+  .timeoff-v4 .timeoff-v3-stat small{font-size:12px}
+  .timeoff-v4 .timeoff-v3-stat p{font-size:12px}
+  .timeoff-v4 .timeoff-v3-employee-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .timeoff-v4 .timeoff-v3-employee-summary small{font-size:10px}
+  .timeoff-v4 .timeoff-v3-detail-grid{grid-template-columns:92px minmax(0,1fr);font-size:13px}
+}
+
+/* Recruitment dashboard: keep content readable at desktop and mobile sizes. */
+.recruit-v3{font-size:14px;line-height:1.5;gap:16px;color:#263449}
+.recruit-v3-head h1{font-size:32px;line-height:1.15;color:#263449}
+.recruit-v3-head p{font-size:15px;color:#64748b}
+.recruit-v3-eyebrow{font-size:12px}
+.recruit-v3-head-actions{gap:10px}
+.recruit-v3-head-actions .btn{min-height:42px;padding:0 15px;font-size:14px}
+.recruit-v3-metrics{gap:12px}
+.recruit-v3-metric{gap:12px;padding:15px 14px;border-radius:16px}
+.recruit-v3-metric-icon{width:42px;height:42px}
+.recruit-v3-metric-icon svg{width:21px;height:21px}
+.recruit-v3-metric small{font-size:13px;color:#52637a}
+.recruit-v3-metric strong{font-size:26px;color:#263449}
+.recruit-v3-metric em{font-size:12px}
+.recruit-v3-filterbar{gap:9px;padding:10px;border-radius:14px}
+.recruit-v3-filterbar select,.recruit-v3-search{height:44px;font-size:14px}
+.recruit-v3-filterbar select{padding-left:12px}
+.recruit-v3-search{gap:9px;padding:0 12px}
+.recruit-v3-search input{font-size:14px}
+.recruit-v3-live{font-size:12px}
+.recruit-v3-main-grid{grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+.recruit-v3-left{gap:14px}
+.recruit-v3-panel{border-radius:16px}
+.recruit-v3-pipeline-panel{padding:14px}
+.recruit-v3-bottom-grid{gap:14px}
+.recruit-v3-bottom-grid>.recruit-v3-panel{padding:14px}
+.recruit-v3-section-head{margin-bottom:12px}
+.recruit-v3-section-head h2{font-size:18px;color:#263449}
+.recruit-v3-section-head span{font-size:12px}
+.recruit-v3-section-head>small{font-size:12px}
+.recruit-v3-board{grid-auto-columns:minmax(180px,1fr);gap:8px}
+.recruit-v3-column{min-height:350px;padding:8px;border-radius:12px}
+.recruit-v3-column>header,.recruit-v3-column>header strong{font-size:13px}
+.recruit-v3-column>header span{font-size:11px;min-width:22px;height:22px}
+.recruit-v3-drop-note{height:20px;font-size:11px}
+.recruit-v3-column-list{gap:8px}
+.recruit-v3-candidate{padding:10px;border-radius:11px}
+.recruit-v3-candidate-top{gap:8px}
+.recruit-v3-person{gap:8px}
+.recruit-v3-person .avatar{width:34px;height:34px;min-width:34px;font-size:12px}
+.recruit-v3-person.large .avatar{width:46px;height:46px;min-width:46px;font-size:14px}
+.recruit-v3-person strong{font-size:13px;line-height:1.3}
+.recruit-v3-person small{font-size:11px;color:#64748b}
+.recruit-v3-candidate-meta{gap:5px;margin:8px 0;font-size:11px}
+.recruit-v3-candidate-meta svg{width:14px;height:14px;flex:0 0 auto}
+.recruit-v3-candidate-foot{gap:7px;font-size:11px;color:#64748b}
+.recruit-v3-stage-chip{padding:4px 7px;font-size:10px}
+.recruit-v3-empty-stage{min-height:80px;font-size:12px}
+.recruit-v3-jobs table{font-size:13px}
+.recruit-v3-jobs th{padding:9px 8px;font-size:11px}
+.recruit-v3-jobs td{padding:9px 8px}
+.recruit-v3-jobs .badge{font-size:10px;padding:4px 7px}
+.recruit-v3-chart{height:140px}
+.recruit-v3-chart text{font-size:10px}
+.recruit-v3-donut{width:94px;height:94px;flex-basis:94px}
+.recruit-v3-donut:after{inset:14px}
+.recruit-v3-donut strong{font-size:19px}
+.recruit-v3-donut small{font-size:10px}
+.recruit-v3-legend>div{font-size:11px}
+.recruit-v3-legend strong{font-size:11px}
+.recruit-v3-detail{padding:15px;min-height:580px;border-radius:16px}
+.recruit-v3-detail-top .recruit-v3-person strong{font-size:16px}
+.recruit-v3-detail-top .recruit-v3-person small{font-size:12px}
+.recruit-v3-detail-status{margin:12px 0 10px}
+.recruit-v3-detail-status>span:last-child{font-size:11px}
+.recruit-v3-detail-status .badge{font-size:11px;padding:5px 8px}
+.recruit-v3-contact{gap:7px;padding:10px 0;font-size:11px}
+.recruit-v3-contact svg{width:14px;height:14px;flex:0 0 auto}
+.recruit-v3-detail-tabs{gap:18px;margin:12px 0}
+.recruit-v3-detail-tabs button{font-size:12px;padding:7px 0}
+.recruit-v3-score{gap:12px;padding:12px;border-radius:12px}
+.recruit-v3-score-ring{width:72px;height:72px;flex-basis:72px}
+.recruit-v3-score-ring:after{inset:8px}
+.recruit-v3-score-ring span{font-size:15px}
+.recruit-v3-score small{font-size:11px;color:#64748b}
+.recruit-v3-score strong{font-size:13px}
+.recruit-v3-score p{font-size:11px;line-height:1.5}
+.recruit-v3-detail-cards{gap:8px;margin-top:10px}
+.recruit-v3-detail-cards article{gap:8px;padding:10px;border-radius:11px}
+.recruit-v3-detail-cards small{font-size:10px}
+.recruit-v3-detail-cards strong{font-size:11px}
+.recruit-v3-detail-cards em{font-size:10px}
+.recruit-v3-notes{padding:12px;margin-top:10px;border-radius:11px}
+.recruit-v3-notes small{font-size:10px}
+.recruit-v3-notes p{font-size:12px;line-height:1.5;max-height:84px}
+.recruit-v3-next{grid-template-columns:34px 1fr;gap:9px;margin-top:10px;padding:11px;border-radius:11px}
+.recruit-v3-next-icon{width:34px;height:34px}
+.recruit-v3-next small{font-size:10px}
+.recruit-v3-next strong{font-size:12px}
+.recruit-v3-next p{font-size:11px;line-height:1.45}
+.recruit-v3-wide-action{margin-top:10px;min-height:42px;font-size:14px}
+@media(max-width:1250px){
+  .recruit-v3-main-grid{grid-template-columns:minmax(0,1fr) 300px}
+  .recruit-v3-board{grid-auto-columns:minmax(170px,1fr)}
+}
+@media(max-width:900px){
+  .recruit-v3-main-grid{grid-template-columns:1fr}
+  .recruit-v3-detail{min-height:0}
+}
+@media(max-width:560px){
+  .recruit-v3-head h1{font-size:28px}
+  .recruit-v3-head p{font-size:14px}
+  .recruit-v3-head-actions .btn{flex:1;justify-content:center}
+  .recruit-v3-metrics{grid-template-columns:1fr 1fr}
+  .recruit-v3-metric{padding:12px;align-items:flex-start}
+  .recruit-v3-metric small{font-size:12px;white-space:normal}
+  .recruit-v3-metric strong{font-size:22px}
+  .recruit-v3-metric em{font-size:10px;white-space:normal}
+  .recruit-v3-main-grid{grid-template-columns:1fr}
+  .recruit-v3-filterbar{grid-template-columns:1fr}
+  .recruit-v3-board{grid-auto-columns:82vw}
+  .recruit-v3-candidate-meta,.recruit-v3-candidate-foot{font-size:11px}
+  .recruit-v3-bottom-grid{grid-template-columns:1fr}
+  .recruit-v3-jobs{grid-column:auto}
+  .recruit-v3-detail-cards{grid-template-columns:1fr 1fr}
+}
