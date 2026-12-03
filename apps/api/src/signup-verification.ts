@@ -9,7 +9,7 @@ import {WhatsApp} from './whatsapp';
 
 const expiryMinutes=10;
 const maxAttempts=5;
-export const signupEmail=z.string().trim().toLowerCase().max(200).pipe(z.email());
+export const signupEmail=z.string().trim().toLowerCase().max(200).pipe(z.email('Enter a valid email address.'));
 export const signupPhone=z.string().trim().max(30).transform(value=>value.replace(/[ ()-]/g,''))
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/,'Enter your mobile number with its country code.'));
 const challenge=z.object({ownerEmail:signupEmail,phone:signupPhone,allowWhatsAppCode:z.literal(true)}).strict();
@@ -19,17 +19,17 @@ export const signupCodes=z.object({
   whatsappCode:z.string().regex(/^\d{6}$/),
 }).strict();
 
-function hash(value:string){
+export function verificationHash(value:string){
   const key=process.env.CONFIG_ENCRYPTION_KEY?.trim();
   if(!key||key.length<32)throw new ServiceUnavailableException('Contact verification is unavailable.');
   return createHmac('sha256',key).update('tcw-signup-verification:').update(value).digest('hex');
 }
 
 export function signupVerificationStatus(){
-  return {required:!!process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE?.trim()};
+  return {required:process.env.NODE_ENV==='production'||!!process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE?.trim()};
 }
 
-function otpTemplate(){
+export function otpTemplate(){
   const name=process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE?.trim();
   const language=process.env.SIGNUP_WHATSAPP_OTP_LANGUAGE?.trim()||'en';
   if(!name||!/^[a-z0-9_]{1,100}$/.test(name)||!/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(language))
@@ -37,7 +37,8 @@ function otpTemplate(){
   return {name,language};
 }
 
-const code=()=>String(randomInt(0,1_000_000)).padStart(6,'0');
+export const verificationCode=()=>String(randomInt(0,1_000_000)).padStart(6,'0');
+const hash=verificationHash,code=verificationCode;
 
 export class SignupVerification {
   constructor(private db:Database,private whatsapp=new WhatsApp(db),private email=sendEmail){}

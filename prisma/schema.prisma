@@ -49,9 +49,12 @@ model User {
   employeeId         String?   @db.Uuid
   active             Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
+  verifiedEmail      String?   @map("verified_email")
+  registeredMobile   String?   @map("registered_mobile")
   whatsappNotificationPhone String? @map("whatsapp_notification_phone")
   whatsappNotificationConsentAt DateTime? @map("whatsapp_notification_consent_at")
   sessions           Session[]
+  contactVerifications ContactVerification[]
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
@@ -123,6 +126,23 @@ model SignupVerification {
   @@index([sourceHash, createdAt])
   @@index([createdAt])
   @@map("signup_verifications")
+}
+
+model ContactVerification {
+  id          String    @id @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     String
+  bindingHash String    @map("binding_hash")
+  codeHash    String    @map("code_hash")
+  attempts    Int       @default(0)
+  readyAt     DateTime? @map("ready_at")
+  consumedAt  DateTime? @map("consumed_at")
+  expiresAt   DateTime  @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, channel, createdAt])
+  @@map("contact_verifications")
 }
 
 model PasswordReset {

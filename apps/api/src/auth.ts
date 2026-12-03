@@ -13,7 +13,7 @@ import {SignupVerification,signupCodes,signupEmail,signupPhone,signupVerificatio
 const dummyHash=hashPassword('unusable-dummy-password');
 export class AuthService {
   constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
-  publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,permissions:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
+  publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,permissions:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
   private async setSession(user:any,req:Request,res:Response,remember:boolean){
     const raw=token(),csrf=token();
     const expiresAt=new Date(Date.now()+(remember?30:1)*86400000);
@@ -111,8 +111,7 @@ export class AuthService {
     if(verificationRequired&&!input.verification)throw new BadRequestException('Verify your email and WhatsApp number before creating the workspace.');
     const normalizedPhone=input.verification?signupPhone.parse(input.phone):input.phone;
     const verifiedId=input.verification?await this.signupVerification.verify(input.verification,input.ownerEmail,normalizedPhone):null;
-    const whatsappPhone=input.whatsappConsent?normalizedPhone.replace(/[ ()-]/g,''):null;
-    if(input.whatsappConsent&&(!whatsappPhone||!/^\+[1-9]\d{7,14}$/.test(whatsappPhone)))throw new BadRequestException('Enter your WhatsApp number with a country code to allow WhatsApp notifications.');
+    const whatsappPhone=input.whatsappConsent&&verifiedId?normalizedPhone:null;
     const throttleKey=digest(`public-signup:${req.ip??'unknown'}`),recent=await this.db.loginAttempt.findUnique({where:{key:throttleKey}});
     if(recent&&recent.updatedAt>new Date(Date.now()-30000))throw new HttpException('Please wait a moment before creating another trial.',429);
     const role=await this.db.role.findUnique({where:{code:'HR_ADMIN'}});if(!role)throw new BadRequestException('Platform roles are not initialized. Run the production seed first.');
@@ -125,7 +124,7 @@ export class AuthService {
       if(verifiedId)await this.signupVerification.consume(tx,verifiedId);
       const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,...(verifiedId?{signupContactsVerifiedAt:new Date().toISOString()}:{}),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
       const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);
-      const user=await tx.user.create({data:{tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:true,...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
+      const user=await tx.user.create({data:{tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:true,...(verifiedId?{verifiedEmail:input.ownerEmail,registeredMobile:normalizedPhone}:{}),...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
       await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});
       await tx.notification.create({data:{tenantId:company.id,userId:user.id,title:'Welcome to TCW HR Software',message:`Your ${trialDays}-day ${input.plan.toLowerCase()} trial is active until ${trialEndsAt.toISOString().slice(0,10)}. Start by adding your company profile, employees and attendance rules.`}});
       const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000');

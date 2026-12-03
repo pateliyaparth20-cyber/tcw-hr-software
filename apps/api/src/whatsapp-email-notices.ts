@@ -6,10 +6,11 @@ import type {Database} from '../../../packages/database';
 import {redactDeliveredCredential} from '../../../packages/email';
 import {type Context} from './context';
 import {WhatsApp} from './whatsapp';
+import {usesVerifiedProfileContacts} from './profile-contact';
 
 const preference = z.discriminatedUnion('enabled',[
   z.object({enabled:z.literal(false)}).strict(),
-  z.object({enabled:z.literal(true),consent:z.literal(true),phone:z.string().trim().regex(/^\+[1-9]\d{7,14}$/,'Enter your WhatsApp number with a country code, for example +919876543210.')}).strict(),
+  z.object({enabled:z.literal(true),consent:z.literal(true),phone:z.string().trim().regex(/^\+[1-9]\d{7,14}$/,'Enter your WhatsApp number with a country code, for example +919876543210.').optional()}).strict(),
 ]);
 const emailAddress=z.email();
 const noticePayload=z.object({userId:z.uuid(),emailHash:z.string(),consentAt:z.string(),expiresAt:z.string()}).strict();
@@ -24,20 +25,24 @@ function template(){
 
 export async function whatsappEmailPreference(db:Database,ctx:Context,method:'GET'|'PUT',body?:unknown){
   if(ctx.session.proxyParentSessionId)throw new ForbiddenException('Sign in directly to change WhatsApp preferences.');
-  const select={whatsappNotificationPhone:true,whatsappNotificationConsentAt:true} as const;
+  const select={registeredMobile:true,whatsappNotificationPhone:true,whatsappNotificationConsentAt:true} as const;
   const user=await db.user.findUniqueOrThrow({where:{id:ctx.user.id},select});
+  const useRegisteredMobile=usesVerifiedProfileContacts(ctx.user.role?.code);
+  const registeredMobile=user.registeredMobile;
+  const enabled=!!(user.whatsappNotificationPhone&&user.whatsappNotificationConsentAt&&(!useRegisteredMobile||user.whatsappNotificationPhone===registeredMobile));
   if(method==='GET')return {
-    enabled:!!(user.whatsappNotificationPhone&&user.whatsappNotificationConsentAt),
-    lastFour:user.whatsappNotificationPhone?.slice(-4)??null,
+    enabled,lastFour:enabled?user.whatsappNotificationPhone?.slice(-4):null,
+    useRegisteredMobile,registeredLastFour:registeredMobile?.slice(-4)??null,
   };
   const input=preference.parse(body);
-  if(input.enabled&&user.whatsappNotificationPhone===input.phone&&user.whatsappNotificationConsentAt)
-    return {enabled:true,lastFour:input.phone.slice(-4)};
+  const phone=input.enabled?(useRegisteredMobile?registeredMobile:input.phone):null;
+  if(input.enabled&&!phone)throw new ForbiddenException(useRegisteredMobile?'Verify your mobile number in My profile first.':'Enter a WhatsApp number with its country code.');
+  if(phone&&enabled&&user.whatsappNotificationPhone===phone)return {enabled:true,lastFour:phone.slice(-4)};
   await db.user.update({where:{id:ctx.user.id},data:{
-    whatsappNotificationPhone:input.enabled?input.phone:null,
+    whatsappNotificationPhone:phone,
     whatsappNotificationConsentAt:input.enabled?new Date():null,
   }});
-  return {enabled:input.enabled,lastFour:input.enabled?input.phone.slice(-4):null};
+  return {enabled:input.enabled,lastFour:phone?.slice(-4)??null};
 }
 
 export async function emailDeliveryExpired(db:Prisma.TransactionClient,row:Outbox,payload:Record<string,any>){
@@ -59,10 +64,11 @@ export async function markEmailDelivered(tx:Prisma.TransactionClient,row:Outbox,
   const email=to.data.toLowerCase();
   const users=await tx.user.findMany({
     where:{tenantId:row.tenantId,email:{equals:email,mode:'insensitive'},active:true},
-    select:{id:true,whatsappNotificationPhone:true,whatsappNotificationConsentAt:true},take:2,
+    select:{id:true,registeredMobile:true,role:{select:{code:true}},whatsappNotificationPhone:true,whatsappNotificationConsentAt:true},take:2,
   });
   const [user]=users;
   if(users.length!==1||!user.whatsappNotificationPhone||!user.whatsappNotificationConsentAt||user.whatsappNotificationConsentAt>row.createdAt)return;
+  if(usesVerifiedProfileContacts(user.role.code)&&user.whatsappNotificationPhone!==user.registeredMobile)return;
   const expiresAt=new Date(+row.createdAt+(payload.type==='PASSWORD_RESET'?10*60000:23*60*60000));
   if(expiresAt<=new Date())return;
   await tx.outbox.create({data:{tenantId:row.tenantId,kind:notificationKind,payload:{
@@ -81,8 +87,8 @@ export async function deliverWhatsAppEmailNotice(db:Database,id:string,whatsapp=
     const notice=noticePayload.safeParse(row.payload);
     if(config&&notice.success&&Date.parse(notice.data.expiresAt)>Date.now()){
       const user=await tx.user.findFirst({where:{id:notice.data.userId,tenantId:row.tenantId,active:true},
-        select:{email:true,whatsappNotificationPhone:true,whatsappNotificationConsentAt:true}});
-      if(user?.whatsappNotificationPhone&&user.whatsappNotificationConsentAt?.toISOString()===notice.data.consentAt&&digest(user.email.toLowerCase())===notice.data.emailHash)
+        select:{email:true,registeredMobile:true,role:{select:{code:true}},whatsappNotificationPhone:true,whatsappNotificationConsentAt:true}});
+      if(user?.whatsappNotificationPhone&&(!usesVerifiedProfileContacts(user.role.code)||user.whatsappNotificationPhone===user.registeredMobile)&&user.whatsappNotificationConsentAt?.toISOString()===notice.data.consentAt&&digest(user.email.toLowerCase())===notice.data.emailHash)
         return user.whatsappNotificationPhone;
     }
     await tx.outbox.update({where:{id},data:{error:'WhatsApp notification skipped: no current consent, expired notice, or no configured template.'}});

@@ -21,6 +21,7 @@ import {hasPermission,restrictedRoles} from '../../../packages/permissions';
 import {audit,assertEmployee,employeeScope,platform,requirePermission,tenant,Context} from './context';
 import {syncCompanyAccess} from './billing';
 import {sendPush} from './push';
+import {usesVerifiedProfileContacts} from './profile-contact';
 export class DataService {
   constructor(public db:Database){}
   private object(value:any):Record<string,any>{return value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};}
@@ -452,8 +453,10 @@ export class DataService {
     if(input.employeeId)throw new BadRequestException('Linked employee accounts are managed from People → Employee App Access.');
     if(recordId===ctx.user.id&&(!input.active||input.role!=='COMPANY_OWNER'))throw new BadRequestException('You cannot remove your own owner access.');
     return this.db.$transaction(async tx=>{
-      const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid}}):null;
+      const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid},include:{role:{select:{code:true}}}}):null;
       if(recordId&&!before)throw new NotFoundException();
+      if(before&&before.email.toLowerCase()!==input.email&&(usesVerifiedProfileContacts(before.role.code)||usesVerifiedProfileContacts(input.role)))
+        throw new BadRequestException('The HR user must verify a new email address from My profile.');
       const generatedPassword=!before&&!input.password?temporaryPassword8():null;
       const initialPassword=input.password??generatedPassword??undefined;
       const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
