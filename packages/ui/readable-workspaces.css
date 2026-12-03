@@ -185,3 +185,41 @@
   .recruit-v3-jobs{grid-column:auto}
   .recruit-v3-detail-cards{grid-template-columns:1fr 1fr}
 }
+
+/* Keep the initials/avatar centered in the collapsed workspace sidebar. */
+@media(min-width:761px){
+  .navigation-design[data-nav-collapsed=true] .sidebar .sidebar-bottom .sidebar-account-menu,
+  .sidebar:not(.open) .sidebar-bottom .sidebar-account-menu{
+    display:flex!important;
+    width:100%!important;
+    align-items:center!important;
+    justify-content:center!important;
+    padding:10px 0!important;
+    gap:0!important;
+  }
+  .navigation-design[data-nav-collapsed=true] .sidebar .sidebar-account-menu .sidebar-profile-link,
+  .sidebar:not(.open) .sidebar-account-menu .sidebar-profile-link{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:54px!important;
+    min-width:54px!important;
+    height:54px!important;
+    min-height:54px!important;
+    flex:0 0 54px!important;
+    margin:0 auto!important;
+    padding:6px!important;
+    gap:0!important;
+  }
+  .navigation-design[data-nav-collapsed=true] .sidebar .sidebar-account-menu .sidebar-profile-link>.avatar,
+  .sidebar:not(.open) .sidebar-account-menu .sidebar-profile-link>.avatar{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:38px!important;
+    height:38px!important;
+    min-width:38px!important;
+    flex:0 0 38px!important;
+    margin:0 auto!important;
+  }
+}
