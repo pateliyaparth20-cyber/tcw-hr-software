@@ -31,3 +31,7 @@
  .wf-settings .wf-holiday-choices>.wf-list-row{padding:11px 12px}
  .wf-settings .wf-save{padding-bottom:8px}
 }
+
+
+/* Keep policy assignment controls comfortably sized on wide screens. */
+@media(min-width:721px){.wf-settings .wf-form-grid{grid-template-columns:minmax(280px,.9fr) minmax(420px,1.1fr)}.wf-settings .wf-form-grid>div:first-child>select{width:100%;max-width:480px}.wf-settings .wf-form-grid>div:nth-child(2) .wf-list-row select{flex:0 1 340px;width:min(340px,48%);min-width:220px}}
