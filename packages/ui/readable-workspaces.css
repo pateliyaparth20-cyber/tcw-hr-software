@@ -259,3 +259,9 @@ html body .timeoff-v4 .timeoff-v3-status-line,
 html body .timeoff-v4 .timeoff-v3-status-line strong{font-weight:500!important}
 html body .timeoff-v4 .timeoff-v3-head-actions button,
 html body .timeoff-v4 .timeoff-v3-review-actions button{font-weight:500!important}
+
+/* One application typeface across HR, employee self-service, sign-in and payslips. */
+html body,
+html body :not(svg):not(path):not(code):not(pre):not(.mono-secret){
+  font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
