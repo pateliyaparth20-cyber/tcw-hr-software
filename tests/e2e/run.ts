@@ -17,7 +17,7 @@ async function run(){
  try{
   await seed(fixture.db,{adminEmail:process.env.ADMIN_EMAIL!,adminPassword:process.env.ADMIN_PASSWORD!,ownerEmail:process.env.OWNER_EMAIL!,ownerPassword:process.env.OWNER_PASSWORD!,companyCode:process.env.DEMO_COMPANY_CODE,demo:false});
   await fixture.db.user.updateMany({data:{mustChangePassword:false}});
-  const tenant=await fixture.db.tenant.findUniqueOrThrow({where:{code:'E2E-ONLY'}});
+  const tenant=await fixture.db.tenant.update({where:{code:'E2E-ONLY'},data:{plan:'ENTERPRISE'}});
   await fixture.db.location.create({data:{tenantId:tenant.id,name:'Employee Test Office',code:'E2E-HYBRID'}});
   await fixture.db.branch.create({data:{tenantId:tenant.id,name:'E2E Office',code:'E2E'}});
   const department=await fixture.db.department.create({data:{tenantId:tenant.id,name:'E2E Engineering',code:'E2E'}});
