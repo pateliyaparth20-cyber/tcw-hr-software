@@ -9,7 +9,7 @@ import {TwoFactorSettings} from './two-factor';
 import React,{useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useRouter} from 'next/navigation';
-import {Plus,Upload,Download,FileText,ShieldCheck,LogOut,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode} from 'lucide-react';
+import {Plus,Upload,Download,FileText,ShieldCheck,LogOut,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode,Phone} from 'lucide-react';
 import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,PhotoViewer,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
 import {Row,Field,readable} from './config';
 import {avatarInitials} from './avatar';
@@ -97,13 +97,52 @@ function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value
  </>;
 }
 
+type ProfileContactChannel='email'|'whatsapp';
+
+function VerifyProfileContact({channel,value,onClose,onVerified}:{channel:ProfileContactChannel;value:string;onClose:()=>void;onVerified:()=>void}){
+ const{session}=useApp();
+ const email=channel==='email',label=email?'email address':'mobile number';
+ const[destination,setDestination]=useState(value),[password,setPassword]=useState(''),[code,setCode]=useState('');
+ const[challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function submit(event:React.FormEvent){
+  event.preventDefault();setBusy(true);setError('');
+  try{
+   if(challenge){
+    await api('auth/profile-contact/confirm','POST',{channel,destination,id:challenge.id,code},session.csrf);
+    onVerified();
+   }else{
+    const result=await api('auth/profile-contact/request','POST',{channel,destination,currentPassword:password},session.csrf);
+    setChallenge(result);setPassword('');
+   }
+  }catch(failure){setError(failure instanceof Error?failure.message:'Verification is temporarily unavailable.')}
+  finally{setBusy(false)}
+ }
+ return <Modal title={'Verify '+label} onClose={onClose}>
+  <form className="platform-profile-fields single" onSubmit={submit}>
+   {challenge?<>
+    <p role="status">Enter the code sent {email?'by email':'on WhatsApp'} to <strong>{destination}</strong>. It expires in {challenge.expiresInMinutes} minutes.</p>
+    <label>Verification code<input autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,''))}/></label>
+    <button type="button" className="btn secondary" disabled={busy} onClick={()=>{setChallenge(null);setCode('');setError('')}}>Request a new code or edit {label}</button>
+   </>:<>
+    <label>{email?'Email address':'WhatsApp mobile number'}<input autoFocus required type={email?'email':'tel'} maxLength={email?200:30} autoComplete={email?'email':'tel'} placeholder={email?'name@example.com':'+919876543210'} value={destination} onChange={event=>setDestination(event.target.value)}/></label>
+    <label>Current password<input required type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event=>setPassword(event.target.value)}/></label>
+    {!email&&<small>Include the country code. We will send one verification code to this number on WhatsApp.</small>}
+   </>}
+   {error&&<div className="entry-error" role="alert">{error}</div>}
+   <div className="form-actions-end"><button type="button" className="btn secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>{challenge?(busy?'Verifying…':'Verify and save'):(busy?'Sending code…':'Send code')}</button></div>
+  </form>
+ </Modal>;
+}
+
 export function MyProfilePage(){
  const profile=useData('auth/profile');const{session,notify}=useApp();
  const[form,setForm]=useState<Row>({name:'',email:'',avatar:null}),[saving,setSaving]=useState(false),[photoPreview,setPhotoPreview]=useState(false);
+ const[contact,setContact]=useState<ProfileContactChannel|null>(null);
  useEffect(()=>{if(profile.data?.user)setForm({name:profile.data.user.name??'',email:profile.data.user.email??'',avatar:profile.data.user.avatar??null})},[profile.data]);
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);try{await api('auth/profile','PATCH',{name:form.name,email:form.email,avatar:form.avatar??null},session.csrf);await profile.refetch();notify('Profile saved.');setTimeout(()=>window.location.reload(),300)}catch(e:any){notify(e.message,true)}finally{setSaving(false)}}
  if(profile.isLoading)return <Loading/>;if(profile.error)return <Failure error={profile.error}/>;
  const user=profile.data?.user??session.user,employee=profile.data?.employee;
+ const verifiedContacts=typeof user.role==='string'&&['HR_ADMIN','HR_EXECUTIVE','COMPANY_OWNER'].includes(user.role)&&!session.proxy;
  return <><PageTitle title="My profile" subtitle="Manage your account identity and profile photo."/>
   <div className="my-profile-layout single-profile-layout">
    <section className="panel my-profile-card">
@@ -116,12 +155,14 @@ export function MyProfilePage(){
      <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
      <div className="platform-profile-fields">
       <label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
-      <label><span>Email address</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div></label>
+      <label><span>Email address {verifiedContacts&&<Badge value={user.emailVerified?'VERIFIED':'UNVERIFIED'}/>}</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} readOnly={verifiedContacts} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div>{verifiedContacts&&<button type="button" className="btn secondary" onClick={()=>setContact('email')}>{user.emailVerified?'Change email':'Verify or change email'}</button>}</label>
+      {verifiedContacts&&<label><span>WhatsApp mobile number {user.registeredMobile&&<Badge value="VERIFIED"/>}</span><div className="profile-field-control readonly"><Phone size={19}/><input readOnly value={user.registeredMobile??''} placeholder="No verified mobile number"/></div><button type="button" className="btn secondary" onClick={()=>setContact('whatsapp')}>{user.registeredMobile?'Change mobile number':'Add and verify mobile number'}</button></label>}
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
      </div>
      <div className="form-actions-end profile-actions-end"><button className="btn primary" disabled={saving}>{saving?'Saving…':'Save profile changes'}</button></div>
     </form>
+    {contact&&<VerifyProfileContact channel={contact} value={contact==='email'?String(user.email??''):String(user.registeredMobile??'')} onClose={()=>setContact(null)} onVerified={()=>{setContact(null);void profile.refetch();notify(contact==='email'?'Email verified and saved.':'Mobile number verified and saved.')}}/>}
     {photoPreview&&form.avatar&&<PhotoViewer src={form.avatar} name={form.name||user.name} onClose={()=>setPhotoPreview(false)}/>} 
     {user.role==='EMPLOYEE'&&employee&&<section className="employee-profile-details">
      <div className="employee-profile-details-head"><div><small>EMPLOYEE INFORMATION</small><h3>Your work profile</h3><p>Employment details are maintained by your HR team.</p></div><Badge value={employee.status??'ACTIVE'}/></div>
@@ -194,7 +235,7 @@ function WhatsAppEmailPreferences(){
  async function save(enabled:boolean){
   setBusy(true);setError('');
   try{
-   await api('auth/whatsapp-notifications','PUT',enabled?{enabled,consent,phone:phone.trim()}:{enabled},session.csrf);
+   await api('auth/whatsapp-notifications','PUT',enabled?{enabled,consent,...(q.data?.useRegisteredMobile?{}:{phone:phone.trim()})}:{enabled},session.csrf);
    await q.refetch();setPhone('');setConsent(false);
   }catch(error){setError(error instanceof Error?error.message:'Unable to save WhatsApp preferences.')}
   finally{setBusy(false)}
@@ -202,9 +243,9 @@ function WhatsAppEmailPreferences(){
  if(session.proxy)return null;
  return <section className="panel security-card"><header className="security-card-heading"><span><Send size={19}/></span><div><h2>WhatsApp email notifications</h2><p>Get a WhatsApp alert when an account email is sent. The details stay in your email.</p></div></header>
   {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.enabled?<div className="platform-profile-fields single"><p>Notifications enabled for your number ending in {q.data.lastFour}.</p><button type="button" className="btn secondary" disabled={busy} onClick={()=>void save(false)}>Turn off WhatsApp notifications</button></div>:<form className="platform-profile-fields single" onSubmit={event=>{event.preventDefault();void save(true)}}>
-   <label>Your WhatsApp number<input type="tel" required autoComplete="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="+919876543210"/></label>
+   {q.data?.useRegisteredMobile?(q.data?.registeredLastFour?<p>Use your verified mobile number ending in {q.data.registeredLastFour}.</p>:<p><a href="/profile">Verify a mobile number in My profile</a> to enable WhatsApp notifications.</p>):<label>Your WhatsApp number<input type="tel" required autoComplete="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="+919876543210"/></label>}
    <label className="entry-terms-check"><input type="checkbox" required checked={consent} onChange={event=>setConsent(event.target.checked)}/><span>This is my number. I agree to get account email notifications from Tech Cyber Warrior Limited on WhatsApp.</span></label>
-   <button className="btn primary" disabled={busy||!consent}>Enable WhatsApp notifications</button>
+   <button className="btn primary" disabled={busy||!consent||!!(q.data?.useRegisteredMobile&&!q.data?.registeredLastFour)}>Enable WhatsApp notifications</button>
   </form>}{error&&<div className="entry-error" role="alert">{error}</div>}</section>;
 }
 
