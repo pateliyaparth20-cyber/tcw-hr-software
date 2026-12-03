@@ -227,14 +227,6 @@ export function Modal({title,children,onClose,wide=false,className=''}:{title:st
   useEffect(()=>{const d=ref.current;if(!d)return;d.showModal();const unlock=lockBackgroundScroll();return()=>{if(d.open)d.close();unlock()}},[]);
   return <dialog ref={ref} className={'modal '+(wide?'wide':'')+' '+className} aria-modal="true" aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose()}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onClose()}}} onClick={e=>{if(e.target!==ref.current)return;const rect=e.currentTarget.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)onClose()}}><div className="modal-head"><h2 id={titleId}>{title}</h2><button className="icon-button" type="button" aria-label="Close dialog" onClick={onClose}><X size={20}/></button></div><div className="tcw-modal-content"><LocalLoadingScope>{children}</LocalLoadingScope></div></dialog>;
 }
-export function PhotoViewer({src,name,onClose}:{src:string;name:string;onClose:()=>void}){
-  const ref=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const d=ref.current;if(!d)return;d.showModal();const unlock=lockBackgroundScroll();return()=>{if(d.open)d.close();unlock()}},[]);
-  return <dialog ref={ref} className="tcw-photo-viewer-dialog" aria-label={name+' photo'} onCancel={e=>{e.preventDefault();onClose()}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onClose()}}} onClick={e=>{if(e.target===ref.current)onClose()}}>
-    <button type="button" className="tcw-photo-viewer-close" aria-label="Close photo" onClick={onClose}><X size={24}/></button>
-    <img src={src} alt={name+' profile photo'}/>
-  </dialog>;
-}
 function Choice({field,value,onChange}:{field:Field;value:any;onChange:(v:any)=>void}){
  const source=field.source?field.source+(field.source.includes('?')?'&':'?')+'pageSize=500':'';
  const data=useData(source,!!field.source);const rows=data.data?.items??[];
