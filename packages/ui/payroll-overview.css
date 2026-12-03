@@ -55,3 +55,13 @@
  .payroll-confirm-dialog .form-footer{gap:8px;margin-top:18px;padding-top:14px}
  .payroll-confirm-dialog .form-footer>.btn{flex:1;min-width:0;min-height:44px}
 }
+
+/* Row action menu is portalled to the page layer so table scrolling cannot clip it. */
+.py-row-menu-trigger{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:#7f6b95;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.py-row-menu-trigger:hover,.py-row-menu-trigger[aria-expanded="true"]{background:#f1eafe;border-color:#e4d5f5;color:#6e36b5}
+.py-row-menu-trigger:focus-visible{outline:3px solid #b99ae9;outline-offset:2px}
+.py-row-menu-popup{position:fixed;z-index:10000;display:grid;min-width:184px;padding:6px;border:1px solid #e5d9ef;border-radius:12px;background:#fff;box-shadow:0 16px 44px rgba(40,24,61,.22);animation:py-menu-in .12s ease-out}
+.py-row-menu-popup button{display:flex;align-items:center;width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:#4d3b60;text-align:left;font-size:13px;font-weight:550;cursor:pointer}
+.py-row-menu-popup button:hover,.py-row-menu-popup button:focus-visible{background:#f6f0fc;color:#6e36b5;outline:none}
+@keyframes py-menu-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.py-row-menu-popup{animation:none}}
