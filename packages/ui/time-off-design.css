@@ -83,3 +83,11 @@
 .leave-policy-workspace-head h1{color:#2b124b;letter-spacing:-.6px}
 .leave-policy-workspace-head small{color:#5b21b6}
 @media(max-width:640px){.leave-policy-workspace-head{padding:18px}.leave-policy-workspace-head>div{flex-direction:column}.timeoff-v4 .timeoff-v3-request-form .form-grid{grid-template-columns:1fr;padding:0}.timeoff-v4 .timeoff-v3-request-form .span-two{grid-column:1}}
+
+
+/* Compact, aligned back action on the Leave Policies settings banner. */
+.leave-policy-workspace-head>div{display:flex;align-items:center;gap:18px;min-width:0}
+.leave-policy-workspace-head .leave-policy-back{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:auto!important;min-height:34px!important;padding:7px 11px!important;border:1px solid #ddcff1!important;border-radius:10px!important;background:#fff!important;color:#5d4b73!important;font-size:11px!important;font-weight:650!important;line-height:1.2!important;box-shadow:0 2px 7px #2b124b0b!important;white-space:nowrap}
+.leave-policy-workspace-head .leave-policy-back:hover{border-color:#bb9cde!important;background:#faf7ff!important;color:#4b2777!important}
+.leave-policy-workspace-head .leave-policy-back:focus-visible{outline:2px solid #6d28d9!important;outline-offset:2px!important}
+@media(max-width:640px){.leave-policy-workspace-head>div{align-items:flex-start;gap:13px}.leave-policy-workspace-head .leave-policy-back{min-height:32px!important;padding:6px 9px!important;font-size:10px!important}.leave-policy-workspace-head h1{font-size:25px!important}.leave-policy-workspace-head p{font-size:12px!important;line-height:1.5}}
