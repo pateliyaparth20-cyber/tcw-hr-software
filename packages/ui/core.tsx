@@ -127,6 +127,8 @@ export function isLocalBrowser(){
 }
 function requestTimeout(path:string,method:string,data:any){
   const local=isLocalBrowser();
+  if(!local&&path==='auth/signup-verification')return method==='GET'?110000:75000;
+  if(!local&&path==='auth/signup')return 75000;
   if(path==='auth/me')return local?6000:15000;
   if(path==='auth/login'||path==='auth/signup'||path==='auth/forgot-password'||path==='auth/reset-password')return local?20000:30000;
   if(data instanceof FormData)return 65000;
