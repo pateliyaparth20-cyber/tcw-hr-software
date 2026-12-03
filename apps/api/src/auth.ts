@@ -10,6 +10,7 @@ import {sessionCookieName,platform,requirePermission} from './context';
 import type { Context } from './context';
 import {syncCompanyAccess} from './billing';
 import {SignupVerification,signupCodes,signupEmail,signupPhone,signupVerificationStatus} from './signup-verification';
+import {queueSignupWhatsAppWelcome} from './whatsapp-email-notices';
 const dummyHash=hashPassword('unusable-dummy-password');
 export class AuthService {
   constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
@@ -106,7 +107,7 @@ export class AuthService {
   }
   async signup(body:unknown,req:Request,res:Response){
     if(process.env.PUBLIC_SIGNUP_ENABLED==='false')throw new ForbiddenException('Public signup is currently disabled. Contact TCW HR Software sales.');
-    const input=z.object({companyName:z.string().trim().min(2).max(200),ownerName:z.string().trim().min(2).max(200),ownerEmail:signupEmail,phone:z.string().trim().min(7).max(30),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).default('STARTER'),acceptTerms:z.literal(true),contactConsent:z.literal(true),whatsappConsent:z.literal(true).optional(),verification:signupCodes.optional()}).strict().parse(body);
+    const input=z.object({companyName:z.string().trim().min(2).max(200),ownerName:z.string().trim().min(2).max(200),ownerEmail:signupEmail,phone:z.string().trim().min(7).max(30),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).default('STARTER'),acceptTerms:z.literal(true),contactConsent:z.literal(true),whatsappConsent:z.literal(true).optional(),whatsappWelcomeConsent:z.literal(true).optional(),verification:signupCodes.optional()}).strict().parse(body);
     const verificationRequired=signupVerificationStatus().required;
     if(verificationRequired&&!input.verification)throw new BadRequestException('Verify your email and WhatsApp number before creating the workspace.');
     const normalizedPhone=input.verification?signupPhone.parse(input.phone):input.phone;
@@ -128,7 +129,8 @@ export class AuthService {
       await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});
       await tx.notification.create({data:{tenantId:company.id,userId:user.id,title:'Welcome to TCW HR Software',message:`Your ${trialDays}-day ${input.plan.toLowerCase()} trial is active until ${trialEndsAt.toISOString().slice(0,10)}. Start by adding your company profile, employees and attendance rules.`}});
       const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000');
-      await tx.outbox.create({data:{tenantId:company.id,kind:'EMAIL',payload:{type:'TRIAL_CREDENTIALS',to:input.ownerEmail,subject:'Your TCW HR Software trial is ready',company:input.companyName,companyCode:code,loginId,tempPassword:temporaryPassword,loginUrl:loginUrl.toString(),trialDays,trialEndsAt:trialEndsAt.toISOString(),ownerName:input.ownerName,accountRole:'HR Admin',text:`Welcome to TCW HR Software. Company: ${input.companyName}. Company Code: ${code}. Login ID: ${loginId}. Sign in at ${loginUrl.toString()} using this temporary password: ${temporaryPassword}. You will be asked to set your own password after the first sign-in. Your ${trialDays}-day trial ends on ${trialEndsAt.toISOString().slice(0,10)}.`}}});
+      const whatsappWelcomeQueued=!!input.whatsappWelcomeConsent&&await queueSignupWhatsAppWelcome(tx,user);
+      await tx.outbox.create({data:{tenantId:company.id,kind:'EMAIL',payload:{type:'TRIAL_CREDENTIALS',...(whatsappWelcomeQueued?{whatsappWelcomeQueued:true}:{}),to:input.ownerEmail,subject:'Your TCW HR Software trial is ready',company:input.companyName,companyCode:code,loginId,tempPassword:temporaryPassword,loginUrl:loginUrl.toString(),trialDays,trialEndsAt:trialEndsAt.toISOString(),ownerName:input.ownerName,accountRole:'HR Admin',text:`Welcome to TCW HR Software. Company: ${input.companyName}. Company Code: ${code}. Login ID: ${loginId}. Sign in at ${loginUrl.toString()} using this temporary password: ${temporaryPassword}. You will be asked to set your own password after the first sign-in. Your ${trialDays}-day trial ends on ${trialEndsAt.toISOString().slice(0,10)}.`}}});
       if(String(process.env.SMS_PROVIDER??'').trim())await tx.outbox.create({data:{tenantId:company.id,kind:'SMS',payload:{to:input.phone,template:'LOGIN_READY',company:input.companyName,companyCode:code,loginId,tempPassword:temporaryPassword,loginUrl:loginUrl.toString(),text:`TCW HR: ${input.companyName} is ready. Company Code ${code}, User ID ${loginId}, Temp Password ${temporaryPassword}. Change it after first sign-in. Login: ${loginUrl.toString()}`}}});
       await tx.lead.create({data:{company:input.companyName,contactName:input.ownerName,email:input.ownerEmail,phone:input.phone,stage:'DEMO',value:0,nextFollowup:trialEndsAt,notes:`Self-service ${trialDays}-day trial signup · ${code}`}});
       await tx.auditLog.create({data:{tenantId:null,action:'PUBLIC_TRIAL_SIGNUP',entity:'tenants',entityId:company.id,after:{companyCode:code,companyName:input.companyName,ownerEmail:input.ownerEmail,ownerPhone:input.phone,plan:input.plan,contactConsent:true},ip:req.ip}});
