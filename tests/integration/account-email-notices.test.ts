@@ -17,6 +17,7 @@ test('recovery validates company, account and scope without revealing account ex
     const auth=new AuthService(db);
     const req={ip:'192.0.2.33'} as Request;
     const wrongCode=await auth.forgot({scope:'TENANT',email:user.email,companyCode:other.code},req);
+    await assert.rejects(auth.forgot({scope:'TENANT',email:user.email,companyCode:'TCW-UNKNOWN'},req),/Company Code:/);
     const wrongEmail=await auth.forgot({scope:'TENANT',email:'wrong@example.test',companyCode:company.code},req);
     const wrongScope=await auth.forgot({scope:'PLATFORM',email:user.email},req);
     assert.deepEqual(wrongCode,wrongEmail);

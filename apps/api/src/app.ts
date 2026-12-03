@@ -30,6 +30,7 @@ import {CompatibleProvider} from '../../../packages/ai';
 import {sessionExpiryTimerDelay} from '../../../packages/session-timer';
 import {effectiveAIConfig,publicAIConfig,saveAIConfig,testAIConnection} from './ai-config';
 import {AuthService} from './auth';
+import {SignupVerification,signupVerificationStatus} from './signup-verification';
 import {pushConfig,savePushSubscription,deletePushSubscription,sendPush} from './push';
 import {DataService} from './data';
 import {Workflows} from './workflows';
@@ -110,6 +111,8 @@ export class Api {
       if(key==='proxy-claim'&&method==='POST')return this.auth.claimProxy(req.body,req,res);
       if(key==='login'&&method==='POST')return this.auth.login(req.body,req,res);
       if(key==='signup'&&method==='POST')return this.auth.signup(req.body,req,res);
+      if(key==='signup-verification'&&method==='GET')return signupVerificationStatus();
+      if(key==='signup-verification'&&method==='POST')return new SignupVerification(this.db).issue(req.body,req.ip??'unknown');
       if(key==='forgot-password'&&method==='POST')return this.auth.forgot(req.body,req);
       if(key==='reset-password'&&action==='claim'&&method==='POST')return this.auth.claimReset(req.body,req,res);
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);

@@ -9,9 +9,10 @@ import { loginSchema, password } from '../../../packages/validation';
 import {sessionCookieName,platform,requirePermission} from './context';
 import type { Context } from './context';
 import {syncCompanyAccess} from './billing';
+import {SignupVerification,signupCodes,signupEmail,signupPhone,signupVerificationStatus} from './signup-verification';
 const dummyHash=hashPassword('unusable-dummy-password');
 export class AuthService {
-  constructor(private db:Database){}
+  constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
   publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,permissions:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
   private async setSession(user:any,req:Request,res:Response,remember:boolean){
     const raw=token(),csrf=token();
@@ -105,8 +106,12 @@ export class AuthService {
   }
   async signup(body:unknown,req:Request,res:Response){
     if(process.env.PUBLIC_SIGNUP_ENABLED==='false')throw new ForbiddenException('Public signup is currently disabled. Contact TCW HR Software sales.');
-    const input=z.object({companyName:z.string().trim().min(2).max(200),ownerName:z.string().trim().min(2).max(200),ownerEmail:z.email().max(200).transform(v=>v.toLowerCase()),phone:z.string().trim().min(7).max(30),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).default('STARTER'),acceptTerms:z.literal(true),contactConsent:z.literal(true),whatsappConsent:z.literal(true).optional()}).strict().parse(body);
-    const whatsappPhone=input.whatsappConsent?input.phone.replace(/[ ()-]/g,''):null;
+    const input=z.object({companyName:z.string().trim().min(2).max(200),ownerName:z.string().trim().min(2).max(200),ownerEmail:signupEmail,phone:z.string().trim().min(7).max(30),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']).default('STARTER'),acceptTerms:z.literal(true),contactConsent:z.literal(true),whatsappConsent:z.literal(true).optional(),verification:signupCodes.optional()}).strict().parse(body);
+    const verificationRequired=signupVerificationStatus().required;
+    if(verificationRequired&&!input.verification)throw new BadRequestException('Verify your email and WhatsApp number before creating the workspace.');
+    const normalizedPhone=input.verification?signupPhone.parse(input.phone):input.phone;
+    const verifiedId=input.verification?await this.signupVerification.verify(input.verification,input.ownerEmail,normalizedPhone):null;
+    const whatsappPhone=input.whatsappConsent?normalizedPhone.replace(/[ ()-]/g,''):null;
     if(input.whatsappConsent&&(!whatsappPhone||!/^\+[1-9]\d{7,14}$/.test(whatsappPhone)))throw new BadRequestException('Enter your WhatsApp number with a country code to allow WhatsApp notifications.');
     const throttleKey=digest(`public-signup:${req.ip??'unknown'}`),recent=await this.db.loginAttempt.findUnique({where:{key:throttleKey}});
     if(recent&&recent.updatedAt>new Date(Date.now()-30000))throw new HttpException('Please wait a moment before creating another trial.',429);
@@ -117,7 +122,8 @@ export class AuthService {
     const trialDays=Math.max(1,Math.min(30,Number(process.env.TRIAL_DAYS??3)||3)),trialEndsAt=new Date(Date.now()+trialDays*86400000),temporaryPassword=temporaryPassword8(),passwordHash=await hashPassword(temporaryPassword);
     const whatsappNotificationConsentAt=whatsappPhone?new Date():null;
     const created=await this.db.$transaction(async tx=>{
-      const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:input.phone,contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
+      if(verifiedId)await this.signupVerification.consume(tx,verifiedId);
+      const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,...(verifiedId?{signupContactsVerifiedAt:new Date().toISOString()}:{}),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
       const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);
       const user=await tx.user.create({data:{tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:true,...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
       await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});
@@ -134,10 +140,10 @@ export class AuthService {
   }
   async logout(ctx:Context,res:Response){if(ctx.session.proxyParentSessionId)await this.db.auditLog.create({data:{tenantId:ctx.tenantId,actorId:ctx.user.id,action:"PROXY_LOGIN_ENDED",entity:"auth",ip:ctx.ip}});await this.db.session.deleteMany({where:{id:ctx.session.id,userId:ctx.user.id}});const names=ctx.user.role.scope==='PLATFORM'?[sessionCookieName('PLATFORM'),'tcw_admin_session','peopleos_session']:[sessionCookieName('TENANT'),'tcw_hr_session','peopleos_session'];for(const name of names)res.clearCookie(name,{path:'/'});return {ok:true};}
   async forgot(body:unknown,req:Request){
-    const companyCode=z.string().trim().toUpperCase().min(3).max(60).regex(/^[A-Z0-9-]+$/);
+    const companyCode=z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,60}$/,'Enter a valid Company Code.');
     const input=z.object({
       scope:z.enum(['TENANT','PLATFORM']).optional(),
-      email:z.string().trim().toLowerCase().max(254).pipe(z.email()),
+      email:z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.')),
       companyCode:companyCode.optional(),
     }).strict().superRefine((value,ctx)=>{
       if(value.scope==='TENANT'&&!value.companyCode)ctx.addIssue({code:'custom',path:['companyCode'],message:'Company Code is required.'});
@@ -153,9 +159,10 @@ export class AuthService {
       const lockedUntil=failures>=10?new Date(+now+15*60000):null;
       await tx.loginAttempt.upsert({where:{key},create:{key,failures,lockedUntil},update:{failures,lockedUntil}});
     });
-    const result={message:'If these details match an active account, a reset link will be sent to its registered email.'};
+    const result={message:'Check that you used the registered email address. A reset link is available only when your details match an active account.'};
     const company=input.companyCode?await this.db.tenant.findUnique({where:{code:input.companyCode}}):null;
-    if(input.companyCode&&(!company||company.status==='ARCHIVED'||company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING'))return result;
+    if(input.companyCode&&!company)throw new BadRequestException('Company Code: Enter the code provided by your HR team.');
+    if(company&&(company.status==='ARCHIVED'||company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING'))return result;
     const scope=company?'TENANT':'PLATFORM';
     const users=await this.db.user.findMany({
       where:{email:{equals:input.email,mode:'insensitive'},tenantId:company?.id??null,active:true,role:{scope}},

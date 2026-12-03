@@ -81,3 +81,16 @@ migration before starting the updated API or worker. Users opt in under My secur
 or during trial signup. Only emails accepted by the email provider for a uniquely
 matched, opted-in account generate a notice. Previously delivered emails are not replayed.
 Passwords, reset links and email contents stay in email.
+
+### Email and WhatsApp verification for public signup
+
+In the configured production Messaging account, create and obtain Meta approval
+for an Authentication template named `tcw_hr_signup_verification`. Select English,
+Copy code, a 10-minute expiry, and Meta's security recommendation. Apply the signup
+verification database migration. Set `SIGNUP_WHATSAPP_OTP_TEMPLATE` to the approved
+template name and `SIGNUP_WHATSAPP_OTP_LANGUAGE` to its exact Meta language code
+(default `en`). This enables and requires both codes on the public signup API
+and UI. The email code is delivered by the existing configured email provider.
+Existing sign-in, password recovery, and admin-created users do not use this signup
+challenge. Check both channels end to end with a consenting test recipient before
+announcing the rollout.

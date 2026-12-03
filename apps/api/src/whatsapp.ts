@@ -267,6 +267,19 @@ export class WhatsApp {
     return saved;
   }
 
+  async sendSignupCode(to:string,template:{name:string;language:string},code:string){
+    const {setting,secret}=await this.configured();
+    const parameters=[{type:'text',text:code}];
+    const response=await this.call(secret.token,setting.phoneId,'/messages',{},{
+      messaging_product:'whatsapp',recipient_type:'individual',to:to.slice(1),type:'template',
+      template:{name:template.name,language:{code:template.language},components:[
+        {type:'body',parameters},
+        {type:'button',sub_type:'url',index:'0',parameters},
+      ]},
+    });
+    return response.ok&&resultSchema.safeParse(await response.json().catch(()=>null)).success;
+  }
+
   async sendEmailNotice(to:string,template:{name:string;language:string}){
     const {setting,secret}=await this.configured();
     const response=await this.call(secret.token,setting.phoneId,'/messages',{},{
