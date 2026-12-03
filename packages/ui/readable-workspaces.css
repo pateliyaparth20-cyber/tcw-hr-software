@@ -223,3 +223,39 @@
     margin:0 auto!important;
   }
 }
+
+/* Time Off typography: keep the light workspace from rendering overly heavy. */
+html body .timeoff-v4{color:#667085!important;font-weight:400!important}
+html body .timeoff-v4 .timeoff-v3-head h1,
+html body .timeoff-v4 .timeoff-v3-detail-head h2,
+html body .timeoff-v4 .timeoff-v3-detail-person h3,
+html body .timeoff-v4 .timeoff-v3-detail-section h4{color:#475467!important;font-weight:600!important}
+html body .timeoff-v4 .timeoff-v3-head p,
+html body .timeoff-v4 .timeoff-v3-stat small,
+html body .timeoff-v4 .timeoff-v3-stat p,
+html body .timeoff-v4-filter-row label,
+html body .timeoff-v4-list-note,
+html body .timeoff-v4-balance-note,
+html body .timeoff-v4 .timeoff-v3-pagination,
+html body .timeoff-v4 .timeoff-v3-detail-grid dt,
+html body .timeoff-v4 .timeoff-v3-employee-summary small,
+html body .timeoff-v4 .timeoff-v3-employee-summary span,
+html body .timeoff-v4 .timeoff-v3-person small,
+html body .timeoff-v4 .timeoff-v3-detail-person p,
+html body .timeoff-v4 .timeoff-v3-note-person small,
+html body .timeoff-v4 .timeoff-v3-note p{color:#7b8798!important;font-weight:400!important}
+html body .timeoff-v4 .timeoff-v3-stat strong,
+html body .timeoff-v4 .timeoff-v3-person strong,
+html body .timeoff-v4 .timeoff-v3-note-person strong,
+html body .timeoff-v4 .timeoff-v3-detail-grid dd,
+html body .timeoff-v4 .timeoff-v3-balances>div,
+html body .timeoff-v4 .timeoff-v3-balances strong,
+html body .timeoff-v4 .timeoff-v3-table td,
+html body .timeoff-v4 .timeoff-v3-filter-row select{color:#596579!important;font-weight:400!important}
+html body .timeoff-v4 .timeoff-v3-table th{color:#7b8798!important;font-weight:500!important}
+html body .timeoff-v4 .timeoff-v3-tabs button{color:#667085!important;font-weight:500!important}
+html body .timeoff-v4 .timeoff-v3-detail-head h2{font-weight:600!important}
+html body .timeoff-v4 .timeoff-v3-status-line,
+html body .timeoff-v4 .timeoff-v3-status-line strong{font-weight:500!important}
+html body .timeoff-v4 .timeoff-v3-head-actions button,
+html body .timeoff-v4 .timeoff-v3-review-actions button{font-weight:500!important}
