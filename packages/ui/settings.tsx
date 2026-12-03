@@ -100,6 +100,19 @@ function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value
 
 type ProfileContactChannel='email'|'whatsapp';
 
+function ProfileContactField({channel,value,verified,onVerify}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerify:()=>void}){
+ const email=channel==='email',Icon=email?Mail:Phone;
+ const label=email?'Email address':'WhatsApp mobile number';
+ const action=email?(verified?'Change email':'Verify email'):(value?'Change number':'Add number');
+ return <div className="my-profile-contact">
+  <label><span>{label}</span><div className="profile-field-control readonly"><Icon size={19}/><input type={email?'email':'tel'} readOnly value={value} placeholder={email?'':'No number added'}/></div></label>
+  <div className="my-profile-contact-actions">
+   {value&&<span className="my-profile-contact-status" data-verified={verified}>{verified?<Check size={11} aria-hidden="true"/>:null}{verified?'Verified':'Unverified'}</span>}
+   <button type="button" className="my-profile-contact-action" onClick={onVerify}>{action}</button>
+  </div>
+ </div>;
+}
+
 function VerifyProfileContact({channel,value,onClose,onVerified}:{channel:ProfileContactChannel;value:string;onClose:()=>void;onVerified:()=>void}){
  const{session}=useApp();
  const email=channel==='email',label=email?'email address':'mobile number';
@@ -156,8 +169,10 @@ export function MyProfilePage(){
      <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
      <div className="platform-profile-fields">
       <label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
-      <label><span>Email address {verifiedContacts&&<Badge value={user.emailVerified?'VERIFIED':'UNVERIFIED'}/>}</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} readOnly={verifiedContacts} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div>{verifiedContacts&&<button type="button" className="btn secondary" onClick={()=>setContact('email')}>{user.emailVerified?'Change email':'Verify or change email'}</button>}</label>
-      {verifiedContacts&&<label><span>WhatsApp mobile number {user.registeredMobile&&<Badge value="VERIFIED"/>}</span><div className="profile-field-control readonly"><Phone size={19}/><input readOnly value={user.registeredMobile??''} placeholder="No verified mobile number"/></div><button type="button" className="btn secondary" onClick={()=>setContact('whatsapp')}>{user.registeredMobile?'Change mobile number':'Add and verify mobile number'}</button></label>}
+      {verifiedContacts?<>
+       <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerify={()=>setContact('email')}/>
+       <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerify={()=>setContact('whatsapp')}/>
+      </>:<label><span>Email address</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div></label>}
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
      </div>

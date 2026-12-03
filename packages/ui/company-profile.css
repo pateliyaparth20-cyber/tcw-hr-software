@@ -89,3 +89,38 @@ html body .company-payments-link { margin-top: 20px; padding: 24px; }
 .security-sessions .session-row .icon-button:hover{color:#b42318;border-color:#f3c4c0;background:#fff8f7}
 .security-empty{display:flex;align-items:center;gap:9px;padding:18px 0;color:#8490a0;font-size:12px}
 @media(max-width:760px){.security-hero{align-items:flex-start;padding:19px;flex-direction:column}.security-hero h1{font-size:22px}.security-grid{grid-template-columns:1fr}.security-card{padding:18px}.security-two-factor>.hr-two-factor{padding:18px}}
+
+.my-profile-contact{min-width:0}
+.my-profile-contact-actions{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ padding:2px 2px 0;
+}
+.my-profile-contact-status{
+ display:inline-flex;
+ align-items:center;
+ gap:3px;
+ padding:3px 7px;
+ border-radius:999px;
+ background:#f7f0e3;
+ color:#795522;
+ font-size:.66rem;
+ font-weight:600;
+ line-height:1.2;
+}
+.my-profile-contact-status[data-verified="true"]{background:#e8f5ee;color:#226344}
+.my-profile-contact-action{
+ min-height:32px;
+ margin-inline-start:auto;
+ padding:2px 7px;
+ border:0;
+ border-radius:6px;
+ background:transparent;
+ color:var(--primary,#6540ad);
+ font-size:.78rem;
+ font-weight:650;
+ cursor:pointer;
+}
+.my-profile-contact-action:hover{text-decoration:underline}
+.my-profile-contact-action:focus-visible{outline:2px solid currentColor;outline-offset:1px}
