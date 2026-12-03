@@ -1,6 +1,7 @@
 import type {Metadata,Viewport} from 'next';
 import {headers} from 'next/headers';
 import '../../../packages/ui/styles.css';
+import '../../../packages/ui/readable-workspaces.css';
 import '../../../packages/ui/sky-theme.css';
 import '../../../packages/ui/navigation-tabs.css';
 import '../../../packages/ui/form-autofill.css';
