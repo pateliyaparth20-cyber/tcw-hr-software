@@ -6,7 +6,7 @@ import {WorkspaceNotices} from './workspace-notices';
 import {CloudDriveComingSoon} from './cloud-drive';
 import {NavigationDock,useNavigationAppearance} from './workspace-navigation';
 import {QuickActions} from './quick-actions';
-import {LoadingBoundary} from './loading-boundary';
+import {LoadingBoundary,WorkspaceLoading} from './loading-boundary';
 import {billingLimited} from '../billing-access';
 import {planAllowsResource,planAccessMessage} from '../plan-access';
 import {SalesPipeline} from './sales-pipeline';
@@ -25,7 +25,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {io} from 'socket.io-client';
 import {LayoutDashboard,Users,Building2,CalendarDays,Clock3,Monitor,Activity,CalendarClock,Wallet,Briefcase,Target,GraduationCap,Package,Receipt,Plane,Files,DoorOpen,BarChart3,Headphones,Settings,ShieldCheck,ScrollText,Bell,ChevronDown,ChevronRight,PanelLeft,LogOut,Layers,TrendingUp,CreditCard,Server,LockKeyhole,ArrowRight,Command,X,PhoneCall,Send,RefreshCw,AlertTriangle,CheckCircle2,UserCircle,History,Trash2,Plus,UserCheck,UserRound,FileText} from 'lucide-react';
 import {adminNavigation,navigation,employeeNavigation,modules,Row,readable} from './config';
-import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
+import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,takeFreshLoginSession,prefetchDashboard,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
 import {PerformanceDashboard} from './performance';
 import {ModulePage,Organization,Recruitment,LeavePage} from './modules';
 import {PeopleDirectory} from './people';
@@ -73,7 +73,8 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   let windowActive=false,remembered=false;
   try{windowActive=window.sessionStorage.getItem(activeKey)==='1';remembered=!!window.localStorage.getItem(rememberKey)}catch{}
   if(!windowActive&&!remembered&&!isLocalBrowser()&&new URLSearchParams(window.location.search).get('proxy')!=='1'){clearLocalSessionState();setSession(null);setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
-  const cached=getLocalSessionSnapshot(scope);
+  const fresh=takeFreshLoginSession(scope);
+  const cached=fresh??getLocalSessionSnapshot(scope);
   const localToken=getLocalSessionToken();
   if(cached&&scope==='TENANT'&&isHrPortalHost()&&cached.user?.role==='EMPLOYEE'){
     const companyCode=String(cached.company?.code??''),user=String(cached.user?.loginId??cached.user?.email??'');
@@ -89,7 +90,8 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   }
   if(cached&&isEmployeeNativeApp()&&cached.user?.role!=='EMPLOYEE'){clearLocalSessionState();setSession(null);setChecking(false);setError('TCW Employee APK is only for Employee accounts. Use the TCW HR Software app for HR/Admin access.');return()=>{active=false};}
   if(cached){setSession(cached);setChecking(false)}
-  else if(isLocalBrowser()&&!localToken&&new URLSearchParams(window.location.search).get('proxy')!=='1'){setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
+  if(fresh)return()=>{active=false};
+  if(!cached&&isLocalBrowser()&&!localToken&&new URLSearchParams(window.location.search).get('proxy')!=='1'){setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
   setError('');
   if(!cached){setChecking(true);const local=isLocalBrowser();slowTimer=setTimeout(()=>{if(active){setChecking(false);setError(local?'The local test server did not answer. Keep npm run demo running on the PC, then try again.':'The secure server is taking longer than expected. Please try again.')}},local?7000:18000)}
   (async()=>{try{
@@ -125,7 +127,7 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   return()=>{active=false;if(slowTimer)clearTimeout(slowTimer)}
  },[scope,attempt,router]);
  if(session)return <Portal session={session} page={page}/>;
- if(!checking&&!error)return null;
+ if(!error)return checking?<WorkspaceLoading full/>:null;
  return <div className="auth-session-loader"><div className="auth-session-loader-card"><span className="auth-session-logo"><BrandLogo/></span>{checking&&!error&&<span className="auth-spinner"/>}<strong>{error?'Unable to open workspace':'Opening your workspace'}</strong><small>{error||'Checking your secure session…'}</small>{error&&<div className="auth-session-actions"><button className="btn secondary" onClick={()=>{setError('');setChecking(true);setAttempt(v=>v+1)}}>Try again</button><button className="btn primary" onClick={()=>{clearLocalSessionState();router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search))}}>Sign in again</button></div>}</div></div>;
 }
 function FirstPasswordChange(){
@@ -242,7 +244,7 @@ function Shell({page}:{page:string}){
     <nav className="employee-desktop-nav" aria-label="Employee navigation">{primaryKeys.map(key=>{const item=flat.find(([k])=>k===key);if(!item)return null;const Icon=icons[key]??LayoutDashboard;return <Link key={key} href={'/'+key} className={page===key?'active':''}><Icon size={17}/>{item[1]}</Link>})}</nav>
     <div className="employee-app-header-actions"><div className="notification-control" onPointerEnter={e=>{if(e.pointerType==='mouse')openNotificationPopover()}} onPointerLeave={e=>{if(e.pointerType==='mouse')setNoticeOpen(false)}}><button type="button" className="employee-header-icon" aria-label={unreadNotices>0?unreadBadge+" unread notifications":"Notifications"} aria-expanded={noticeOpen} onClick={toggleNotificationPopover}><Bell size={20}/>{unreadNotices>0&&<i className="notification-count-badge">{unreadBadge}</i>}</button>{notificationMenu}</div><div className="employee-profile-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setProfileMenuOpen(false)}}><button type="button" ref={profileMenuTrigger} className="employee-header-avatar" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={()=>setProfileMenuOpen(v=>!v)}><Avatar name={session.user.name} src={session.user.avatar}/><ChevronDown size={14}/></button>{profileMenuOpen&&<div className="employee-profile-popover" role="menu"><div className="employee-profile-popover-user"><strong>{session.user.name}</strong><small>{session.user.roleName||'Employee'}</small></div><Link href="/profile" role="menuitem" onClick={()=>setProfileMenuOpen(false)}><UserCircle size={17}/>View Profile</Link><button type="button" role="menuitem" onClick={()=>{setProfileMenuOpen(false);setLogoutConfirm(true)}}><LogOut size={17}/>Log out</button></div>}</div></div>
    </header>
-   <EmployeeFieldTracker/><main className="employee-app-main"><WorkspaceNotices/><div key={page} className="employee-page-stage">{isAllowed?content:<Empty title="Access restricted" description="This section is not available for your Employee account."/>}</div></main>
+   <EmployeeFieldTracker/><main className="employee-app-main"><WorkspaceNotices/><div key={page} className="employee-page-stage"><LoadingBoundary>{isAllowed?content:<Empty title="Access restricted" description="This section is not available for your Employee account."/>}</LoadingBoundary></div></main>
    <NavigationDock items={flat} keys={['dashboard','attendance','leave']} page={page} icons={icons} menuOpen={mobile} onMenu={()=>setMobile(v=>!v)} onNavigate={()=>setMobile(false)} onQuick={()=>{setMobile(false);setQuickOpen(true)}}/>{quickMenu}{notificationPopup}
    {mobile&&<><button className="employee-more-scrim" aria-label="Close menu" onClick={()=>setMobile(false)}/><section className="employee-more-sheet"><div className="employee-more-handle"/><div className="employee-more-links">{moreItems.map(([key,label])=>{const Icon=icons[key]??LayoutDashboard;return <Link href={'/'+key} key={key} onClick={()=>setMobile(false)}><Icon size={19}/><span>{label}</span><ChevronRight size={16}/></Link>})}<Link href="/profile" aria-current={page==='profile'?'page':undefined} onClick={()=>setMobile(false)}><UserCircle size={19}/><span>My profile</span><ChevronRight size={16}/></Link><Link href="/security" aria-current={page==='security'?'page':undefined} onClick={()=>setMobile(false)}><LockKeyhole size={19}/><span>My security</span><ChevronRight size={16}/></Link><button type="button" onClick={()=>{setMobile(false);toggleNotificationPopover()}}><Bell size={19}/><span>Notifications</span>{unreadNotices>0&&<span className="nav-notification-count">{unreadBadge}</span>}<ChevronRight size={16}/></button></div></section></>}
    {logoutConfirm&&<LogoutDialog onClose={closeLogout} onLogout={logout}/>}
@@ -337,7 +339,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
   else{const r=await api('auth/login','POST',{email:email.trim(),password,remember,...(twoFactorRequired?{twoFactorCode}:{}),...(scope==='TENANT'?{companyCode:companyCode.trim().toUpperCase()}: {})});if(r.twoFactorRequired){setTwoFactorRequired(true);return;}if(r.user.scope!==scope){await api('auth/logout','POST',{},r.csrf);throw new Error('Use the correct portal for this account.')}
    if(scope==='TENANT'&&isHrPortalHost()&&r.user.role==='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('EMPLOYEE',companyCode,email));return;}
    if(scope==='TENANT'&&isEmployeePortalHost()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('HR',companyCode,email));return;}
-   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');if(scope==='TENANT'){window.localStorage.setItem(companyCodeStorageKey(),companyCode.trim().toUpperCase());setCompanyCodeSaved(true)}const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}router.replace(returnPath)}
+   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');if(scope==='TENANT'){window.localStorage.setItem(companyCodeStorageKey(),companyCode.trim().toUpperCase());setCompanyCodeSaved(true)}const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}if(returnPath==='/dashboard'&&r.sessionExpiresAt)prefetchDashboard(r);router.replace(returnPath)}
  }catch(e:any){
   const problem=String(e?.message??'Please try again.');
   if(mode==='forgot-password'&&form){

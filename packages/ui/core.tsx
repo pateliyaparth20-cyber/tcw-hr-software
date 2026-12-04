@@ -12,7 +12,7 @@ import {billingLimited,billingPermissionBlocked} from '../billing-access';
 import {planAllowsResource} from '../plan-access';
 import {BrandedLoading} from './loading-branding';
 import {LocalLoadingScope,ScopedLoading} from './loading-boundary';
-import React,{createContext,useContext,useEffect,useRef,useState,useId} from 'react';
+import React,{createContext,useContext,useEffect,useRef,useState,useId,useMemo} from 'react';
 import {useQuery,QueryClient,QueryClientProvider,useQueryClient} from '@tanstack/react-query';
 import {io} from 'socket.io-client';
 import {X,LoaderCircle,AlertCircle,Check,Inbox,ChevronRight,Clock3} from 'lucide-react';
@@ -24,6 +24,30 @@ import {FieldValidationError,type FieldErrors} from '../validation/field-errors'
 import {focusFormError,nativeFieldErrors,visibleFieldErrors,trackNativeValidation,showInlineFormErrors} from './form-validation';
 import './field-validation.css';
 export type Session={user:Row;csrf:string;company?:Row;proxy?:Row};
+let recentLogin:{session:Session;time:number}|null=null;
+let workspaceQueries:{key:string;client:QueryClient}|null=null;
+
+function workspaceCacheKey(session:Session){
+  const {user,company,proxy,csrf}=session;
+  return JSON.stringify([csrf,user.id,user.scope,user.role,user.roleOnboarding,user.mustChangePassword,user.permissions,company?.id,company?.plan,company?.status,!!proxy]);
+}
+function workspaceQueryClient(key:string){
+  if(typeof window!=='undefined'&&workspaceQueries?.key===key)return workspaceQueries.client;
+  const client=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:5000,refetchOnWindowFocus:true,refetchOnReconnect:true}}});
+  if(typeof window!=='undefined'){workspaceQueries?.client.clear();workspaceQueries={key,client};}
+  return client;
+}
+export function takeFreshLoginSession(scope:'TENANT'|'PLATFORM'|'ANY'){
+  const entry=recentLogin;
+  recentLogin=null;
+  if(!entry||Date.now()-entry.time>10000||scope!=='ANY'&&entry.session.user.scope!==scope)return null;
+  return entry.session;
+}
+export function prefetchDashboard(session:Session){
+  if(!session.user.roleOnboarding&&!session.user.mustChangePassword&&session.user.permissions?.includes('dashboard:VIEW')){
+    void workspaceQueryClient(workspaceCacheKey(session)).prefetchQuery({queryKey:['dashboard'],queryFn:()=>api('dashboard')});
+  }
+}
 export function notificationTarget(row:Row){
   const explicit=String(row.target??row.url??'').trim();
   if(/^\/(?![\/\\])/.test(explicit)&&!/[\\\u0000-\u0020]/.test(explicit))return explicit;
@@ -109,6 +133,7 @@ export function getLocalSessionSnapshot(scope?:'TENANT'|'PLATFORM'|'ANY'){
 }
 export function clearLocalSessionState(){
   if(typeof window==='undefined')return;
+  recentLogin=null;workspaceQueries?.client.clear();workspaceQueries=null;
   removeStorage('session',LOCAL_SESSION_KEY);
   removeStorage('local',LOCAL_SESSION_BACKUP_KEY);
   removeStorage('session',LOCAL_SESSION_SNAPSHOT_KEY);
@@ -183,6 +208,8 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
   if(typeof window!=='undefined'){
     if((path==='auth/login'||path==='auth/signup')&&result?.localSessionToken){writeStorage('session',LOCAL_SESSION_KEY,result.localSessionToken);writeStorage('local',LOCAL_SESSION_BACKUP_KEY,result.localSessionToken);}
     if(['auth/login','auth/signup','auth/me'].includes(path)&&result?.user?.scope&&result?.csrf)saveLocalSessionSnapshot(result);
+    if(path==='auth/login'&&result?.user?.scope&&result?.csrf&&result?.sessionExpiresAt&&(result.user.scope==='PLATFORM'||result.company?.id))
+      recentLogin={session:result,time:Date.now()};
     if((path==='auth/login'||path==='auth/signup')&&result?.user?.scope)writeStorage('local','tcw_portal_scope',String(result.user.scope));
     if(path==='auth/logout')clearLocalSessionState();
   }
@@ -191,7 +218,8 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
 const Context=createContext<any>(null);
 export function useApp(){return useContext(Context) as {session:Session;can:(r:string,a?:string)=>boolean;notify:(v:string,error?:boolean)=>void;mutate:(path:string,method:string,data?:any)=>Promise<any>;currency:string};}
 export function Providers({children,session}:{children:React.ReactNode;session:Session}){
-  const[client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:false,staleTime:5000,refetchOnWindowFocus:true,refetchOnReconnect:true}}}));
+  const cacheKey=workspaceCacheKey(session);
+  const client=useMemo(()=>workspaceQueryClient(cacheKey),[cacheKey]);
   useEffect(trackNativeValidation,[]);
   const[toast,setToast]=useState<{text:string;error:boolean}|null>(null);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -207,7 +235,8 @@ export function Providers({children,session}:{children:React.ReactNode;session:S
       refreshTimer=setTimeout(()=>{refreshTimer=null;void client.invalidateQueries({predicate:query=>shouldRefreshForServerChange(String(query.queryKey[0]??''),payload?.resource),refetchType:'active'})},250);
     };
     socket.on('changed',scheduleRefresh);
-    socket.on('connect',()=>{void client.refetchQueries({type:'active'})});
+    let connected=false;
+    socket.on('connect',()=>{if(connected)void client.refetchQueries({type:'active'});connected=true;});
     return()=>{if(refreshTimer)clearTimeout(refreshTimer);socket.off('changed',scheduleRefresh);socket.disconnect()};
   },[client,session.user.roleOnboarding]);
   useEffect(()=>{const openPicker=(event:MouseEvent)=>{const target=event.target instanceof Element?event.target:null;if(!target)return;let input=target instanceof HTMLInputElement?target:null;if(!input){const field=target.closest('label.field,.native-picker-field');input=field?.querySelector('input[type="date"],input[type="datetime-local"],input[type="month"],input[type="time"]') as HTMLInputElement|null}if(!input||!['date','datetime-local','month','time'].includes(input.type)||input.disabled||input.readOnly)return;input.focus();try{input.showPicker?.()}catch{}};document.addEventListener('click',openPicker);return()=>document.removeEventListener('click',openPicker)},[]);
