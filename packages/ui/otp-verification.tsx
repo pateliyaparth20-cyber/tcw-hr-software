@@ -1,4 +1,5 @@
 'use client';
+import {LoaderCircle} from 'lucide-react';
 
 import React,{useId} from 'react';
 import {createPortal} from 'react-dom';
@@ -27,4 +28,11 @@ export function maskedOtpContact(value:string){
  if(at>0)return value[0]+'•••'+value.slice(at);
  const number=value.replace(/[\s()-]/g,'');
  return number.slice(0,3)+' •••• '+number.slice(-3);
+}
+
+export function OtpDeliveryStatus({channels}:{channels:string}){
+ return <div className="otp-delivery-status" role="status">
+  <span className="otp-delivery-icon"><LoaderCircle size={21} aria-hidden="true"/></span>
+  <div><strong>Sending verification code{channels.includes(' and ')?'s':''}</strong><small>{channels}</small></div>
+ </div>;
 }
