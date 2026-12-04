@@ -1,0 +1,22 @@
+.workspace-timed-notice{
+ position:fixed;
+ z-index:975;
+ right:max(16px,env(safe-area-inset-right));
+ bottom:max(16px,env(safe-area-inset-bottom));
+ display:flex;
+ align-items:center;
+ gap:8px;
+ max-width:min(340px,calc(100vw - 32px));
+ padding:10px 14px;
+ border:1px solid var(--line,#e8e3ed);
+ border-radius:10px;
+ background:var(--panel,#fff);
+ color:var(--text,#263044);
+ box-shadow:0 8px 32px #25163226;
+ font-size:.84rem;
+ line-height:1.35;
+}
+.workspace-timed-notice svg{flex:none;color:var(--primary,#4756d8)}
+@media(max-width:760px){
+ .employee-app-shell .workspace-timed-notice{bottom:calc(76px + env(safe-area-inset-bottom))}
+}

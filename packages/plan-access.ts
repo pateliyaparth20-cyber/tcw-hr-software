@@ -1,6 +1,6 @@
 /** Purchased module access supplements role permissions. Billing/core access is retained. */
 const enterpriseResources=new Set(['performance','goals','reviews','review-cycles','review-templates','performance-reviews','training','courses','enrollments','training-certificates','assets','asset-events','expenses','travel','exit','offboarding','documents','reports','field-work','ai','agent']);
-const payrollResources=new Set(['payroll','payroll-adjustments','salary-contracts','salary-versions','pay-items','payroll-loans','payroll-settings','payroll-payment-settings','payout-reconciliation','salary-templates','payroll-components','tax-declarations','statutory-ids']);
+const payrollResources=new Set(['payroll','payroll-adjustments','salary-contracts','salary-versions','pay-items','payroll-loans','payroll-settings','payroll-settings-directory','salary-employees','payroll-payment-settings','payout-reconciliation','salary-templates','payroll-components','tax-declarations','statutory-ids']);
 const recruitmentResources=new Set(['recruitment','jobs','candidates','interviews']);
 export function planAllowsResource(plan:string|undefined,resource:string):boolean{
  if(plan==='ENTERPRISE')return true;
