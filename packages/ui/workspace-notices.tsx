@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-import {Clock3,Pause,Play,Sparkles} from 'lucide-react';
+import {Sparkles} from 'lucide-react';
 import {useApp} from './core';
 import {readable} from './config';
 import './workspace-notices.css';
@@ -14,7 +14,6 @@ export function PlanExpiryNotice(){
  const eligible=session.user.scope==='TENANT'&&!session.proxy&&!!plan&&
   (status==='TRIAL'||status==='ACTIVE')&&Number.isFinite(expiry);
  const [now,setNow]=useState(()=>Date.now());
- const [paused,setPaused]=useState(false);
 
  useEffect(()=>{
   if(!eligible)return;
@@ -38,14 +37,11 @@ export function PlanExpiryNotice(){
 
  const days=Math.ceil(remaining/day);
  const timeLeft=days===1?'within 24 hours':`in ${days} days`;
- return <aside className="plan-expiry-notice" aria-label="Subscription expiry" data-paused={paused}>
-  <Clock3 size={14} aria-hidden="true"/>
+ const message=`${readable(String(plan).toLowerCase())} ${status==='TRIAL'?'trial':'plan'} expires ${timeLeft}`;
+ return <aside className="plan-expiry-notice" aria-label="Subscription expiry">
   <div className="plan-expiry-track" role="status">
-   <span>{readable(String(plan).toLowerCase())} {status==='TRIAL'?'trial':'plan'} expires {timeLeft}</span>
+   <span key={message}>{message}</span>
   </div>
-  <button type="button" aria-label={paused?'Resume expiry announcement':'Pause expiry announcement'} onClick={()=>setPaused(value=>!value)}>
-   {paused?<Play size={12} aria-hidden="true"/>:<Pause size={12} aria-hidden="true"/>}
-  </button>
  </aside>;
 }
 
