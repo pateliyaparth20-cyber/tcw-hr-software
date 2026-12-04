@@ -13,8 +13,8 @@ import {TwoFactorSettings} from './two-factor';
 import React,{useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useRouter} from 'next/navigation';
-import {Plus,Upload,Download,FileText,ShieldCheck,LogOut,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode} from 'lucide-react';
-import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
+import {Plus,Upload,Download,FileText,ShieldCheck,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode} from 'lucide-react';
+import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,RecordForm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
 import {Row,Field,readable} from './config';
 import {avatarInitials} from './avatar';
 import './company-profile.css';
@@ -208,30 +208,31 @@ export function PlatformProfilePage(){
  </div>
  </>;
 }
-function WhatsAppEmailPreferences(){
- const{session}=useApp();
- const q=useData('auth/whatsapp-notifications',!session.proxy);
- const[phone,setPhone]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function save(enabled:boolean){
-  setBusy(true);setError('');
-  try{
-   await api('auth/whatsapp-notifications','PUT',enabled?{enabled,consent,phone:phone.trim()}:{enabled},session.csrf);
-   await q.refetch();setPhone('');setConsent(false);
-  }catch(error){setError(error instanceof Error?error.message:'Unable to save WhatsApp preferences.')}
-  finally{setBusy(false)}
- }
- if(session.proxy)return null;
- return <section className="panel security-card"><header className="security-card-heading"><span><Send size={19}/></span><div><h2>WhatsApp email notifications</h2><p>Get a WhatsApp alert when an account email is sent. The details stay in your email.</p></div></header>
-  {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.enabled?<div className="platform-profile-fields single"><p>Notifications enabled for your number ending in {q.data.lastFour}.</p><button type="button" className="btn secondary" disabled={busy} onClick={()=>void save(false)}>Turn off WhatsApp notifications</button></div>:<form className="platform-profile-fields single" onSubmit={event=>{event.preventDefault();void save(true)}}>
-   <label>Your WhatsApp number<input type="tel" required autoComplete="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="+919876543210"/></label>
-   <label className="entry-terms-check"><input type="checkbox" required checked={consent} onChange={event=>setConsent(event.target.checked)}/><span>This is my number. I agree to get account email notifications from Tech Cyber Warrior Limited on WhatsApp.</span></label>
-   <button className="btn primary" disabled={busy||!consent}>Enable WhatsApp notifications</button>
-  </form>}{error&&<div className="entry-error" role="alert">{error}</div>}</section>;
-}
-
 export function SecurityPage(){
- const{mutate,session}=useApp();const q=useData('auth/sessions');const[revoke,setRevoke]=useState<Row|null>(null),[formKey,setFormKey]=useState(0);
- return <div className="security-page"><header className="security-hero"><div className="security-hero-copy"><span className="security-hero-icon"><ShieldCheck size={23}/></span><div><small>ACCOUNT PROTECTION</small><h1>My security</h1></div></div><span className="security-hero-status"><ShieldCheck size={17}/>Your account security</span></header><div className="security-two-factor"><TwoFactorSettings/></div><WhatsAppEmailPreferences/><div className="security-grid"><section className="panel security-card"><header className="security-card-heading"><span><KeyRound size={19}/></span><div><h2>Change password</h2></div></header><RecordForm key={formKey} fields={[{key:'currentPassword',label:'Current password',type:'password',required:true},{key:'password',label:'New password',type:'password',required:true,hint:'At least 8 characters with uppercase, lowercase, number and symbol.'}]} onCancel={()=>setFormKey(v=>v+1)} onSave={async body=>{await mutate('auth/change-password','POST',body);window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}} submit="Update password"/></section><section className="panel security-card security-sessions"><header className="security-card-heading"><span><UserRound size={19}/></span><div><h2>Active sessions</h2></div></header>{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.items?.length?q.data.items.map((r:Row)=><div className="session-row" key={r.id}><span className="security-session-icon"><UserRound size={18}/></span><div><strong>{String(r.userAgent??'').slice(0,90)||'Unknown device'}</strong><small>{r.ip} · {displayDate(r.createdAt)}</small>{r.id===q.data?.currentId&&<Badge value="CURRENT"/>}</div><button className="icon-button" title="Revoke session" aria-label="Revoke session" onClick={()=>setRevoke(r)}><LogOut size={18}/></button></div>):<div className="security-empty"><ShieldCheck size={20}/><span>No active sessions to show.</span></div>}</section></div>{revoke&&<Confirm title="Revoke this session?" description="This device will need to sign in again." onClose={()=>setRevoke(null)} onConfirm={async()=>{await mutate('auth/sessions/'+revoke.id,'DELETE');if(revoke.id===q.data?.currentId)window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}}/>}</div>;
+ const {mutate,session}=useApp();
+ const [formKey,setFormKey]=useState(0);
+ return <div className="security-page">
+  <header className="security-heading">
+   <span className="security-icon"><ShieldCheck size={21} aria-hidden="true"/></span>
+   <h1>My security</h1>
+  </header>
+  <div className="security-grid">
+   <TwoFactorSettings/>
+   <section className="panel security-card" aria-labelledby="change-password-heading">
+    <header className="security-card-heading">
+     <span className="security-icon"><KeyRound size={19} aria-hidden="true"/></span>
+     <h2 id="change-password-heading">Change password</h2>
+    </header>
+    <RecordForm key={formKey} fields={[
+     {key:'currentPassword',label:'Current password',type:'password',required:true},
+     {key:'password',label:'New password',type:'password',required:true,hint:'At least 8 characters with uppercase, lowercase, a number and a symbol.'},
+    ]} onCancel={()=>setFormKey(value=>value+1)} onSave={async body=>{
+     await mutate('auth/change-password','POST',body);
+     window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login');
+    }} submit="Update password"/>
+   </section>
+  </div>
+ </div>;
 }
 export function DocumentsPage(){
  const q=useData('documents');const{can,mutate}=useApp();const[open,setOpen]=useState(false),[file,setFile]=useState<File|null>(null);

@@ -1,0 +1,95 @@
+.security-page{display:grid;gap:16px;width:min(100%,920px);margin:0 auto}
+.security-heading{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:18px 22px;
+ border:1px solid var(--line,#e5ddf2);
+ border-radius:14px;
+ background:linear-gradient(115deg,#faf8ff,#f0e9ff);
+}
+.security-heading h1{margin:0;font-size:clamp(1.25rem,3vw,1.55rem);letter-spacing:-.02em}
+.security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+html body .security-page .security-card{
+ display:grid;
+ gap:16px;
+ min-width:0;
+ margin:0;
+ padding:20px;
+ border:1px solid var(--line,#e5ddf2);
+ border-radius:14px;
+ background:#fff;
+}
+.security-card-heading{display:flex;align-items:center;gap:10px}
+.security-card-heading h2{margin:0;font-size:1rem}
+.security-icon{
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:38px;
+ height:38px;
+ border-radius:10px;
+ background:#f2ecfb;
+ color:var(--primary,#7146b1);
+}
+.security-card .btn{justify-self:start}
+.security-card .record-form{padding:0}
+.security-card .form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.authenticator-status-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.authenticator-status-row small,.security-muted{font-size:.8rem;color:#626c80}
+.authenticator-status{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:5px 9px;
+ border-radius:999px;
+ background:#f1edf5;
+ color:#524768;
+ font-size:.77rem;
+ font-weight:650;
+}
+.authenticator-status[data-enabled="true"]{background:#e7f5ee;color:#146341}
+.authenticator-status i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.security-muted{margin:0}
+html body dialog.modal.security-dialog[open]{
+ --otp-accent:var(--sky,var(--primary,#7146b1));
+ width:min(420px,calc(100vw - 26px))!important;
+ max-width:calc(100vw - 26px)!important;
+ max-height:calc(100dvh - 26px);
+ border:1px solid var(--line,#e5ddf2);
+ border-radius:15px;
+ background:#fff;
+}
+.security-dialog .modal-head{padding:11px 16px}
+.security-dialog .modal-head h2{margin:0;font-size:1rem}
+.security-dialog-form,.security-recovery{display:grid;gap:14px;padding:15px 16px 16px}
+.security-password-label,.authenticator-scan{display:grid;gap:10px;min-width:0}
+.security-password-label{font-weight:600}
+.security-password-label input{min-height:42px;font-size:16px}
+.authenticator-scan p,.security-recovery p{margin:0;font-size:.84rem;line-height:1.45;color:#4e5970}
+.authenticator-scan>p{text-align:center}
+.authenticator-qr{
+ display:block;
+ justify-self:center;
+ width:176px;
+ max-width:100%;
+ height:auto;
+ aspect-ratio:1;
+ border:1px solid #e1dcea;
+ border-radius:8px;
+ background:#fff;
+}
+.authenticator-scan details{padding:8px 10px;border:1px solid var(--line,#e5ddf2);border-radius:8px;font-size:.8rem}
+.authenticator-scan summary{cursor:pointer;font-weight:650;color:var(--primary,#7146b1)}
+.authenticator-scan details p{margin:8px 0}
+.authenticator-scan details code{display:block;margin-bottom:8px;overflow-wrap:anywhere}
+.security-dialog .otp-code-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+.security-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.security-dialog-actions .btn{min-height:37px}
+.security-recovery-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.security-recovery-codes code{padding:8px 5px;border-radius:7px;background:#f3eef8;text-align:center;font-size:.73rem;overflow-wrap:anywhere}
+@media(max-width:640px){
+ .security-grid{grid-template-columns:minmax(0,1fr)}
+ .security-heading{padding:13px 15px}
+ html body .security-page .security-card{padding:15px}
+}
