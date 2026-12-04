@@ -1,4 +1,5 @@
 'use client';
+import {PasswordField} from './password-field';
 import React,{useEffect,useState} from 'react';
 import {Check,Mail,Phone} from 'lucide-react';
 import {api,useApp} from './core';
@@ -59,7 +60,7 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
   {open&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={()=>{if(!busy)resetDialog()}}>
    <form className="otp-dialog-form" onSubmit={submit} noValidate>
     {challenge&&!resending?<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(target)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>:
-     <label className="otp-password">Current password<input autoFocus type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event=>{setPassword(event.target.value);setError('')}}/></label>}
+     <label className="otp-password">Current password<PasswordField autoFocus autoComplete="current-password" maxLength={128} value={password} onChange={event=>{setPassword(event.target.value);setError('')}}/></label>}
     {error&&<p className="verification-error" role="alert">{error}</p>}
     <button className="otp-confirm" disabled={busy}>{challenge&&!resending?(busy?'Verifying…':'Verify'):(busy?'Sending OTP…':'Send OTP')}</button>
     {challenge&&<button type="button" className="otp-resend" disabled={busy} onClick={()=>{setResending(!resending);setPassword('');setError('')}}>{resending?'Back to OTP':'Resend OTP'}</button>}
