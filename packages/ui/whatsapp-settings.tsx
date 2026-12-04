@@ -9,7 +9,7 @@ const initial = {accountId:'',phoneId:'',template:'hello_world',language:'en_US'
 const emptyCredentials = {token:'',appSecret:'',verifyToken:''};
 type Settings = typeof initial & {revision:string};
 type Metrics = {accepted:number;delivered:number;failed:number;unconfirmed:number;unique24h:number};
-type Message = {id:string;status:string;recipientLast4:string;template:string;language:string;createdAt:string;errorCode:number|null};
+type Message = {id:string;kind?:string;status:string;recipientLast4:string;template:string;language:string;createdAt:string;errorCode:number|null};
 type Dashboard = {settings:Settings|null;webhookPath:string;connection:Connection|null;recent:Message[];metrics:Metrics|null};
 type Connection = {
   revision:string;phone:string;name?:string;tier:string|null;cap:number|null;estimatedCost:number|null;sent:number|null;delivered:number|null;checkedAt:string;
@@ -20,6 +20,8 @@ const statusLabel:Record<string,string> = {
   SENDING:'Sending',UNKNOWN:'Unconfirmed',ACCEPTED:'Accepted by Meta',SENT:'Sent',
   DELIVERED:'Delivered',READ:'Read',FAILED:'Failed',
 };
+const messageType:Record<string,string>={TEST:'Test message',OTP:'Verification OTP',WELCOME:'Signup welcome',NOTICE:'Account alert'};
+const billingUrl='https://business.facebook.com/latest/billing_hub/accounts/';
 
 export function WhatsAppSettings() {
   const {session,can} = useApp();
@@ -35,6 +37,7 @@ export function WhatsAppSettings() {
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
+  const [historyType,setHistoryType]=useState('');
   const attempt = useRef<{key:string;id:string}|null>(null);
 
   useEffect(()=>{
@@ -48,6 +51,7 @@ export function WhatsAppSettings() {
   const current = dashboard?.connection?.revision===settings?.revision ? dashboard?.connection : null;
   const parameters = Array.from({length:current?.template.parameters??0},(_,index)=>values[index]??'');
   const metrics = dashboard?.metrics;
+  const history=(dashboard?.recent??[]).filter(row=>!historyType||(row.kind??'TEST')===historyType);
   const warning = current?.cap!=null && metrics && settings
     && metrics.unique24h>=Math.ceil(current.cap*settings.alertPercent/100);
 
@@ -141,15 +145,16 @@ export function WhatsAppSettings() {
           <dl className="whatsapp-metrics">
             <div><dt>Meta account sent</dt><dd>{current?.sent??'Unavailable'}</dd></div>
             <div><dt>Meta account delivered</dt><dd>{current?.delivered??'Unavailable'}</dd></div>
-            <div><dt>Workspace tests accepted</dt><dd>{metrics?.accepted??'—'}</dd></div>
-            <div><dt>Workspace tests delivered</dt><dd>{metrics?.delivered??'—'}</dd></div>
-            <div><dt>Workspace tests failed</dt><dd>{metrics?.failed??'—'}</dd></div>
-            <div><dt>Workspace tests unconfirmed</dt><dd>{metrics?.unconfirmed??'—'}</dd></div>
+            <div><dt>Workspace messages accepted</dt><dd>{metrics?.accepted??'—'}</dd></div>
+            <div><dt>Workspace messages delivered</dt><dd>{metrics?.delivered??'—'}</dd></div>
+            <div><dt>Workspace messages failed</dt><dd>{metrics?.failed??'—'}</dd></div>
+            <div><dt>Workspace messages unconfirmed</dt><dd>{metrics?.unconfirmed??'—'}</dd></div>
             <div><dt>Meta estimated cost</dt><dd>{current?.estimatedCost!=null ? new Intl.NumberFormat('en-IN',{style:'currency',currency:settings.currency}).format(current.estimatedCost) : 'Unavailable'}</dd></div>
+            <div><dt>Remaining prepaid balance</dt><dd><a href={billingUrl+'?asset_id='+encodeURIComponent(settings.accountId)} target="_blank" rel="noopener noreferrer">View balance in Meta</a></dd></div>
             <div><dt>Tracked recipients in 24 hours</dt><dd>{metrics?.unique24h??'—'}</dd></div>
             <div><dt>Meta portfolio limit</dt><dd>{current?.tier==='TIER_UNLIMITED'?'Unlimited':current?.cap?.toLocaleString('en-IN')??'Unavailable'}</dd></div>
           </dl>
-          <p>Workspace counts cover test messages sent from this workspace through the selected phone. Meta’s portfolio limit applies to unique recipients outside the customer service window across business phone numbers. The cost estimate covers the Meta business account.</p>
+          <p>Workspace counts cover messages recorded for the selected phone. Meta Billing &amp; payments shows the available prepaid funds. Select this account in Meta to view the balance.</p>
           {current&&<p>Meta data checked {new Date(current.checkedAt).toLocaleString()}.</p>}
         </section>
         {current?.template.parameters!=null&&<form className="whatsapp-block" onSubmit={send} aria-label="WhatsApp test message">
@@ -163,12 +168,15 @@ export function WhatsAppSettings() {
             <button type="submit" className="ps-button" disabled={!consent}>{busy==='send'?'Sending…':'Send test message'}</button>
           </fieldset>
         </form>}
-        <section className="whatsapp-block" aria-label="Recent WhatsApp tests">
-          <h3>Recent test messages</h3>
-          {dashboard?.recent.length ? <div className="whatsapp-table"><table><thead><tr><th>Time</th><th>Recipient</th><th>Template</th><th>Status</th></tr></thead>
-            <tbody>{dashboard.recent.map(row=><tr key={row.id}><td>{new Date(row.createdAt).toLocaleString()}</td><td>•••• {row.recipientLast4}</td><td>{row.template} · {row.language}</td>
+        <section className="whatsapp-block" aria-label="WhatsApp message history">
+          <h3>Message history</h3><p>Most recent 50 messages recorded by this workspace.</p>
+          <label className="ps-field">Message type<select value={historyType} onChange={event=>setHistoryType(event.target.value)}>
+            <option value="">All messages</option>{Object.entries(messageType).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+          </select></label>
+          {history.length ? <div className="whatsapp-table"><table><thead><tr><th>Time</th><th>Recipient</th><th>Type and template</th><th>Status</th></tr></thead>
+            <tbody>{history.map(row=><tr key={row.id}><td>{new Date(row.createdAt).toLocaleString()}</td><td>•••• {row.recipientLast4}</td><td><strong>{messageType[row.kind??'TEST']??'Message'}</strong><br/><small>{row.template} · {row.language}</small></td>
               <td>{statusLabel[row.status]??row.status}{row.errorCode!=null&&<> · Meta code {row.errorCode}</>}</td></tr>)}</tbody></table></div>
-            : <p>No test messages recorded.</p>}
+            : <p>No matching messages recorded.</p>}
         </section>
       </>}
     </div>

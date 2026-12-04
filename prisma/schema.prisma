@@ -1452,6 +1452,7 @@ model WhatsAppMessage {
   phoneId        String   @map("phone_id")
   recipientHash  String   @map("recipient_hash")
   recipientLast4 String   @map("recipient_last4")
+  kind           String   @default("TEST")
   payloadHash    String   @map("payload_hash")
   template       String
   language       String

@@ -33,6 +33,18 @@
 .employee-app-shell .employee-attendance-list .badge{white-space:normal;text-align:center;line-height:1.4}
 .employee-desktop-sidebar nav a:focus-visible,
 .employee-app-bottom-nav :is(a,button):focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+@media(max-width:950px){
+ html body :is(.tenant-shell,.platform-shell) .topbar .header-right{flex-shrink:0}
+ html body :is(.tenant-shell,.platform-shell) .topbar .header-left{min-width:0}
+ html body :is(.tenant-shell,.platform-shell) .topbar .header-avatar.employee-admin-avatar{
+  display:flex!important;align-items:center;justify-content:center;flex:none;
+  min-width:40px;min-height:40px;padding:3px;border-radius:50%;
+ }
+ html body :is(.tenant-shell,.platform-shell) .topbar .header-avatar.employee-admin-avatar>.avatar{
+  flex:0 0 32px;width:32px;height:32px;
+ }
+ html body :is(.tenant-shell,.platform-shell,.employee-app-shell) .employee-profile-menu>button>svg{display:none}
+}
 @media(min-width:769px){
  .employee-app-shell .employee-app-header{height:auto!important;min-height:76px!important;gap:20px}
  .employee-app-shell .employee-home-hero{display:flex!important;align-items:center;gap:24px;min-height:96px!important}

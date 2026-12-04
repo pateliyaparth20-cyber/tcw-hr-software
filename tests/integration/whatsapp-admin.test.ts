@@ -103,6 +103,14 @@ test('Super Admin connects Meta, prevents repeat sends and reconciles signed Wha
     assert(dashboard.recent.some((row:any)=>row.errorCode===131026));
     assert(!JSON.stringify(dashboard).includes(input.recipient));
     assert.equal(dashboard.connection.cap,250);
+    rejectNext=false;callbackDuringSend=undefined;
+    assert.equal(await service.sendSignupCode(input.recipient,{name:'signup_otp',language:'en'},'561873'),true);
+    assert.equal(await service.sendEmailNotice(input.recipient,{name:'signup_welcome',language:'en'},'WELCOME'),true);
+    assert.equal((await update('read','wamid.synthetic.4',String(sends[3].biz_opaque_callback_data))).status,200);
+    const tracked=await service.admin(ctx,'GET',undefined,null) as any;
+    assert(tracked.recent.some((row:any)=>row.kind==='OTP'&&row.status==='ACCEPTED'));
+    assert(tracked.recent.some((row:any)=>row.kind==='WELCOME'&&row.status==='READ'));
+    assert(!JSON.stringify(await db.whatsAppMessage.findMany()).includes('561873'));
     assert(!JSON.stringify(await db.auditLog.findMany()).includes(credentials.token));
   } finally {
     if (server) { server.io.close(); await server.app.close(); }

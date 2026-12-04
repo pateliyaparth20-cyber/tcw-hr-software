@@ -99,7 +99,7 @@ export async function deliverWhatsAppEmailNotice(db:Database,id:string,whatsapp=
       const user=await tx.user.findFirst({where:{id:notice.data.userId,tenantId:row.tenantId,active:true},
         select:{email:true,registeredMobile:true,role:{select:{code:true}},whatsappNotificationPhone:true,whatsappNotificationConsentAt:true}});
       if(user?.whatsappNotificationPhone&&(!usesVerifiedProfileContacts(user.role.code)||user.whatsappNotificationPhone===user.registeredMobile)&&user.whatsappNotificationConsentAt?.toISOString()===notice.data.consentAt&&digest(user.email.toLowerCase())===notice.data.emailHash)
-        return {to:user.whatsappNotificationPhone,config};
+        return {to:user.whatsappNotificationPhone,config,kind:notice.data.purpose?'WELCOME' as const:'NOTICE' as const};
     }
     await tx.outbox.update({where:{id},data:{error:'WhatsApp notification skipped: no current consent, expired notice, or no configured template.'}});
     return null;
@@ -108,7 +108,7 @@ export async function deliverWhatsAppEmailNotice(db:Database,id:string,whatsapp=
   // A timeout can occur after Meta accepts the request. Never automatically resend
   // the same notice when the result of a send is uncertain.
   try{
-    const accepted=await whatsapp.sendEmailNotice(delivery.to,delivery.config);
+    const accepted=await whatsapp.sendEmailNotice(delivery.to,delivery.config,delivery.kind);
     await db.outbox.update({where:{id},data:accepted
       ?{sentAt:new Date(),error:null}
       :{error:'Meta did not confirm the WhatsApp notification.'}});
