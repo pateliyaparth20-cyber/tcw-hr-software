@@ -1,4 +1,17 @@
+import {FieldValidationError,type FieldErrors} from '../validation/field-errors';
+
 /** Keep application errors distinct from non-JSON hosting/proxy failures. */
+export async function apiResponseError(response:Response,path:string):Promise<Error>{
+  const details=await response.clone().json().catch(()=>null) as {fields?:unknown}|null;
+  const message=await responseErrorMessage(response,path);
+  const fields:FieldErrors=Object.create(null);
+  if(details?.fields&&typeof details.fields==='object'){
+    for(const [key,value] of Object.entries(details.fields))if(typeof value==='string'&&value.trim())fields[key]=value;
+  }
+  if(Object.keys(fields).length)return new FieldValidationError(fields,response.status,message);
+  return Object.assign(new Error(message),{status:response.status});
+}
+
 export async function responseErrorMessage(response:Response,path:string):Promise<string>{
   if(response.headers.get('cf-mitigated')==='challenge')return 'Hosting security verification blocked this request. Please contact support.';
   try{

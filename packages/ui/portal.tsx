@@ -1,4 +1,5 @@
 'use client';
+import {focusFormError,visibleFieldErrors} from './form-validation';
 import {PasswordField} from './password-field';
 import {RoleOnboarding} from './role-onboarding';
 import {WorkspaceNotices} from './workspace-notices';
@@ -313,7 +314,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
    if(isEmployeeNativeApp()&&current.user?.role!=='EMPLOYEE'){try{await api('auth/logout','POST',{},current.csrf)}catch{}clearLocalSessionState();setError('This is the TCW Employee app. Sign in with an Employee account.');return;}
    try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(activeKey,'1')}catch{}router.replace(returnPath)}}catch{}})();return()=>{active=false}},[mode,scope,router,returnPath]);
  useEffect(()=>{if(mode!=='reset-password')return;let active=true;(async()=>{try{if(!resetToken)throw new Error('This reset link is invalid or expired.');await api('auth/reset-password/claim','POST',{token:resetToken});if(active){setResetReady(true);setResetChecking(false)}}catch(e:any){if(active){setResetReady(false);setResetChecking(false);setError(e?.message??'This reset link is invalid, expired, or already used.')}}})();return()=>{active=false}},[mode,resetToken]);
- async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');setRecoveryErrors({});try{
+ async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;const form=e.currentTarget instanceof HTMLFormElement?e.currentTarget:null;setBusy(true);setError('');setRecoveryErrors({});try{
   if(signup){
    if(!terms)throw new Error('Accept the Terms and Privacy notice to start a trial.');
    if(!contactConsent)throw new Error('Please allow us to contact you about your trial.');
@@ -329,7 +330,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
    const errors:{companyCode?:string;email?:string}={};
    if(scope==='TENANT'&&(!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/i.test(companyCode.trim())||companyCode.trim().length<3||companyCode.trim().length>60))errors.companyCode='Enter a valid company code, for example TCW-123456.';
    if(email.trim().length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))errors.email='Enter a valid email address.';
-   if(Object.keys(errors).length){setRecoveryErrors(errors);return;}
+   if(Object.keys(errors).length){setRecoveryErrors(errors);if(form)focusFormError(form,{...(errors.companyCode?{companyCode:errors.companyCode}:{}),...(errors.email?{username:errors.email}:{})});return;}
    const r=await api('auth/forgot-password','POST',{scope,email:email.trim(),...(scope==='TENANT'?{companyCode:companyCode.trim()}: {})});
    setMessage(r.message);
   }
@@ -339,9 +340,15 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
    if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');if(scope==='TENANT'){window.localStorage.setItem(companyCodeStorageKey(),companyCode.trim().toUpperCase());setCompanyCodeSaved(true)}const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}router.replace(returnPath)}
  }catch(e:any){
   const problem=String(e?.message??'Please try again.');
-  if(mode==='forgot-password'&&/^company ?code:/i.test(problem))setRecoveryErrors({companyCode:problem.split(':').slice(1).join(':').trim()});
-  else if(mode==='forgot-password'&&/^email:/i.test(problem))setRecoveryErrors({email:problem.split(':').slice(1).join(':').trim()});
-  else setError(problem);
+  if(mode==='forgot-password'&&form){
+   const errors=visibleFieldErrors(form,e);
+   const companyError=errors.companyCode||(/^company ?code:/i.test(problem)?problem.slice(problem.indexOf(':')+1).trim():'');
+   const emailError=(e as {fields?:Record<string,string>})?.fields?.email||(/^email:/i.test(problem)?problem.slice(problem.indexOf(':')+1).trim():'');
+   if(companyError||emailError){
+    setRecoveryErrors({companyCode:companyError,email:emailError});
+    focusFormError(form,{...(companyError?{companyCode:companyError}:{}),...(emailError?{username:emailError}:{})});
+   }else setError(problem);
+  }else setError(problem);
  }finally{setBusy(false)}}
 
  const title=signup?'Create your company workspace':mode==='forgot-password'?'Forgot password':mode==='reset-password'?'Create password':'Sign in';

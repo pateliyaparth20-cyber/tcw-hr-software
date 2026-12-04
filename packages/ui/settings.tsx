@@ -1,4 +1,5 @@
 'use client';
+import {showInlineFormErrors,visibleFieldErrors} from './form-validation';
 import {ProfileContactField} from './profile-contact-field';
 import {companyIndustries,validateCompanyProfile} from '../validation/company-profile';
 import {CloudDriveComingSoon} from './cloud-drive';
@@ -168,35 +169,35 @@ export function PlatformProfilePage(){
  const {name:accountName,avatar:accountAvatar,dateOfBirth}=account.data?.user??{};
  useEffect(()=>{setAccountForm({name:accountName??'',avatar:accountAvatar??null,dateOfBirth:dateOfBirth??''})},[accountName,accountAvatar,dateOfBirth]);
  const currentLogo=logo===undefined?(company.data?.logo??DEFAULT_PRODUCT_LOGO):logo;
- async function saveCompany(e:React.FormEvent){e.preventDefault();setSavingCompany(true);try{const saved=await api('system/platform-profile','PUT',{...validateCompanyProfile(companyForm,company.data),companyName:companyForm.companyName?.trim()||company.data?.companyName,logo:normalizeLogo(currentLogo)===DEFAULT_PRODUCT_LOGO?null:normalizeLogo(currentLogo)},session.csrf);publishProductLogo(saved.logo||currentLogo||DEFAULT_PRODUCT_LOGO);await queryClient.invalidateQueries({queryKey:['weather']});setLogo(undefined);await company.refetch();notify('Super Admin company profile saved.')}catch(e:any){notify(e.message,true)}finally{setSavingCompany(false)}}
+ async function saveCompany(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const target=e.currentTarget;showInlineFormErrors(target,{});setSavingCompany(true);try{const saved=await api('system/platform-profile','PUT',{...validateCompanyProfile(companyForm,company.data),companyName:companyForm.companyName?.trim()||company.data?.companyName,logo:normalizeLogo(currentLogo)===DEFAULT_PRODUCT_LOGO?null:normalizeLogo(currentLogo)},session.csrf);publishProductLogo(saved.logo||currentLogo||DEFAULT_PRODUCT_LOGO);await queryClient.invalidateQueries({queryKey:['weather']});setLogo(undefined);await company.refetch();notify('Super Admin company profile saved.')}catch(e:any){const errors=visibleFieldErrors(target,e);if(Object.keys(errors).length)showInlineFormErrors(target,errors);else notify(e.message,true)}finally{setSavingCompany(false)}}
  async function saveAccount(e:React.FormEvent){e.preventDefault();setSavingAccount(true);try{await api('auth/profile','PATCH',{name:accountForm.name,avatar:accountForm.avatar??null,dateOfBirth:accountForm.dateOfBirth||null},session.csrf);await account.refetch();notify('Super Admin profile saved.');window.dispatchEvent(new Event('tcw-profile-updated'))}catch(e:any){notify(e.message,true)}finally{setSavingAccount(false)}}
  function updateCompany(key:string,value:any){setCompanyForm(v=>({...v,[key]:value}))}
  return <><PageTitle title="Company & admin profile"/>
  <div className="platform-profile-grid">
   <section className="panel platform-company-profile"><div className="panel-heading"><div><h2>Tech Cyber Warrior company profile</h2></div><Building2 size={21}/></div>
-   {company.isLoading?<Loading/>:company.error?<Failure error={company.error}/>:<form onSubmit={saveCompany}>
+   {company.isLoading?<Loading/>:company.error?<Failure error={company.error}/>:<form className="platform-company-form" onSubmit={saveCompany}>
     <div className="platform-profile-logo"><div className="platform-profile-logo-preview"><LogoImage src={currentLogo} alt="Company logo preview"/></div><div><strong>Main company logo</strong><p>This logo is used across the HR and Super Admin product branding. Use a clear PNG or JPEG, ideally 512 × 512 px or larger.</p><div className="platform-profile-logo-actions"><label className="btn secondary small"><Upload size={15}/>Change logo<input className="sr-only" type="file" accept="image/png,image/jpeg" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){notify('Choose a PNG or JPEG logo up to 5 MB.',true);return;}const reader=new FileReader();reader.onload=()=>setLogo(String(reader.result));reader.readAsDataURL(file)}}/></label><button type="button" className="btn secondary small" onClick={()=>setLogo(null)}><RefreshCw size={15}/>Reset logo</button></div></div></div>
     <div className="platform-profile-fields">
-     <label><span>Company name</span><input value={companyForm.companyName??''} onChange={e=>updateCompany('companyName',e.target.value)}/></label>
-     <label><span>Industry</span><select value={companyForm.industry??''} onChange={e=>updateCompany('industry',e.target.value)}><option value="">Select industry</option>{[...new Set([...companyIndustries,...(company.data?.industry?[company.data.industry]:[])])].map(industry=><option key={industry}>{industry}</option>)}</select></label>
-     <label><span>Legal name</span><input value={companyForm.legalName??''} onChange={e=>updateCompany('legalName',e.target.value)}/></label>
-     <label><span>Company type</span><input value={companyForm.companyType??''} onChange={e=>updateCompany('companyType',e.target.value)} placeholder="Private Limited / LLP / Partnership"/></label>
-     <label><span>Registration / CIN number</span><input value={companyForm.registrationNumber??''} onChange={e=>updateCompany('registrationNumber',e.target.value)}/></label>
-     <label><span>Founded year</span><input inputMode="numeric" maxLength={4} value={companyForm.foundedYear??''} onChange={e=>updateCompany('foundedYear',e.target.value.replace(/\D/g,'').slice(0,4))}/></label>
-     <label><span>Primary contact person</span><input value={companyForm.contactPerson??''} onChange={e=>updateCompany('contactPerson',e.target.value)}/></label>
-     <label><span>Contact designation</span><input value={companyForm.contactDesignation??''} onChange={e=>updateCompany('contactDesignation',e.target.value)}/></label>
-     <label><span>Company email</span><input type="email" value={companyForm.email??''} onChange={e=>updateCompany('email',e.target.value)}/></label>
-     <label><span>Phone</span><input value={companyForm.phone??''} onChange={e=>updateCompany('phone',e.target.value)}/></label>
-     <label><span>Website</span><input type="url" value={companyForm.website??''} onChange={e=>updateCompany('website',e.target.value)}/></label>
-     <label><span>Support email</span><input type="email" value={companyForm.supportEmail??''} onChange={e=>updateCompany('supportEmail',e.target.value)}/></label>
-     <label><span>Billing email</span><input type="email" value={companyForm.billingEmail??''} onChange={e=>updateCompany('billingEmail',e.target.value)}/></label>
-     <label className="span-two"><span>Address</span><textarea rows={3} value={companyForm.address??''} onChange={e=>updateCompany('address',e.target.value)}/></label>
-     <label><span>City</span><input value={companyForm.city??''} onChange={e=>updateCompany('city',e.target.value)}/></label>
-     <label><span>State</span><input value={companyForm.state??''} onChange={e=>updateCompany('state',e.target.value)}/></label>
-     <label><span>Country</span><input value={companyForm.country??''} onChange={e=>updateCompany('country',e.target.value)}/></label>
-     <label><span>Postal code</span><input value={companyForm.postalCode??''} onChange={e=>updateCompany('postalCode',e.target.value)}/></label>
-     <label><span>GSTIN / Tax ID</span><input value={companyForm.taxId??''} onChange={e=>updateCompany('taxId',e.target.value)}/></label>
-     <label><span>PAN</span><input value={companyForm.pan??''} onChange={e=>updateCompany('pan',e.target.value)}/></label>
+     <label><span>Company name</span><input name="companyName" value={companyForm.companyName??''} onChange={e=>updateCompany('companyName',e.target.value)}/></label>
+     <label><span>Industry</span><select name="industry" value={companyForm.industry??''} onChange={e=>updateCompany('industry',e.target.value)}><option value="">Select industry</option>{[...new Set([...companyIndustries,...(company.data?.industry?[company.data.industry]:[])])].map(industry=><option key={industry}>{industry}</option>)}</select></label>
+     <label><span>Legal name</span><input name="legalName" value={companyForm.legalName??''} onChange={e=>updateCompany('legalName',e.target.value)}/></label>
+     <label><span>Company type</span><input name="companyType" value={companyForm.companyType??''} onChange={e=>updateCompany('companyType',e.target.value)} placeholder="Private Limited / LLP / Partnership"/></label>
+     <label><span>Registration / CIN number</span><input name="registrationNumber" value={companyForm.registrationNumber??''} onChange={e=>updateCompany('registrationNumber',e.target.value)}/></label>
+     <label><span>Founded year</span><input inputMode="numeric" maxLength={4} name="foundedYear" value={companyForm.foundedYear??''} onChange={e=>updateCompany('foundedYear',e.target.value.replace(/\D/g,'').slice(0,4))}/></label>
+     <label><span>Primary contact person</span><input name="contactPerson" value={companyForm.contactPerson??''} onChange={e=>updateCompany('contactPerson',e.target.value)}/></label>
+     <label><span>Contact designation</span><input name="contactDesignation" value={companyForm.contactDesignation??''} onChange={e=>updateCompany('contactDesignation',e.target.value)}/></label>
+     <label><span>Company email</span><input type="email" name="email" value={companyForm.email??''} onChange={e=>updateCompany('email',e.target.value)}/></label>
+     <label><span>Phone</span><input name="phone" value={companyForm.phone??''} onChange={e=>updateCompany('phone',e.target.value)}/></label>
+     <label><span>Website</span><input type="url" name="website" value={companyForm.website??''} onChange={e=>updateCompany('website',e.target.value)}/></label>
+     <label><span>Support email</span><input type="email" name="supportEmail" value={companyForm.supportEmail??''} onChange={e=>updateCompany('supportEmail',e.target.value)}/></label>
+     <label><span>Billing email</span><input type="email" name="billingEmail" value={companyForm.billingEmail??''} onChange={e=>updateCompany('billingEmail',e.target.value)}/></label>
+     <label className="span-two"><span>Address</span><textarea rows={3} name="address" value={companyForm.address??''} onChange={e=>updateCompany('address',e.target.value)}/></label>
+     <label><span>City</span><input name="city" value={companyForm.city??''} onChange={e=>updateCompany('city',e.target.value)}/></label>
+     <label><span>State</span><input name="state" value={companyForm.state??''} onChange={e=>updateCompany('state',e.target.value)}/></label>
+     <label><span>Country</span><input name="country" value={companyForm.country??''} onChange={e=>updateCompany('country',e.target.value)}/></label>
+     <label><span>Postal code</span><input name="postalCode" value={companyForm.postalCode??''} onChange={e=>updateCompany('postalCode',e.target.value)}/></label>
+     <label><span>GSTIN / Tax ID</span><input name="taxId" value={companyForm.taxId??''} onChange={e=>updateCompany('taxId',e.target.value)}/></label>
+     <label><span>PAN</span><input name="pan" value={companyForm.pan??''} onChange={e=>updateCompany('pan',e.target.value)}/></label>
     </div>
     <div className="form-footer"><button className="btn primary" disabled={savingCompany}>{savingCompany?'Saving…':'Save company profile'}</button></div>
    </form>}

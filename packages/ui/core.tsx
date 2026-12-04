@@ -19,7 +19,10 @@ import {X,LoaderCircle,AlertCircle,Check,Inbox,ChevronRight,Clock3} from 'lucide
 import {Field,Row,readable} from './config';
 import {avatarInitials,avatarPhotoSrc} from './avatar';
 import {liveRefreshInterval,shouldRefreshForServerChange} from './live-refresh';
-import {responseErrorMessage} from './api-error';
+import {apiResponseError} from './api-error';
+import {FieldValidationError,type FieldErrors} from '../validation/field-errors';
+import {focusFormError,nativeFieldErrors,visibleFieldErrors,trackNativeValidation,showInlineFormErrors} from './form-validation';
+import './field-validation.css';
 export type Session={user:Row;csrf:string;company?:Row;proxy?:Row};
 export function notificationTarget(row:Row){
   const explicit=String(row.target??row.url??'').trim();
@@ -140,6 +143,7 @@ async function requestOnce(path:string,method:string,data:any,csrf:string|undefi
   return fetchCompleteResponse('/api/'+path,{method,credentials:'include',cache:'no-store',headers:{...(!form&&data!==undefined?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}:{}),...(localSession?{'X-TCW-Local-Session':localSession}:{})},...(data!==undefined?{body:form?data:JSON.stringify(data)}:{})},requestTimeout(path,method,data));
 }
 export async function api(path:string,method='GET',data?:any,csrf?:string){
+  const active=typeof document==='undefined'||method==='GET'?null:document.activeElement?.closest('form');
   const localSession=getLocalSessionToken();
   const authCritical=['auth/login','auth/signup','auth/me'].includes(path);
   const attempts=isLocalBrowser()&&authCritical?2:1;
@@ -161,14 +165,18 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
     throw new Error(message);
   }
   if(!response.ok){
-    const message=await responseErrorMessage(response,path);
+    const error=await apiResponseError(response,path),message=error.message;
     if(path==='auth/logout')clearLocalSessionState();
     if(response.status===401&&!path.startsWith('auth/')){
       clearLocalSessionState();
       if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('tcw-session-expired',{detail:{message}}));
     }
     if(typeof window!=='undefined'&&response.status>=500&&!path.startsWith('agent'))window.dispatchEvent(new CustomEvent('tcw-app-error',{detail:{path,status:response.status,message}}));
-    const error=Object.assign(new Error(message),{status:response.status});throw error;
+    if(error instanceof FieldValidationError&&active?.isConnected&&!active.matches('.entry-form,.record-form,.platform-company-form')){
+      const fields=visibleFieldErrors(active,error);
+      if(Object.keys(fields).length)showInlineFormErrors(active,fields);
+    }
+    throw error;
   }
   if(response.status===204)return {};
   const result=await response.json();
@@ -184,6 +192,7 @@ const Context=createContext<any>(null);
 export function useApp(){return useContext(Context) as {session:Session;can:(r:string,a?:string)=>boolean;notify:(v:string,error?:boolean)=>void;mutate:(path:string,method:string,data?:any)=>Promise<any>;currency:string};}
 export function Providers({children,session}:{children:React.ReactNode;session:Session}){
   const[client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:false,staleTime:5000,refetchOnWindowFocus:true,refetchOnReconnect:true}}}));
+  useEffect(trackNativeValidation,[]);
   const[toast,setToast]=useState<{text:string;error:boolean}|null>(null);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const notify=(text:string,error=false)=>{setToast({text,error});if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>setToast(null),6000);};
@@ -210,7 +219,7 @@ export function Providers({children,session}:{children:React.ReactNode;session:S
     const message=verb==='DELETE'?noun+' deleted.':verb==='POST'?(nested?'Action completed.':noun+' added.'):verb==='PATCH'||verb==='PUT'?noun+' updated.':'Done.';
     if(path.startsWith('subscription/gateway-')&&r?.status==='PAID')window.dispatchEvent(new Event('tcw-subscription-updated'));
     notify(message);return r;
-  }catch(e:any){notify(e.message,true);throw e;}};
+  }catch(e:any){if(!(e instanceof FieldValidationError)||!document.activeElement?.closest('.record-form'))notify(e.message,true);throw e;}};
   return <QueryClientProvider client={client}><Context.Provider value={{session,can:(r:string,a='VIEW')=>(r==='self'||session.user.permissions.includes(`${r}:${a}`))&&(session.user.scope!=='TENANT'||planAllowsResource(session.company?.plan,r))&&!(session.user.scope==='TENANT'&&!session.proxy&&billingLimited(session.company)&&billingPermissionBlocked(r,a)),notify,mutate,currency:session.company?.currency??'INR'}}>{children}{toast&&<div role={toast.error?'alert':'status'} className={'toast '+(toast.error?'error':'')}>{toast.error?<AlertCircle size={19}/>:<Check size={19}/>}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button></div>}</Context.Provider></QueryClientProvider>;
 }
 export function useData(path:string,enabled=true,refetchInterval?:number|false){const interval=refetchInterval===undefined?liveRefreshInterval(path):refetchInterval;return useQuery<Row>({queryKey:[path],queryFn:()=>api(path),enabled,refetchInterval:enabled?interval:false,refetchIntervalInBackground:false,refetchOnWindowFocus:true,refetchOnReconnect:true});}
@@ -297,19 +306,35 @@ const getPath=(obj:any,path:string)=>path.split('.').reduce((v,k)=>v?.[k],obj);
 const setPath=(obj:any,path:string,value:any)=>{const keys=path.split('.');let cur=obj;for(let i=0;i<keys.length-1;i++){cur[keys[i]]=cur[keys[i]]&&typeof cur[keys[i]]==='object'?cur[keys[i]]:{};cur=cur[keys[i]];}cur[keys[keys.length-1]]=value;};
 export function RecordForm({fields,initial,onSave,onCancel,submit='Save changes',fieldFilter,formClassName='',sections,formId,hideActions=false,onBusyChange }:{fields:Field[];initial?:Row;onSave:(data:Row)=>Promise<any>;onCancel:()=>void;submit?:string|((values:Row)=>string);fieldFilter?:(field:Field,values:Row)=>boolean;formClassName?:string;formId?:string;hideActions?:boolean;onBusyChange?:(busy:boolean)=>void;sections?:{id?:string;title:string;description?:string;keys:string[]}[]}){
  const[values,setValues]=useState<Row>(()=>Object.fromEntries(fields.map(f=>{let v=getPath(initial,f.key)??f.default??(f.type==='checkbox'?false:'');if(v&&f.type==='date')v=String(v).slice(0,10);if(v&&f.type==='datetime-local')v=new Date(new Date(v).getTime()-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16);if(f.type==='money'&&v!=='')v=Number(v)/100;if(f.type==='time'&&v!=='')v=`${String(Math.floor(Number(v)/60)).padStart(2,'0')}:${String(Number(v)%60).padStart(2,'0')}`;if(f.type==='lines'&&Array.isArray(v))v=v.join('\n');return [f.key,v];})));
- const[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const[busy,setBusy]=useState(false),[error,setError]=useState(''),[fieldErrors,setFieldErrors]=useState<FieldErrors>({});
  useEffect(()=>{onBusyChange?.(busy)},[busy,onBusyChange]);
  const saving=useRef(false);
  const visibleFields=fields.filter(f=>!fieldFilter||fieldFilter(f,values));
- async function save(e:React.FormEvent){e.preventDefault();if(saving.current)return;saving.current=true;setError('');setBusy(true);try{
-  const body:Row={};for(const f of visibleFields){let v=values[f.key];if(f.type==='checkbox')v=!!v;else if(v===''||v===undefined){if(f.required)throw new Error(`${f.label} is required.`);if(f.key.startsWith('personal.'))v='';else if(f.type==='select'||['date','datetime-local','money','time','hours','duration'].includes(f.type??'')){v=null;}else v='';}else if(f.type==='money')v=Math.round(Number(v)*100);else if(f.type==='number'||f.type==='hours')v=Number(v);else if(f.type==='datetime-local')v=new Date(v).toISOString();else if(f.type==='time'){const[h,m]=v.split(':').map(Number);v=h*60+m;}else if(f.type==='lines')v=v.split('\n').map((s:string)=>s.trim()).filter(Boolean);setPath(body,f.key,v);}
+ async function save(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  if(saving.current)return;
+  const form=e.currentTarget,invalid=nativeFieldErrors(form);
+  setError('');setFieldErrors(invalid);
+  if(Object.keys(invalid).length){focusFormError(form,invalid);return;}
+  saving.current=true;setBusy(true);try{
+  const body:Row={};for(const f of visibleFields){let v=values[f.key];if(f.type==='checkbox')v=!!v;else if(v===''||v===undefined){if(f.required)throw new FieldValidationError({[f.key]:`${f.label} is required.`});if(f.key.startsWith('personal.'))v='';else if(f.type==='select'||['date','datetime-local','money','time','hours','duration'].includes(f.type??'')){v=null;}else v='';}else if(f.type==='money')v=Math.round(Number(v)*100);else if(f.type==='number'||f.type==='hours')v=Number(v);else if(f.type==='datetime-local')v=new Date(v).toISOString();else if(f.type==='time'){const[h,m]=v.split(':').map(Number);v=h*60+m;}else if(f.type==='lines')v=v.split('\n').map((s:string)=>s.trim()).filter(Boolean);setPath(body,f.key,v);}
   await onSave(body);
- }catch(e:any){setError(e.message);}finally{saving.current=false;setBusy(false)}}
+ }catch(e:any){
+  const errors=visibleFieldErrors(form,e);
+  if(Object.keys(errors).length){setFieldErrors(errors);focusFormError(form,errors);}
+  else setError(e.message);
+ }finally{saving.current=false;setBusy(false)}}
  const submitLabel=typeof submit==='function'?submit(values):submit;
- const renderField=(f:Field)=><label key={f.key} className={'field '+(['textarea','lines'].includes(f.type??'')?'span-two ':'')+(f.type==='checkbox'?'checkbox-field ':'')+(f.type==='date'?'date-field ':'')} htmlFor={'field-'+f.key}><span>{f.label}{f.required&&f.type!=='checkbox'&&<i> *</i>}</span>{f.type==='select'?<Choice field={f} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='textarea'||f.type==='lines'?<textarea id={'field-'+f.key} required={f.required} value={values[f.key]} rows={4} onChange={e=>setValues({...values,[f.key]:e.target.value})}/>:f.type==='checkbox'?<span className="form-switch-row"><span className="form-switch-copy"><strong>{values[f.key]?'Yes':'No'}</strong><small>{f.hint??(values[f.key]?'Enabled':'Disabled')}</small></span><input id={'field-'+f.key} className="form-switch-input" type="checkbox" checked={!!values[f.key]} onChange={e=>setValues({...values,[f.key]:e.target.checked})}/><span className="form-switch-ui" aria-hidden="true"><span/></span></span>:f.type==='time'?<Time12Field id={'field-'+f.key} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='duration'?<DurationField id={'field-'+f.key} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='password'?<PasswordField id={'field-'+f.key} required={f.required} minLength={f.key==='currentPassword'?undefined:8} maxLength={128} autoComplete={f.key==='currentPassword'?'current-password':'new-password'} value={values[f.key]} onChange={e=>setValues({...values,[f.key]:e.target.value})}/>:f.type==='image'?<div className="image-field">{values[f.key]?<img src={values[f.key]} alt={f.label+' preview'}/>:<span>No photo</span>}<div><label className="btn secondary small">Choose photo<input id={'field-'+f.key} className="sr-only" type="file" accept="image/png,image/jpeg" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setError('Choose a PNG or JPEG photo up to 5 MB.');return;}const reader=new FileReader();reader.onload=()=>setValues({...values,[f.key]:String(reader.result)});reader.readAsDataURL(file)}}/></label>{values[f.key]&&<button type="button" className="btn secondary small" onClick={()=>setValues({...values,[f.key]:''})}>Remove photo</button>}</div></div>:<input id={'field-'+f.key} type={['money','hours'].includes(f.type??'')?'number':f.type??'text'} required={f.required} min={f.min} max={f.max} step={['money','number','hours'].includes(f.type??'')?'any':undefined} value={values[f.key]} onClick={f.type==='date'||f.type==='datetime-local'||f.type==='month'?e=>{try{(e.currentTarget as HTMLInputElement).showPicker?.()}catch{}}:undefined} onChange={e=>{let next=e.target.value;if(f.key==='name'&&!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(next))next=next.replace(/[0-9]/g,'');setValues({...values,[f.key]:next})}} autoComplete="off"/>} {f.hint&&f.type!=='checkbox'&&<small>{f.hint}</small>}</label>;
+ const renderField=(f:Field)=><label key={f.key} className={'field '+(['textarea','lines'].includes(f.type??'')?'span-two ':'')+(f.type==='checkbox'?'checkbox-field ':'')+(f.type==='date'?'date-field ':'')} htmlFor={'field-'+f.key} data-invalid={!!fieldErrors[f.key]}><span>{f.label}{f.required&&f.type!=='checkbox'&&<i> *</i>}</span>{f.type==='select'?<Choice field={f} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='textarea'||f.type==='lines'?<textarea id={'field-'+f.key} required={f.required} value={values[f.key]} rows={4} onChange={e=>setValues({...values,[f.key]:e.target.value})}/>:f.type==='checkbox'?<span className="form-switch-row"><span className="form-switch-copy"><strong>{values[f.key]?'Yes':'No'}</strong><small>{f.hint??(values[f.key]?'Enabled':'Disabled')}</small></span><input id={'field-'+f.key} className="form-switch-input" type="checkbox" checked={!!values[f.key]} onChange={e=>setValues({...values,[f.key]:e.target.checked})}/><span className="form-switch-ui" aria-hidden="true"><span/></span></span>:f.type==='time'?<Time12Field id={'field-'+f.key} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='duration'?<DurationField id={'field-'+f.key} value={values[f.key]} onChange={v=>setValues({...values,[f.key]:v})}/>:f.type==='password'?<PasswordField aria-invalid={!!fieldErrors[f.key]} aria-describedby={fieldErrors[f.key]?'field-error-'+f.key:undefined} id={'field-'+f.key} required={f.required} minLength={f.key==='currentPassword'?undefined:8} maxLength={128} autoComplete={f.key==='currentPassword'?'current-password':'new-password'} value={values[f.key]} onChange={e=>setValues({...values,[f.key]:e.target.value})}/>:f.type==='image'?<div className="image-field">{values[f.key]?<img src={values[f.key]} alt={f.label+' preview'}/>:<span>No photo</span>}<div><label className="btn secondary small">Choose photo<input id={'field-'+f.key} className="sr-only" type="file" accept="image/png,image/jpeg" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){setError('Choose a PNG or JPEG photo up to 5 MB.');return;}const reader=new FileReader();reader.onload=()=>setValues({...values,[f.key]:String(reader.result)});reader.readAsDataURL(file)}}/></label>{values[f.key]&&<button type="button" className="btn secondary small" onClick={()=>setValues({...values,[f.key]:''})}>Remove photo</button>}</div></div>:<input id={'field-'+f.key} aria-invalid={!!fieldErrors[f.key]} aria-describedby={fieldErrors[f.key]?'field-error-'+f.key:undefined} type={['money','hours'].includes(f.type??'')?'number':f.type??'text'} required={f.required} min={f.min} max={f.max} step={['money','number','hours'].includes(f.type??'')?'any':undefined} value={values[f.key]} onClick={f.type==='date'||f.type==='datetime-local'||f.type==='month'?e=>{try{(e.currentTarget as HTMLInputElement).showPicker?.()}catch{}}:undefined} onChange={e=>{let next=e.target.value;if(f.key==='name'&&!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(next))next=next.replace(/[0-9]/g,'');setValues({...values,[f.key]:next})}} autoComplete="off"/>} {fieldErrors[f.key]?<small id={'field-error-'+f.key} className="field-validation-message" role="alert">{fieldErrors[f.key]}</small>:f.hint&&f.type!=='checkbox'&&<small>{f.hint}</small>}</label>;
  const groups=sections?.map(section=>({...section,fields:visibleFields.filter(f=>section.keys.includes(f.key))})).filter(section=>section.fields.length);
  const ungrouped=visibleFields.filter(f=>!sections?.some(section=>section.keys.includes(f.key)));
- return <form id={formId} onSubmit={save} className={'record-form '+formClassName}>{groups?<div className="record-form-fields">{groups.map((section,i)=><fieldset id={section.id} className="record-form-section" key={section.title}><legend><span>{String(i+1).padStart(2,'0')}</span>{section.title}</legend>{section.description&&<p>{section.description}</p>}<div className="form-grid">{section.fields.map(renderField)}</div></fieldset>)}{ungrouped.length>0&&<div className="form-grid">{ungrouped.map(renderField)}</div>}</div>:<div className="form-grid">{visibleFields.map(renderField)}</div>}{error&&<p className="form-error" role="alert">{error}</p>}{!hideActions&&<div className="form-actions-end"><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button><button className="btn primary" disabled={busy}>{busy?<><LoaderCircle size={17} className="spin"/>Saving…</>:submitLabel}</button></div>}</form>;
+ return <form id={formId} noValidate onSubmit={save} onChange={event=>{
+  const input=event.target;
+  if(input.id.startsWith('field-')){
+   const key=input.id.slice(6);
+   if(fieldErrors[key])setFieldErrors(previous=>{const next={...previous};delete next[key];return next;});
+  }
+ }} className={'record-form '+formClassName}>{groups?<div className="record-form-fields">{groups.map((section,i)=><fieldset id={section.id} className="record-form-section" key={section.title}><legend><span>{String(i+1).padStart(2,'0')}</span>{section.title}</legend>{section.description&&<p>{section.description}</p>}<div className="form-grid">{section.fields.map(renderField)}</div></fieldset>)}{ungrouped.length>0&&<div className="form-grid">{ungrouped.map(renderField)}</div>}</div>:<div className="form-grid">{visibleFields.map(renderField)}</div>}{error&&<p className="form-error" role="alert">{error}</p>}{!hideActions&&<div className="form-actions-end"><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button><button className="btn primary" disabled={busy}>{busy?<><LoaderCircle size={17} className="spin"/>Saving…</>:submitLabel}</button></div>}</form>;
 }
 export function Confirm({title,description,onConfirm,onClose}:{title:string;description:string;onConfirm:()=>Promise<any>;onClose:()=>void}){const[busy,setBusy]=useState(false),[error,setError]=useState('');return <Modal title={title} onClose={onClose}><div className="modal-body"><p>{description}</p>{error&&<p role="alert" className="form-error">{error}</p>}<div className="form-footer"><button className="btn secondary" onClick={onClose}>Cancel</button><button className="btn danger" disabled={busy} onClick={async()=>{setBusy(true);try{await onConfirm();onClose()}catch(e:any){setError(e.message)}finally{setBusy(false)}}}>{busy?'Working…':'Confirm'}</button></div></div></Modal>}
 export function PageTitle({title,children}:{title:string;children?:React.ReactNode}){return <div className="page-title"><div><h1>{title}</h1></div>{children&&<div className="title-actions">{children}</div>}</div>}
