@@ -255,3 +255,12 @@ html body .navigation-design .org-navigation>button.active{border-bottom:2px sol
 .navigation-design[data-nav-collapsed=false] .sidebar>nav,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav{scrollbar-width:thin!important;scrollbar-color:#c9c3d1 transparent!important;-ms-overflow-style:auto!important}
 .navigation-design[data-nav-collapsed=false] .sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav::-webkit-scrollbar,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar{display:block!important;width:4px!important;height:4px!important}
 .navigation-design[data-nav-collapsed=false] .sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=false].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav::-webkit-scrollbar-thumb,.navigation-design[data-nav-collapsed=true][data-nav-hovered=true].employee-app-shell .employee-desktop-sidebar>nav::-webkit-scrollbar-thumb{border-radius:999px!important;background:#c9c3d1!important}
+
+.navigation-design .employee-desktop-settings{margin-top:auto;padding-top:8px;border-top:1px solid var(--nav-line)}
+.navigation-design .employee-desktop-settings .concept-settings-link{display:flex;align-items:center;min-height:44px}
+.navigation-design .concept-settings-link[aria-current=page]{background:var(--nav-active);color:var(--nav-accent)!important;font-weight:650}
+.navigation-design .concept-settings-link:focus-visible{outline:2px solid var(--nav-accent);outline-offset:2px}
+@media(min-width:769px){
+ .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link{justify-content:center;padding-inline:0}
+ .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link span{display:none}
+}
