@@ -66,5 +66,6 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  .analytics-overview .ov-metric {min-height:80px;padding:8px 9px}
  .analytics-overview .ov-metric>div {gap:4px}
  .analytics-overview .ov-panel {padding:11px}
- .analytics-overview .an-period {min-width:0}
+ .analytics-overview .an-period {flex:0 0 100%;min-width:0;white-space:nowrap}
+ .analytics-overview .an-period small {margin-inline-start:auto}
 }

@@ -143,6 +143,11 @@ html body .compact-profile-layout {max-width:700px!important}
  padding:5px 10px!important;
  border-radius:8px!important;
 }
+.compact-profile-layout .my-profile-card .profile-photo-buttons .btn:only-child {
+ color:var(--primary,#7c3aed)!important;
+ background:#faf7ff!important;
+ border-color:#cbb2fa!important;
+}
 .compact-profile-layout .my-profile-form .platform-profile-fields {
  align-items:start;
  gap:10px 13px!important;
