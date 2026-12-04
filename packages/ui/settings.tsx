@@ -122,7 +122,7 @@ export function MyProfilePage(){
  const user=profile.data?.user??session.user,employee=profile.data?.employee;
  const activePlan=['ACTIVE','TRIAL'].includes(session.company?.status)&&session.company?.plan;
  return <><PageTitle title="My profile"/>
-  <div className="my-profile-layout single-profile-layout">
+  <div className="my-profile-layout single-profile-layout compact-profile-layout">
    <section className="panel my-profile-card">
     <div className="my-profile-cover"/>
     <div className="my-profile-main">
