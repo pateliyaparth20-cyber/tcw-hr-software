@@ -270,3 +270,12 @@ html body .navigation-design .org-navigation>button.active{border-bottom:2px sol
  html body .navigation-design .notification-popover-list{min-width:0;padding:5px 8px}
  html body .navigation-design .notification-popover-empty{padding:24px 14px;overflow-wrap:anywhere}
 }
+
+.navigation-design .employee-desktop-settings{margin-top:auto;padding-top:8px;border-top:1px solid var(--nav-line)}
+.navigation-design .employee-desktop-settings .concept-settings-link{display:flex;align-items:center;min-height:44px}
+.navigation-design .concept-settings-link[aria-current=page]{background:var(--nav-active);color:var(--nav-accent)!important;font-weight:650}
+.navigation-design .concept-settings-link:focus-visible{outline:2px solid var(--nav-accent);outline-offset:2px}
+@media(min-width:769px){
+ .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link{justify-content:center;padding-inline:0}
+ .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link span{display:none}
+}

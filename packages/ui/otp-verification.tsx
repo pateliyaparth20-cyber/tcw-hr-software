@@ -2,13 +2,11 @@
 
 import React,{useId} from 'react';
 import {createPortal} from 'react-dom';
-import {ShieldCheck} from 'lucide-react';
 import {Modal} from './core';
 import './otp-verification.css';
 
 export function OtpDialog({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){
  return createPortal(<Modal title={title} onClose={onClose} className="otp-dialog">
-  <div className="otp-dialog-icon" aria-hidden="true"><ShieldCheck size={24}/></div>
   {children}
  </Modal>,document.body);
 }
