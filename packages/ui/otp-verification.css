@@ -12,9 +12,9 @@ html body dialog.modal.otp-dialog[open]>.modal-head{padding:9px 14px;border-bott
 .otp-dialog .modal-head h2{margin:0;font-size:1rem;line-height:1.35}
 .otp-dialog .modal-head .icon-button{width:32px;height:32px}
 html body dialog.modal.otp-dialog[open]>.tcw-modal-content{padding:12px 14px 14px}
-.otp-dialog-form,.otp-dialog .otp-code-field,.profile-contact-editor{display:grid;gap:5px;min-width:0}
+.otp-dialog-form,:is(.otp-dialog,.role-onboarding-card) .otp-code-field,.profile-contact-editor{display:grid;gap:5px;min-width:0}
 .otp-dialog-form{gap:10px;margin:0}
-.otp-dialog .otp-code-field{grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:8px}
+:is(.otp-dialog,.role-onboarding-card) .otp-code-field{grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:8px}
 .otp-code-field label,.otp-dialog-form .otp-password{font-size:.86rem;font-weight:650}
 .otp-code-field small{min-width:0;justify-self:end;text-align:right;color:var(--muted);font-size:.73rem;overflow-wrap:anywhere}
 .otp-code-control{grid-column:1/-1;position:relative;border-radius:8px}
@@ -42,7 +42,7 @@ html body .otp-code-control input{
 }
 .otp-code-control:focus-within [data-active="true"]{outline:2px solid var(--otp-accent);outline-offset:1px}
 .otp-code-control[data-invalid="true"] .otp-code-cells span{border-color:#b42318}
-.otp-dialog .otp-confirm{
+:is(.otp-dialog,.role-onboarding-card) .otp-confirm{
  width:100%;
  min-height:40px;
  border:0;
@@ -52,8 +52,8 @@ html body .otp-code-control input{
  font-weight:700;
  cursor:pointer;
 }
-.otp-dialog .otp-confirm:disabled{opacity:.65;cursor:default}
-.otp-dialog .otp-resend,.profile-contact-editor .otp-resend{
+:is(.otp-dialog,.role-onboarding-card) .otp-confirm:disabled{opacity:.65;cursor:default}
+:is(.otp-dialog,.role-onboarding-card) .otp-resend,.profile-contact-editor .otp-resend{
  justify-self:center;
  min-height:30px;
  border:0;
@@ -63,11 +63,11 @@ html body .otp-code-control input{
  font-weight:650;
  cursor:pointer;
 }
-.otp-dialog .otp-resend:disabled{opacity:.65;cursor:default}
+:is(.otp-dialog,.role-onboarding-card) .otp-resend:disabled{opacity:.65;cursor:default}
 .otp-dialog-form .otp-password{display:grid;gap:6px}
 .otp-dialog-form .otp-password input{width:100%;min-width:0;min-height:42px;font-size:16px}
-.otp-dialog :is(.otp-confirm,.otp-resend,.otp-password input):focus-visible{outline:2px solid var(--otp-accent);outline-offset:2px}
-html body :is(.otp-dialog,.my-profile-contact,.entry-form) .verification-error{
+:is(.otp-dialog,.role-onboarding-card) :is(.otp-confirm,.otp-resend,.otp-password input):focus-visible{outline:2px solid var(--otp-accent);outline-offset:2px}
+html body :is(.otp-dialog,.role-onboarding-card,.my-profile-contact,.entry-form) .verification-error{
  margin:0;
  padding:8px 10px;
  border:1px solid #f1b9b4;
@@ -80,3 +80,7 @@ html body :is(.otp-dialog,.my-profile-contact,.entry-form) .verification-error{
 }
 .profile-contact-editor{margin-top:6px}
 .profile-contact-editor-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+
+.role-onboarding-card{--otp-accent:var(--sky,var(--primary,#6740ad))}
+.role-onboarding-card h2{display:flex;align-items:center;gap:8px}
+.role-onboarding-card .otp-dialog-form{padding:4px 0 0}
