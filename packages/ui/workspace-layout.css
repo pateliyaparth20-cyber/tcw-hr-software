@@ -33,7 +33,8 @@
 .employee-app-shell .employee-attendance-list .badge{white-space:normal;text-align:center;line-height:1.4}
 .employee-desktop-sidebar nav a:focus-visible,
 .employee-app-bottom-nav :is(a,button):focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
-@media(max-width:950px){
+@media screen and (max-width:950px){
+ html body :is(.tenant-shell,.platform-shell) .main-shell>.topbar{display:flex!important}
  html body :is(.tenant-shell,.platform-shell) .topbar .header-right{flex-shrink:0}
  html body :is(.tenant-shell,.platform-shell) .topbar .header-left{min-width:0}
  html body :is(.tenant-shell,.platform-shell) .topbar .header-avatar.employee-admin-avatar{
