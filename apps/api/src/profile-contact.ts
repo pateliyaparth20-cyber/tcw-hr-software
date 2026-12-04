@@ -40,8 +40,8 @@ export class ProfileContacts {
   constructor(private db:Database,private whatsapp=new WhatsApp(db),private email=sendEmail){}
 
   private requireAccess(ctx:Context){
-    if(!ctx.tenantId||ctx.session.proxyParentSessionId||!usesVerifiedProfileContacts(ctx.user.role.code))
-      throw new ForbiddenException('Sign in to your HR account to verify your contacts.');
+    if(ctx.session.proxyParentSessionId)
+      throw new ForbiddenException('Sign in directly to verify your contacts.');
   }
 
   async issue(ctx:Context,body:unknown){
@@ -95,14 +95,14 @@ export class ProfileContacts {
       const current=await tx.user.findUniqueOrThrow({where:{id:ctx.user.id},include:{role:true}});
       const row=await tx.contactVerification.findFirst({where:{id:input.id,userId:current.id,channel:input.channel}});
       const now=new Date();
-      if(!current.active||current.tenantId!==ctx.tenantId||!usesVerifiedProfileContacts(current.role.code)||!row?.readyAt||row.consumedAt||row.expiresAt<=now||row.attempts>=maxAttempts||!safeEqual(row.bindingHash,binding(current,input)))return 'expired';
+      if(!current.active||current.tenantId!==ctx.tenantId||!row?.readyAt||row.consumedAt||row.expiresAt<=now||row.attempts>=maxAttempts||!safeEqual(row.bindingHash,binding(current,input)))return 'expired';
       if(!safeEqual(row.codeHash,verificationHash(`profile:${row.id}:${input.code}`))){
         await tx.contactVerification.update({where:{id:row.id},data:{attempts:{increment:1}}});
         return 'wrong';
       }
       await assertAvailable(tx,ctx,input);
       const data=input.channel==='email'?{email:input.destination,verifiedEmail:input.destination}:{registeredMobile:input.destination,
-        ...(current.whatsappNotificationConsentAt?{whatsappNotificationPhone:input.destination,whatsappNotificationConsentAt:now}:{})};
+        ...(current.whatsappNotificationPhone&&current.whatsappNotificationPhone!==input.destination?{whatsappNotificationPhone:null,whatsappNotificationConsentAt:null}:{})};
       const saved=await tx.user.updateMany({where:{id:current.id,active:true,email:current.email,passwordHash:current.passwordHash,registeredMobile:current.registeredMobile},data});
       if(!saved.count)return 'expired';
       if(input.channel==='email'&&current.email!==input.destination)await tx.passwordReset.deleteMany({where:{userId:current.id}});

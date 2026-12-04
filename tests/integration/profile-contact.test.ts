@@ -52,6 +52,22 @@ test('HR contact changes require a provider OTP bound to the signed-in account a
     assert.equal(saved.whatsappNotificationPhone,phone.destination);
     assert.equal(new AuthService(db).publicUser(saved).emailVerified,true);
     assert.equal(await db.passwordReset.findUnique({where:{id:reset.id}}),null);
+    for(const [code,scope] of [['EMPLOYEE','TENANT'],['SUPER_ADMIN','PLATFORM']] as const){
+      const otherRole=await db.role.create({data:{code,name:code,scope,permissions:[]}});
+      const tenantId=scope==='PLATFORM'?null:company.id;
+      const other=await db.user.create({data:{tenantId,email:`${code.toLowerCase()}@example.test`,name:code,roleId:otherRole.id,passwordHash:user.passwordHash},include:{role:true}});
+      const otherContext={...ctx,tenantId,user:other};
+      const destination=`new-${code.toLowerCase()}@example.test`;
+      let codeSent='';
+      const otherService=new ProfileContacts(db,whatsapp,async payload=>{assert.equal(payload.to,destination);codeSent=payload.code;});
+      const input={channel:'email',destination};
+      const issued=await otherService.issue(otherContext,{...input,currentPassword});
+      await assert.rejects(otherService.confirm(ctx,{...input,id:issued.id,code:codeSent}),/no longer valid/);
+      const result=await otherService.confirm(otherContext,{...input,id:issued.id,code:codeSent});
+      assert.equal(result.verified,true);
+      assert.equal((await db.user.findUniqueOrThrow({where:{id:other.id}})).verifiedEmail,destination);
+    }
+
   }finally{
     for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;
     await close();

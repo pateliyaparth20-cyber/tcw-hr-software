@@ -31,7 +31,8 @@ import {sessionExpiryTimerDelay} from '../../../packages/session-timer';
 import {effectiveAIConfig,publicAIConfig,saveAIConfig,testAIConnection} from './ai-config';
 import {AuthService} from './auth';
 import {SignupVerification,signupVerificationStatus} from './signup-verification';
-import {ProfileContacts,usesVerifiedProfileContacts} from './profile-contact';
+import {ProfileContacts} from './profile-contact';
+import {validateCompanyProfile} from '../../../packages/validation/company-profile';
 import {pushConfig,savePushSubscription,deletePushSubscription,sendPush} from './push';
 import {DataService} from './data';
 import {Workflows} from './workflows';
@@ -248,7 +249,7 @@ export class Api {
         return {user:this.auth.publicUser(profileUser),employee};
       }
       if(key==='profile'&&method==='PATCH'){
-        const input=z.object({name:z.string().trim().min(1).max(120),email:z.string().trim().email().max(200),avatar:z.string().max(8_000_000).nullable().optional()}).strict().parse(body);
+        const input=z.object({name:z.string().trim().min(1).max(120),email:z.string().trim().email().max(200).optional(),avatar:z.string().max(8_000_000).nullable().optional()}).strict().parse(body);
         if(input.avatar){
           if(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.avatar))throw new BadRequestException('Use a PNG or JPEG profile photo up to 5 MB.');
           const raw=Buffer.from(input.avatar.split(',')[1],'base64');
@@ -258,13 +259,9 @@ export class Api {
         }
         const before=await this.db.user.findUniqueOrThrow({where:{id:ctx.user.id}});
         const {email,...details}=input;
-        const verifiedContacts=usesVerifiedProfileContacts(ctx.user.role.code);
-        if(verifiedContacts&&email.toLowerCase()!==before.email.toLowerCase())throw new BadRequestException('Verify your email address from My profile before changing it.');
-        if(!verifiedContacts){
-          const duplicate=await this.db.user.findFirst({where:{email,id:{not:ctx.user.id},tenantId:ctx.tenantId??null}});
-          if(duplicate)throw new ConflictException('Another account already uses this email.');
-        }
-        const after=await this.db.user.update({where:{id:ctx.user.id},data:verifiedContacts?details:input});
+        if(email&&email.toLowerCase()!==before.email.toLowerCase())
+          throw new BadRequestException('Verify your email address from My profile before changing it.');
+        const after=await this.db.user.update({where:{id:ctx.user.id},data:details});
         await audit(this.db,ctx,'ACCOUNT_PROFILE_UPDATED','users',after.id,before,after);
         return {user:this.auth.publicUser({...after,role:ctx.user.role} as any)};
       }
@@ -328,7 +325,7 @@ export class Api {
     if(resource==='training-certificates'&&key&&method==='GET'){
       const bytes=await new PeopleOperations(this.db).certificate(ctx,key);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="training-certificate.pdf"');res.setHeader('Cache-Control','private, no-store');res.end(bytes);return;
     }
-    if(resource==='employees'&&key&&action==='app-access')return this.data.employeeAppAccess(ctx,key,method,body);
+    if(resource==='employees'&&key&&action==='app-access')return this.data.employeeAppAccess(ctx,key,method,body,(email,companyCode)=>this.auth.forgot({scope:'TENANT',email,companyCode},req));
     if(resource==='organization-chart'&&method==='GET')return this.data.organizationChart(ctx);
     if(resource==='employees')return this.data.employees(ctx,method,key,body,req.query);
     if(resource==='users')return this.data.users(ctx,method,body,key);
@@ -384,7 +381,7 @@ export class Api {
     if(resource==='system'&&key==='cloud-drive'&&['GET','PUT'].includes(method))return new CloudStorage(this.db).settings(ctx,method,body);
     if(resource==='system'&&key==='platform-profile'){
       platform(ctx);
-      const defaults={companyName:'Tech Cyber Warrior',legalName:'',companyType:'',registrationNumber:'',foundedYear:'',contactPerson:'',contactDesignation:'',billingEmail:'',email:'',phone:'',website:'https://techcyberwarrior.in',address:'',city:'',state:'Gujarat',country:'India',postalCode:'',taxId:'',pan:'',supportEmail:'',logo:DEFAULT_PRODUCT_LOGO};
+      const defaults={companyName:'Tech Cyber Warrior',legalName:'',industry:'',companyType:'',registrationNumber:'',foundedYear:'',contactPerson:'',contactDesignation:'',billingEmail:'',email:'',phone:'',website:'https://techcyberwarrior.in',address:'',city:'',state:'Gujarat',country:'India',postalCode:'',taxId:'',pan:'',supportEmail:'',logo:DEFAULT_PRODUCT_LOGO};
       if(method==='GET'){
         requirePermission(ctx,'system','VIEW');
         const [profileRow,brandingRow]=await Promise.all([
@@ -400,6 +397,7 @@ export class Api {
         const input=z.object({
           companyName:z.string().trim().min(1).max(160),
           legalName:z.string().trim().max(200).default(''),
+          industry:z.string().trim().max(100).default(''),
           companyType:z.string().trim().max(100).default(''),
           registrationNumber:z.string().trim().max(80).default(''),
           foundedYear:z.string().trim().regex(/^$|^\d{4}$/).default(''),
@@ -426,13 +424,20 @@ export class Api {
           const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;
           if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');
         }
-        const {logo,...profile}=input;
-        const [profileRow]=await Promise.all([
-          this.db.platformSetting.upsert({where:{key:'platform-profile'},update:{value:profile},create:{key:'platform-profile',value:profile}}),
-          this.db.platformSetting.upsert({where:{key:'branding'},update:{value:{logo:logo??null}},create:{key:'branding',value:{logo:logo??null}}})
-        ]);
-        await audit(this.db,ctx,'PLATFORM_PROFILE_UPDATED','system');
-        return {...profile,logo:effectiveCompanyLogo(null,logo),updatedAt:profileRow.updatedAt};
+        const {logo,...details}=input;
+        return this.db.$transaction(async tx=>{
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('platform-profile'))`;
+          const previous=await tx.platformSetting.findUnique({where:{key:'platform-profile'}});
+          let profile;
+          try{profile=validateCompanyProfile(details,previous?.value as typeof details??{});}
+          catch(error){throw new BadRequestException((error as Error).message);}
+          const profileRow=await tx.platformSetting.upsert({where:{key:'platform-profile'},update:{value:profile},create:{key:'platform-profile',value:profile}});
+          const branding=await tx.platformSetting.findUnique({where:{key:'branding'}});
+          const updatedBranding={...(branding?.value as object??{}),logo:logo??null};
+          await tx.platformSetting.upsert({where:{key:'branding'},update:{value:updatedBranding},create:{key:'branding',value:updatedBranding}});
+          await audit(tx,ctx,'PLATFORM_PROFILE_UPDATED','system');
+          return {...profile,logo:effectiveCompanyLogo(null,logo),updatedAt:profileRow.updatedAt};
+        });
       }
       throw new NotFoundException();
     }

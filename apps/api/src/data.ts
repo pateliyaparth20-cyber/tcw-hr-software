@@ -21,7 +21,7 @@ import {hasPermission,restrictedRoles} from '../../../packages/permissions';
 import {audit,assertEmployee,employeeScope,platform,requirePermission,tenant,Context} from './context';
 import {syncCompanyAccess} from './billing';
 import {sendPush} from './push';
-import {usesVerifiedProfileContacts} from './profile-contact';
+import {validateCompanyProfile} from '../../../packages/validation/company-profile';
 export class DataService {
   constructor(public db:Database){}
   private object(value:any):Record<string,any>{return value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};}
@@ -99,7 +99,17 @@ export class DataService {
       const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;
       if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');
     }
-    return this.db.$transaction(async tx=>{const before=await tx.tenant.findUnique({where:{id:tid}});const after=await tx.tenant.update({where:{id:tid},data:input});await audit(tx,ctx,'COMPANY_UPDATED','company',tid,before,after);return after;});
+    return this.db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tid}::uuid FOR UPDATE`;
+      const before=await tx.tenant.findUniqueOrThrow({where:{id:tid}});
+      const previous=this.object(before.profile);
+      let profile;
+      try{profile={...previous,...validateCompanyProfile(input.profile,previous)};}
+      catch(error){throw new BadRequestException((error as Error).message);}
+      const after=await tx.tenant.update({where:{id:tid},data:{...input,profile}});
+      await audit(tx,ctx,'COMPANY_UPDATED','company',tid,before,after);
+      return after;
+    });
   }
   private async references(tx:any,ctx:Context,values:any,refs:Record<string,string>){
     for(const [field,model] of Object.entries(refs))if(values[field]){
@@ -385,7 +395,7 @@ export class DataService {
       await audit(tx,ctx,isPlatform?'TICKET_SUPPORT_REPLY':'TICKET_CUSTOMER_REPLY','support',ticket.id,ticket,after);return row;
     });
   }
-  async employeeAppAccess(ctx:Context,employeeId:string,method:string,body?:unknown){
+  async employeeAppAccess(ctx:Context,employeeId:string,method:string,body:unknown,requestReset:(email:string,companyCode:string)=>Promise<unknown>){
     const tid=tenant(ctx);requirePermission(ctx,'employees',method==='GET'?'VIEW':'EDIT');if(method!=='GET')requirePermission(ctx,'users','MANAGE');
     const employee=await this.db.employee.findFirst({where:{id:id.parse(employeeId),tenantId:tid,deletedAt:null},select:{id:true,employeeCode:true,firstName:true,lastName:true,email:true,phone:true,status:true}});
     if(!employee)throw new NotFoundException('Employee not found.');
@@ -400,15 +410,20 @@ export class DataService {
     const input=z.object({operation:z.enum(['CREATE','RESET_PASSWORD','SET_ACTIVE','RESET_FACE']),password:password.optional(),active:z.boolean().optional()}).strict().parse(body);
     if(input.operation==='CREATE'&&existing)throw new ConflictException('Employee App access already exists for this employee.');
     if(input.operation!=='CREATE'&&!existing)throw new NotFoundException('Create Employee App access first.');
-    const credentialOperation=input.operation==='CREATE'||input.operation==='RESET_PASSWORD';
-    const generatedPassword=credentialOperation&&!input.password?temporaryPassword8():null;
-    const newPassword=input.password??generatedPassword??undefined;
-    const company=await this.db.tenant.findUnique({where:{id:tid},select:{name:true,code:true}});
+    const company=await this.db.tenant.findUniqueOrThrow({where:{id:tid},select:{name:true,code:true}});
+    if(input.operation==='RESET_PASSWORD'){
+      if(input.password)throw new BadRequestException('Send a password reset link to the employee’s account email.');
+      if(!existing?.active)throw new BadRequestException('Enable Employee App access before sending a password reset.');
+      await requestReset(existing.email,company.code);
+      return {ok:true};
+    }
+    const generatedPassword=input.operation==='CREATE'&&!input.password?temporaryPassword8():null;
+    const newPassword=input.operation==='CREATE'?(input.password??generatedPassword??undefined):undefined;
     const loginUrl=new URL('/login',process.env.EMPLOYEE_URL??'https://employee.techcyberwarrior.in').toString();
     const installUrl=new URL('/login?install=1',process.env.EMPLOYEE_URL??'https://employee.techcyberwarrior.in').toString();
     return this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM employees WHERE tenant_id=${tid}::uuid AND id=${employee.id}::uuid FOR UPDATE`;
-      if(input.operation==='RESET_FACE'||input.operation==='RESET_PASSWORD'||(input.operation==='SET_ACTIVE'&&!input.active))await closeFieldSessions(tx,tid,employee.id,'EMPLOYEE_ACCESS_CHANGED');
+      if(input.operation==='RESET_FACE'||(input.operation==='SET_ACTIVE'&&!input.active))await closeFieldSessions(tx,tid,employee.id,'EMPLOYEE_ACCESS_CHANGED');
       let user:any=existing;
       if(input.operation==='RESET_FACE'){
         const beforeFace=await tx.employeeFaceProfile.findUnique({where:{tenantId_employeeId:{tenantId:tid,employeeId:employee.id}},select:{id:true,enrolledAt:true,templateVersion:true,sampleCount:true}});
@@ -424,10 +439,6 @@ export class DataService {
         const loginId=await allocateShortLoginId(tx as unknown as Database,tid);
         user=await tx.user.create({data:{tenantId:tid,name:`${employee.firstName} ${employee.lastName}`.trim(),email:employee.email.toLowerCase(),loginId,roleId:role.id,employeeId:employee.id,active:true,passwordHash:await hashPassword(newPassword!),mustChangePassword:true},include:{role:true}});
         await audit(tx,ctx,'EMPLOYEE_APP_ACCESS_CREATED','users',user.id,undefined,{employeeId:employee.id,employeeCode:employee.employeeCode,email:user.email});
-      }else if(input.operation==='RESET_PASSWORD'){
-        user=await tx.user.update({where:{id:existing!.id},data:{passwordHash:await hashPassword(newPassword!),mustChangePassword:true,active:true},include:{role:true}});
-        await tx.session.deleteMany({where:{userId:user.id}});
-        await audit(tx,ctx,'EMPLOYEE_APP_PASSWORD_RESET','users',user.id,existing,{employeeId:employee.id,employeeCode:employee.employeeCode});
       }else{
         if(input.active===undefined)throw new BadRequestException('Choose whether Employee App access should be active.');
         user=await tx.user.update({where:{id:existing!.id},data:{active:input.active},include:{role:true}});
@@ -446,7 +457,7 @@ export class DataService {
   async users(ctx:Context,method:string,body?:unknown,recordId?:string){
     const tid=tenant(ctx);requirePermission(ctx,'users',method==='GET'?'VIEW':'MANAGE');
     if(method==='GET')return {items:await this.db.user.findMany({where:{tenantId:tid,role:{code:{notIn:['EMPLOYEE','MANAGER','TEAM_LEADER']}}},select:{id:true,name:true,email:true,loginId:true,active:true,employeeId:true,role:{select:{code:true,name:true}},createdAt:true}})};
-    const input=z.object({name:z.string().min(1).max(200),email:z.email().transform(v=>v.toLowerCase()),loginId:z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9._-]+$/).optional(),password:password.optional(),role:z.string(),employeeId:id.nullable().optional(),active:z.boolean().default(true)}).strict().parse(body);
+    const input=z.object({name:z.string().min(1).max(200),email:z.email().transform(v=>v.toLowerCase()).optional(),loginId:z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9._-]+$/).optional(),password:password.optional(),role:z.string(),employeeId:id.nullable().optional(),active:z.boolean().default(true)}).strict().parse(body);
     const role=await this.db.role.findUnique({where:{code:input.role}});
     if(!role||role.scope!=='TENANT')throw new BadRequestException('Invalid company role.');
     if(['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(input.role))throw new BadRequestException('Employee access is managed from People → Employee App Access.');
@@ -455,19 +466,23 @@ export class DataService {
     return this.db.$transaction(async tx=>{
       const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid},include:{role:{select:{code:true}}}}):null;
       if(recordId&&!before)throw new NotFoundException();
-      if(before&&before.email.toLowerCase()!==input.email&&(usesVerifiedProfileContacts(before.role.code)||usesVerifiedProfileContacts(input.role)))
-        throw new BadRequestException('The HR user must verify a new email address from My profile.');
+      if(before&&input.email&&before.email.toLowerCase()!==input.email)
+        throw new BadRequestException('The account owner must verify a new email address in My profile.');
+      if(before&&input.password)
+        throw new BadRequestException('Use My security or the password reset link to change this password.');
+      const email=before?.email??input.email;
+      if(!email)throw new BadRequestException('Email address is required to create an account.');
       const generatedPassword=!before&&!input.password?temporaryPassword8():null;
       const initialPassword=input.password??generatedPassword??undefined;
       const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
-      const data={tenantId:tid,name:input.name,email:input.email,loginId:resolvedLoginId,roleId:role.id,employeeId:input.employeeId,active:input.active,...(initialPassword?{passwordHash:await hashPassword(initialPassword),mustChangePassword:!before}:{})};
-      const after=before?await tx.user.update({where:{id:before.id},data}):await tx.user.create({data:{...data,passwordHash:data.passwordHash!}});
+      const data={tenantId:tid,name:input.name,loginId:resolvedLoginId,roleId:role.id,employeeId:input.employeeId,active:input.active,...(initialPassword?{passwordHash:await hashPassword(initialPassword),mustChangePassword:!before}:{})};
+      const after=before?await tx.user.update({where:{id:before.id},data}):await tx.user.create({data:{...data,email,passwordHash:data.passwordHash!}});
       if(before)await tx.session.deleteMany({where:{userId:before.id}});
       if(!before&&initialPassword){
         const company=await tx.tenant.findUnique({where:{id:tid}});
         const employee=input.employeeId?await tx.employee.findFirst({where:{id:input.employeeId,tenantId:tid},select:{phone:true}}):null;
         const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000').toString();
-        await tx.outbox.create({data:{tenantId:tid,kind:'EMAIL',payload:{type:'HR_USER_LOGIN',to:input.email,subject:`Welcome to ${company?.name??'TCW HR Software'} — your login details`,name:input.name,company:company?.name??'your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:initialPassword,loginUrl,installUrl:new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString(),text:`Welcome to ${company?.name??'TCW HR Software'}, ${input.name}. Your HR account is ready. Company Code: ${company?.code??''}. Login ID: ${resolvedLoginId}. Temporary Password: ${initialPassword}. Desktop: ${loginUrl}. Install app: ${new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString()}. You will be asked to change the password after first sign in.`}}});
+        await tx.outbox.create({data:{tenantId:tid,kind:'EMAIL',payload:{type:'HR_USER_LOGIN',to:email,subject:`Welcome to ${company?.name??'TCW HR Software'} — your login details`,name:input.name,company:company?.name??'your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:initialPassword,loginUrl,installUrl:new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString(),text:`Welcome to ${company?.name??'TCW HR Software'}, ${input.name}. Your HR account is ready. Company Code: ${company?.code??''}. Login ID: ${resolvedLoginId}. Temporary Password: ${initialPassword}. Desktop: ${loginUrl}. Install app: ${new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString()}. You will be asked to change the password after first sign in.`}}});
         if(employee?.phone)await tx.outbox.create({data:{tenantId:tid,kind:'SMS',payload:{to:employee.phone,template:'USER_LOGIN',company:company?.name??'Your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:initialPassword,loginUrl,text:`TCW HR login: Company ${company?.code??''}, User ${resolvedLoginId}, Temp Password ${initialPassword}. Login ${loginUrl}. Change password after first sign in.`}}});
       }
       await audit(tx,ctx,'USER_UPDATED','users',after.id,before,after);const{passwordHash,...safe}=after;return {...safe,...(!before&&generatedPassword?{temporaryPassword:generatedPassword}:{})};

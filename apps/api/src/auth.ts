@@ -141,7 +141,7 @@ export class AuthService {
   }
   async logout(ctx:Context,res:Response){if(ctx.session.proxyParentSessionId)await this.db.auditLog.create({data:{tenantId:ctx.tenantId,actorId:ctx.user.id,action:"PROXY_LOGIN_ENDED",entity:"auth",ip:ctx.ip}});await this.db.session.deleteMany({where:{id:ctx.session.id,userId:ctx.user.id}});const names=ctx.user.role.scope==='PLATFORM'?[sessionCookieName('PLATFORM'),'tcw_admin_session','peopleos_session']:[sessionCookieName('TENANT'),'tcw_hr_session','peopleos_session'];for(const name of names)res.clearCookie(name,{path:'/'});return {ok:true};}
   async forgot(body:unknown,req:Request){
-    const companyCode=z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,60}$/,'Enter a valid Company Code.');
+    const companyCode=z.string().trim().toUpperCase().min(3).max(60).regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/,'Enter a valid Company Code.');
     const input=z.object({
       scope:z.enum(['TENANT','PLATFORM']).optional(),
       email:z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.')),

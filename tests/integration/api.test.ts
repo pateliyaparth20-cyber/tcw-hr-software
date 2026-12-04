@@ -46,6 +46,24 @@ test('API workflows and tenant isolation against embedded PostgreSQL',async t=>{
   const employeeRole=await db.role.findUniqueOrThrow({where:{code:'EMPLOYEE'}});
   await db.user.create({data:{tenantId:alphaTenant,name:'Test Employee',email:'employee-login@example.test',passwordHash:await hashPassword('test-employee-password'),employeeId:a.data.id,roleId:employeeRole.id}});
   const self=await login('employee-login@example.test','test-employee-password','ALPHA');
+  await t.test('optional company identifiers validate before changes and preserve workspace state',async()=>{
+   const before=await db.tenant.findUniqueOrThrow({where:{id:alphaTenant}});
+   await db.tenant.update({where:{id:alphaTenant},data:{profile:{...((before.profile??{}) as object),signupSource:'SELF_SERVICE',trialFollowupStatus:'CONTACTED'}}});
+   const patch={name:before.name,currency:before.currency,timezone:before.timezone,profile:{industry:'Information Technology',country:'India',registrationNumber:'',taxId:'',pan:''}};
+   const rejected=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29AACCR7832C1ZA'}},alpha);
+   assert.equal(rejected.status,400);
+   assert.match(JSON.stringify(rejected.data),/GSTIN/);
+   const manual=await call('company','PATCH',{...patch,profile:{...patch.profile,companyType:'Private Limited',registrationNumber:'not-a-cin'}},alpha);
+   assert.equal(manual.status,400);
+   const blank=await call('company','PATCH',patch,alpha);
+   assert.equal(blank.status,200,JSON.stringify(blank.data));
+   assert.equal(blank.data.profile.signupSource,'SELF_SERVICE');
+   assert.equal(blank.data.profile.trialFollowupStatus,'CONTACTED');
+   const valid=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29aaccr7832c1zd',pan:'aaccr7832c'}},alpha);
+   assert.equal(valid.status,200,JSON.stringify(valid.data));
+   assert.equal(valid.data.profile.taxId,'29AACCR7832C1ZD');
+   await db.tenant.update({where:{id:alphaTenant},data:{profile:before.profile as any}});
+  });
   await t.test('employee permissions and personal scope are enforced',async()=>{assert.equal((await call('employees','POST',employeeInput,self)).status,403);assert.equal((await call('payroll','POST',{month:'2026-08'},self)).status,403);const rows=await call('employees','GET',undefined,self);assert.equal(rows.data.items.length,1);assert.equal(rows.data.items[0].id,a.data.id);assert.equal((await call('users','GET',undefined,self)).status,403)});
   await t.test('people summaries span all pages and filters while facets and profiles stay tenant scoped',async()=>{
    const branch=await db.branch.create({data:{tenantId:alphaTenant,name:'Directory branch',code:'DIR'}});
