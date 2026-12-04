@@ -117,7 +117,6 @@ export function WhatsAppSettings() {
       {warning&&<p className="whatsapp-warning" role="alert">The number of recipients tracked here has reached {settings.alertPercent}% of the Meta portfolio limit.</p>}
       <form onSubmit={save} className="whatsapp-block" aria-label="WhatsApp connection">
         <h3>Connection and template</h3>
-        <p>Use a phone number already registered in Meta and an approved template.</p>
         <fieldset disabled={!writable||!!busy}>
           <div className="whatsapp-grid">
             <label className="ps-field">Business account ID<input required inputMode="numeric" pattern="[0-9]{5,32}" value={form.accountId} onChange={e=>setForm({...form,accountId:e.target.value})}/></label>

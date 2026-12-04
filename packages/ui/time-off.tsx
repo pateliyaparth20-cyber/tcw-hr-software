@@ -161,7 +161,6 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
     <div className="timeoff-v3-head">
       <div>
         <span className="timeoff-v4-eyebrow"><Plane size={15}/>TEAM · TIME OFF</span><h1>Time Off</h1>
-        <p>Plan time away. Keep every request, approval and balance clear.</p>
       </div>
       <div className="timeoff-v3-head-actions"><button className="btn secondary timeoff-v3-button" disabled={requests.isFetching} onClick={()=>{void requests.refetch();if(selected)void balanceQuery.refetch()}}><RefreshCw size={16}/>Refresh</button>
         {onOpenPolicies&&can('leave','MANAGE')&&<button className="btn secondary timeoff-v3-button" onClick={onOpenPolicies}><Settings2 size={18}/>Leave Policies</button>}
@@ -173,10 +172,10 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
     <div className="timeoff-v3-layout">
       <main className="timeoff-v3-main">
         <div className="timeoff-v3-stats">
-          <article className="timeoff-v3-stat total"><span className="timeoff-v3-stat-icon"><CalendarDays size={22}/></span><div><small>Total Requests</small><strong>{total}</strong><p>All time-off records</p></div></article>
-          <article className="timeoff-v3-stat pending"><span className="timeoff-v3-stat-icon"><Clock3 size={22}/></span><div><small>Pending Approval</small><strong>{pending}</strong><p>Waiting for review</p></div></article>
-          <article className="timeoff-v3-stat approved"><span className="timeoff-v3-stat-icon"><CheckCircle2 size={22}/></span><div><small>Approved</small><strong>{approved}</strong><p>Approved requests</p></div></article>
-          <article className="timeoff-v3-stat rejected"><span className="timeoff-v3-stat-icon"><XCircle size={22}/></span><div><small>Rejected</small><strong>{rejected}</strong><p>Declined requests</p></div></article>
+          <article className="timeoff-v3-stat total"><span className="timeoff-v3-stat-icon"><CalendarDays size={22}/></span><div><small>Total Requests</small><strong>{total}</strong></div></article>
+          <article className="timeoff-v3-stat pending"><span className="timeoff-v3-stat-icon"><Clock3 size={22}/></span><div><small>Pending Approval</small><strong>{pending}</strong></div></article>
+          <article className="timeoff-v3-stat approved"><span className="timeoff-v3-stat-icon"><CheckCircle2 size={22}/></span><div><small>Approved</small><strong>{approved}</strong></div></article>
+          <article className="timeoff-v3-stat rejected"><span className="timeoff-v3-stat-icon"><XCircle size={22}/></span><div><small>Rejected</small><strong>{rejected}</strong></div></article>
         </div>
 
         <section className="timeoff-v3-list">
