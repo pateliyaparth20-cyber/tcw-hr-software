@@ -351,6 +351,12 @@ test('API workflows and tenant isolation against embedded PostgreSQL',async t=>{
   });
   await t.test('tenant suspension invalidates existing sessions',async()=>{await db.tenant.update({where:{id:betaTenant!},data:{status:'SUSPENDED'}});assert.equal((await call('employees','GET',undefined,beta)).status,403)});
   await t.test('company delete permanently purges paid and unpaid billing plus all company data',async()=>{
+   const run=await db.payrollRun.create({data:{tenantId:betaTenant!,month:'2035-01'}});
+   await db.companyPayoutConnection.create({data:{tenantId:betaTenant!,updatedBy:'test'}});
+   await db.companyPayoutConnectionVersion.create({data:{tenantId:betaTenant!,revision:1,provider:'BANK_FILE',bankName:''}});
+   const schedule=await db.payrollPaymentSchedule.create({data:{tenantId:betaTenant!,runId:run.id,scheduledAt:new Date(),timezone:'Asia/Kolkata',mode:'NEFT',status:'RUNNING',fingerprint:'synthetic',connectionRevision:1,approvedBy:randomUUID()}});
+   assert.equal((await call(`platform/companies/${betaTenant}`,'DELETE',undefined,root)).status,409);
+   await db.payrollPaymentSchedule.update({where:{id:schedule.id},data:{status:'COMPLETED'}});
    await db.shift.create({data:{tenantId:betaTenant!,name:'Delete me shift',startMinute:540,endMinute:1080}});
    const companyDeleteSourceId=randomUUID();await db.attendancePunch.create({data:{tenantId:betaTenant!,employeeId:b.data.id,sourceId:companyDeleteSourceId,punchTime:new Date(),punchType:'IN',verificationType:'MANUAL',rawPayload:{test:true}}});
    const unpaid=await call('platform/invoices','POST',{tenantId:betaTenant!,number:'TEST-DELETE-UNPAID',amount:50000,tax:9000,dueDate:'2026-12-01'},root);assert.equal(unpaid.status,200,JSON.stringify(unpaid.data));
@@ -363,6 +369,7 @@ test('API workflows and tenant isolation against embedded PostgreSQL',async t=>{
    const tenantModels=['user','session','pushSubscription','passwordReset','auditLog','outbox','branch','department','designation','team','location','costCenter','employee','employeeFaceProfile','shift','attendanceDevice','deviceEmployeeMap','deviceSyncLog','attendancePunch','attendanceDaily','attendancePeriodLock','leaveType','leaveRequest','calendarEvent','payrollRun','payrollItem','payrollPayout','payrollAdjustment','salaryRule','job','candidate','goal','course','asset','expenseClaim','travelRequest','employeeExit','document','activityEvent','productivityRule','notification','invoice','payment','supportTicket','supportTicketMessage','meghnaConversation'];
    for(const model of tenantModels)assert.equal(await (db as any)[model].count({where:{tenantId:betaTenant!}}),0,model+' still has company rows');
    assert.equal(await db.tenant.count({where:{id:betaTenant!}}),0);
+   for(const model of ['companyPayoutConnection','companyPayoutConnectionVersion','payrollPaymentSchedule'])assert.equal(await (db as any)[model].count({where:{tenantId:betaTenant!}}),0);
    assert.equal(await db.lead.count({where:{notes:{contains:betaCode!}}}),0);
    const companies=await call('platform/companies','GET',undefined,root);assert.equal(companies.status,200,JSON.stringify(companies.data));assert.equal(companies.data.items.some((row:any)=>row.id===betaTenant),false);
    assert.notEqual((await call('auth/login','POST',{email:'owner@example.test',password:'BetaStrong!2026',companyCode:betaCode!})).status,200);

@@ -1,4 +1,5 @@
 import type {NextRequest} from 'next/server';
+import {setTimeout as delay} from 'node:timers/promises';
 
 const apiBase=process.env.API_INTERNAL_URL??'http://127.0.0.1:4000';
 const portal='TENANT';
@@ -16,15 +17,31 @@ async function proxy(request:NextRequest,{params}:{params:Promise<{path:string[]
   headers.set('origin',request.headers.get('origin')??incoming.origin);
   headers.set('x-peopleos-portal',portal);
   const method=request.method.toUpperCase();
+  const signup=path?.[0]==='auth'&&path.length===2&&['signup','signup-verification'].includes(path[1]);
+  const signupStatus=signup&&path[1]==='signup-verification'&&method==='GET';
   const body=['GET','HEAD'].includes(method)?undefined:await request.arrayBuffer();
   let upstream:Response;
   try{
     const apiHost=new URL(apiBase).hostname;
     const localApi=apiHost==='localhost'||apiHost==='127.0.0.1'||apiHost==='::1';
-    const timeoutMs=(path?.[0]==='auth'||path?.[0]==='health')?(localApi?10000:30000):60000;
-    upstream=await fetch(target,{method,headers,body,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(timeoutMs)});
+    const timeoutMs=signup&&!localApi?(signupStatus?100000:65000):(path?.[0]==='auth'||path?.[0]==='health')?(localApi?10000:30000):60000;
+    const signal=AbortSignal.timeout(timeoutMs);
+    const fetchUpstream=()=>fetch(target,{method,headers,body,redirect:'manual',cache:'no-store',signal});
+    upstream=await fetchUpstream();
+    // An idle Render instance can serve a loading page while it starts. Only
+    // retry the read-only readiness check, never a request that sends codes.
+    while(signupStatus&&!localApi&&([502,503,504].includes(upstream.status)||(upstream.ok&&!upstream.headers.get('content-type')?.includes('application/json')))){
+      await upstream.body?.cancel();
+      await delay(2000,undefined,{signal});
+      upstream=await fetchUpstream();
+    }
+    if(signup&&upstream.ok&&!upstream.headers.get('content-type')?.includes('application/json')){
+      await upstream.body?.cancel();
+      throw new Error('Signup API did not return JSON');
+    }
   }catch{
-    return new Response(JSON.stringify({message:'TCW HR API is unavailable. Check the server connection and try again.'}),{status:503,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
+    const message=signup?'The registration service is starting or temporarily unavailable. Please try again.':'TCW HR API is unavailable. Check the server connection and try again.';
+    return Response.json({message},{status:503,headers:{'cache-control':'no-store'}});
   }
   const responseHeaders=new Headers();
   upstream.headers.forEach((value,key)=>{if(!hopByHop.has(key.toLowerCase())&&key.toLowerCase()!=='set-cookie')responseHeaders.set(key,value)});

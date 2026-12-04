@@ -21,6 +21,7 @@ import {hasPermission,restrictedRoles} from '../../../packages/permissions';
 import {audit,assertEmployee,employeeScope,platform,requirePermission,tenant,Context} from './context';
 import {syncCompanyAccess} from './billing';
 import {sendPush} from './push';
+import {usesVerifiedProfileContacts} from './profile-contact';
 export class DataService {
   constructor(public db:Database){}
   private object(value:any):Record<string,any>{return value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};}
@@ -452,8 +453,10 @@ export class DataService {
     if(input.employeeId)throw new BadRequestException('Linked employee accounts are managed from People → Employee App Access.');
     if(recordId===ctx.user.id&&(!input.active||input.role!=='COMPANY_OWNER'))throw new BadRequestException('You cannot remove your own owner access.');
     return this.db.$transaction(async tx=>{
-      const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid}}):null;
+      const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid},include:{role:{select:{code:true}}}}):null;
       if(recordId&&!before)throw new NotFoundException();
+      if(before&&before.email.toLowerCase()!==input.email&&(usesVerifiedProfileContacts(before.role.code)||usesVerifiedProfileContacts(input.role)))
+        throw new BadRequestException('The HR user must verify a new email address from My profile.');
       const generatedPassword=!before&&!input.password?temporaryPassword8():null;
       const initialPassword=input.password??generatedPassword??undefined;
       const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
@@ -542,6 +545,8 @@ export class DataService {
         await tx.$queryRaw`SELECT id FROM tenants WHERE id=${companyId}::uuid FOR UPDATE`;
         const before=await tx.tenant.findUnique({where:{id:companyId}});if(!before)throw new NotFoundException('Company not found.');
         if(await tx.billingCheckout.count({where:{tenantId:companyId,kind:'AUTOPAY',state:{notIn:['FAILED','ABANDONED','QUOTED']},OR:[{mandateStatus:null},{mandateStatus:{notIn:['cancelled','completed','expired']}}]}}))throw new BadRequestException('Cancel and reconcile all AutoPay mandates before permanently deleting this company.');
+        const schedules=await tx.$queryRaw<{status:string}[]>`SELECT status FROM payroll_payment_schedules WHERE tenant_id=${companyId}::uuid FOR UPDATE`;
+        if(schedules.some(schedule=>schedule.status==='RUNNING'))throw new ConflictException('Wait for the running payroll payment to finish before deleting this company.');
         const owner=await tx.user.findFirst({where:{tenantId:companyId},orderBy:{createdAt:'asc'},select:{email:true}});
         await tx.$queryRaw`SELECT set_config('app.raw_punch_delete_tenant', ${companyId}, true), set_config('app.allow_raw_punch_delete', 'on', true), set_config('app.audit_delete_tenant', ${companyId}, true), set_config('app.allow_audit_delete', 'on', true)`;
         const securityUsers=await tx.user.findMany({where:{tenantId:companyId},select:{id:true}});await tx.userSecurity.deleteMany({where:{userId:{in:securityUsers.map(u=>u.id)}}});
@@ -549,6 +554,9 @@ export class DataService {
         for(const model of ['salaryVersion','payrollLoan','loanInstallment','approvalPolicy','approvalRequest','courseEnrollment','assetEvent','employeeTask'] as const)await (tx as any)[model].deleteMany({where:{tenantId:companyId}});
         await tx.supportTicketMessage.deleteMany({where:{tenantId:companyId}});
         await tx.payrollPayout.deleteMany({where:{tenantId:companyId}});
+        await tx.payrollPaymentSchedule.deleteMany({where:{tenantId:companyId}});
+        await tx.companyPayoutConnectionVersion.deleteMany({where:{tenantId:companyId}});
+        await tx.companyPayoutConnection.deleteMany({where:{tenantId:companyId}});
         await tx.payrollItem.deleteMany({where:{tenantId:companyId}});
         await tx.payrollAdjustment.deleteMany({where:{tenantId:companyId}});
         await tx.workforceConfig.deleteMany({where:{tenantId:companyId}});

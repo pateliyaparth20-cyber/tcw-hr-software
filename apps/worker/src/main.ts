@@ -1,3 +1,4 @@
+import {deliverWhatsAppEmailNotice,emailDeliveryExpired,markEmailDelivered} from '../../api/src/whatsapp-email-notices';
 import {cleanFieldWork} from '../../api/src/field-work';
 import 'dotenv/config';
 import {Queue,Worker} from 'bullmq';
@@ -55,8 +56,17 @@ const worker=new Worker('peopleos-outbox',async job=>{
   const row=await db.outbox.findUnique({where:{id:job.data.id}});if(!row||row.sentAt)return;
   const payload=row.payload as any;
   try{
+    if(row.kind==='WHATSAPP_EMAIL_NOTICE')return await deliverWhatsAppEmailNotice(db,row.id);
     if(row.kind==='EMAIL'){
+      if(await emailDeliveryExpired(db,row,payload)){
+        await db.outbox.updateMany({where:{id:row.id,sentAt:null},data:{
+          attempts:5,error:'Email expired before delivery; request a new link or invitation.',payload:redactDeliveredCredential(payload,'[expired]'),
+        }});
+        return;
+      }
       await sendEmail(payload,`tcw-outbox/${row.id}`);
+      await db.$transaction(tx=>markEmailDelivered(tx,row,payload));
+      return;
     }else if(row.kind==='SMS')await sendSms(payload);
     else throw new Error(`Unsupported outbox kind: ${row.kind}`);
     await db.outbox.update({where:{id:row.id},data:{sentAt:new Date(),error:null,payload:redactDeliveredCredential(payload)}});

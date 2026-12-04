@@ -49,7 +49,12 @@ model User {
   employeeId         String?   @db.Uuid
   active             Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
+  verifiedEmail      String?   @map("verified_email")
+  registeredMobile   String?   @map("registered_mobile")
+  whatsappNotificationPhone String? @map("whatsapp_notification_phone")
+  whatsappNotificationConsentAt DateTime? @map("whatsapp_notification_consent_at")
   sessions           Session[]
+  contactVerifications ContactVerification[]
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
@@ -101,6 +106,43 @@ model LoginAttempt {
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   @@map("login_attempts")
+}
+
+model SignupVerification {
+  id            String    @id @db.Uuid
+  emailHash     String    @map("email_hash")
+  phoneHash     String    @map("phone_hash")
+  sourceHash    String    @map("source_hash")
+  emailCodeHash String    @map("email_code_hash")
+  phoneCodeHash String    @map("phone_code_hash")
+  attempts      Int       @default(0)
+  readyAt       DateTime? @map("ready_at")
+  consumedAt    DateTime? @map("consumed_at")
+  expiresAt     DateTime  @map("expires_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([emailHash, createdAt])
+  @@index([phoneHash, createdAt])
+  @@index([sourceHash, createdAt])
+  @@index([createdAt])
+  @@map("signup_verifications")
+}
+
+model ContactVerification {
+  id          String    @id @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     String
+  bindingHash String    @map("binding_hash")
+  codeHash    String    @map("code_hash")
+  attempts    Int       @default(0)
+  readyAt     DateTime? @map("ready_at")
+  consumedAt  DateTime? @map("consumed_at")
+  expiresAt   DateTime  @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, channel, createdAt])
+  @@map("contact_verifications")
 }
 
 model PasswordReset {
@@ -1402,4 +1444,23 @@ model BillingGatewayEvent {
  createdAt DateTime @default(now()) @map("created_at")
  @@unique([gatewayRevision,eventId])
  @@map("billing_gateway_events")
+}
+
+model WhatsAppMessage {
+  id             String   @id @db.Uuid
+  accountId      String   @map("account_id")
+  phoneId        String   @map("phone_id")
+  recipientHash  String   @map("recipient_hash")
+  recipientLast4 String   @map("recipient_last4")
+  kind           String   @default("TEST")
+  payloadHash    String   @map("payload_hash")
+  template       String
+  language       String
+  providerId     String?  @unique @map("provider_id")
+  status         String
+  errorCode      Int?     @map("error_code")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([accountId, phoneId, createdAt], map: "whatsapp_messages_account_phone_created_idx")
+  @@map("whatsapp_messages")
 }

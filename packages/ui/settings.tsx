@@ -5,12 +5,14 @@ import {publishProductLogo} from './product-logo';
 import {DefaultLogoSettings} from './default-logo-settings';
 import {LoadingSettings} from './loading-settings';
 import {SubscriptionGatewaySettings} from './subscription-plans';
+import {WhatsAppSettings} from './whatsapp-settings';
 import {TwoFactorSettings} from './two-factor';
+import {OtpCode,OtpDialog,maskedOtpContact} from './otp-verification';
 import React,{useEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useRouter} from 'next/navigation';
-import {Plus,Upload,Download,FileText,ShieldCheck,LogOut,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode} from 'lucide-react';
-import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,PhotoViewer,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
+import {Plus,Upload,Download,FileText,ShieldCheck,LogOut,Send,Printer,Pencil,Eye,Check,Bell,Trash2,Sparkles,KeyRound,RefreshCw,Search,Clock3,AlertTriangle,Building2,UserCircle,UserRound,Mail,IdCard,Sheet,FileDown,BarChart3,CalendarDays,QrCode,Phone} from 'lucide-react';
+import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
 import {Row,Field,readable} from './config';
 import {avatarInitials} from './avatar';
 import './company-profile.css';
@@ -23,7 +25,7 @@ export function PaymentSettingsCard(){
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);setError('');try{await api('system/payment-settings','PUT',{upiId:upiId.trim(),payeeName:payeeName.trim(),gstPercent:Number(gstPercent),pricesIncludeGst:inclusive},session.csrf);notify('Payment settings saved.');await q.refetch()}catch(e:any){setError(e?.message??'Could not save payment settings.')}finally{setSaving(false)}}
  return <section className="ps-card" id="manual-upi"><header className="ps-card-head"><span className="ps-icon"><QrCode size={22}/></span><div><span className="ps-eyebrow">MANUAL PAYMENTS</span><h2>UPI & tax settings</h2></div></header>{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<form className="ps-card-body ps-upi-form" onSubmit={save}><p className="ps-description">Receive direct UPI transfers and set how GST appears in plan prices.</p><label className="ps-field">UPI ID<input value={upiId} maxLength={120} onChange={e=>setUpiId(e.target.value)} placeholder="yourname@bank"/><small>Your receiving UPI address, used for payment QR codes.</small></label><label className="ps-field">Payee name<input required value={payeeName} maxLength={120} onChange={e=>setPayeeName(e.target.value)} placeholder="TCW HR Software"/></label><label className="ps-field">GST percentage<div className="ps-unit-field"><input required type="number" min="0" max="100" step="0.01" value={gstPercent} onChange={e=>setGstPercent(Number(e.target.value))}/><span>%</span></div></label><label className="ps-toggle ps-tax-toggle"><input type="checkbox" checked={inclusive} onChange={e=>setInclusive(e.target.checked)}/><span><strong>Prices include GST</strong><small>Turn off to add GST at checkout.</small></span></label><div className="ps-info"><ShieldCheck size={17}/><span>Direct transfers need UTR verification before paid access is updated.</span></div>{error&&<p className="ps-error" role="alert">{error}</p>}<button className="ps-button ps-button-secondary" disabled={saving||!payeeName.trim()}>{saving?'Saving…':'Save UPI & tax settings'}<Check size={16}/></button></form>}</section>;
 }
-export function PlatformSettingsPage(){return <SettingsWorkspace platform><div className="sw-payments-layout"><SubscriptionGatewaySettings/><PaymentSettingsCard/></div><section id="cloud-storage" className="sw-section"><CloudDriveComingSoon/></section><section id="default-branding" className="sw-section"><DefaultLogoSettings/></section><section id="loading-appearance" className="sw-section"><LoadingSettings/></section></SettingsWorkspace>}
+export function PlatformSettingsPage(){return <SettingsWorkspace platform><div className="sw-payments-layout"><SubscriptionGatewaySettings/><PaymentSettingsCard/></div><WhatsAppSettings/><section id="cloud-storage" className="sw-section"><CloudDriveComingSoon/></section><section id="default-branding" className="sw-section"><DefaultLogoSettings/></section><section id="loading-appearance" className="sw-section"><LoadingSettings/></section></SettingsWorkspace>}
 export function CompanySettingsWorkspace(){const saveApprovals=useRef<()=>Promise<void>>(async()=>{});return <SettingsWorkspace><CompanySettings onAfterSave={()=>saveApprovals.current()}/><section id="approval-workflows" className="sw-section"><ApprovalSettings deferred onSaveReady={save=>{saveApprovals.current=save}}/></section></SettingsWorkspace>}
 
 
@@ -97,32 +99,104 @@ function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value
  </>;
 }
 
+type ProfileContactChannel='email'|'whatsapp';
+
+function ProfileContactField({channel,value,verified,onVerified}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void}){
+ const {session}=useApp();
+ const email=channel==='email',Icon=email?Mail:Phone;
+ const label=email?'Email address':'WhatsApp mobile number';
+ const verifyLabel=email?'Verify email':'Verify number';
+ const [editing,setEditing]=useState(false),[destination,setDestination]=useState(value),[password,setPassword]=useState('');
+ const [challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null);
+ const [otpOpen,setOtpOpen]=useState(false);
+ const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [resending,setResending]=useState(false);
+ const contactInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(editing)contactInput.current?.focus()},[editing]);
+ const closeOtp=()=>{if(!busy){setOtpOpen(false);setResending(false);setPassword('');setError('')}};
+ function cancelEdit(){
+  setEditing(false);setDestination(value);setPassword('');setChallenge(null);setCode('');setError('');
+ }
+ async function issue(){
+  if(busy)return;
+  if(challenge&&!otpOpen){setOtpOpen(true);return;}
+  const target=destination.trim(),number=target.replace(/[ ()-]/g,'');
+  if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!/^\+[1-9]\d{7,14}$/.test(number)){
+   setError(email?'Enter a valid email address.':'Enter a valid mobile number with country code.');return;
+  }
+  if(!password){setError('Enter your current password.');return;}
+  setBusy(true);setError('');
+  try{
+   const sent=await api('auth/profile-contact/request','POST',{channel,destination:target,currentPassword:password},session.csrf);
+   setDestination(target);setChallenge(sent);setOtpOpen(true);setCode('');setPassword('');setResending(false);
+  }catch(failure){setError(failure instanceof Error?failure.message:'Unable to send the verification code.')}
+  finally{setBusy(false)}
+ }
+ async function confirm(event:React.FormEvent){
+  event.preventDefault();event.stopPropagation();
+  if(busy||!challenge)return;
+  if(resending){await issue();return;}
+  if(code.length!==6){setError('Enter all six digits of the verification code.');return;}
+  setBusy(true);setError('');
+  try{
+   await api('auth/profile-contact/confirm','POST',{channel,destination,id:challenge.id,code},session.csrf);
+   setOtpOpen(false);setChallenge(null);setCode('');setEditing(false);onVerified();
+  }catch(failure){setError(failure instanceof Error?failure.message:'Unable to verify the code.')}
+  finally{setBusy(false)}
+ }
+ return <div className="my-profile-contact">
+  <label><span>{label}</span><div className={'profile-field-control '+(editing?'':'readonly')}><Icon size={19}/><input ref={contactInput} type={email?'text':'tel'} inputMode={email?'email':'tel'} readOnly={!editing} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={editing?destination:value} placeholder={email?'name@example.com':editing?'+919876543210':'No number added'} onChange={event=>{setDestination(event.target.value);setChallenge(null);setCode('');setError('')}} onKeyDown={event=>{if(editing&&event.key==='Enter'){event.preventDefault();void issue()}}}/></div></label>
+  {editing?<div className="profile-contact-editor">
+   {!challenge&&<label><span>Current password</span><input type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event=>{setPassword(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void issue()}}}/></label>}
+   {!otpOpen&&error&&<p className="verification-error" role="alert">{error}</p>}
+   <div className="profile-contact-editor-actions">
+    <button type="button" className="my-profile-contact-action" disabled={busy} onClick={cancelEdit}>Cancel</button>
+    <button type="button" className="btn primary" disabled={busy} onClick={()=>void issue()}>{busy?'Sending OTP…':challenge?'Enter OTP':verifyLabel}</button>
+   </div>
+  </div>:<div className="my-profile-contact-actions">
+   {value&&<span className="my-profile-contact-status" data-verified={verified}>{verified?<Check size={11} aria-hidden="true"/>:null}{verified?'Verified':'Unverified'}</span>}
+   <button type="button" className="my-profile-contact-action" onClick={()=>{setDestination(value);setEditing(true)}}>{email?(verified?'Change email':'Verify email'):(value?'Change number':'Add number')}</button>
+  </div>}
+  {otpOpen&&challenge&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={closeOtp}>
+   <form className="otp-dialog-form" onSubmit={confirm} noValidate>
+    {resending?<label className="otp-password">Current password<input autoFocus type="password" autoComplete="current-password" value={password} maxLength={128} onChange={event=>{setPassword(event.target.value);setError('')}}/></label>:<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(destination)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>}
+    {error&&<p className="verification-error" role="alert">{error}</p>}
+    <button className="otp-confirm" disabled={busy}>{busy?(resending?'Sending OTP…':'Verifying…'):(resending?'Send new OTP':'Verify')}</button>
+    <button type="button" className="otp-resend" disabled={busy} onClick={()=>{setResending(!resending);setPassword('');setError('')}}>{resending?'Back to OTP':'Resend OTP'}</button>
+   </form>
+  </OtpDialog>}
+ </div>;
+}
+
 export function MyProfilePage(){
  const profile=useData('auth/profile');const{session,notify}=useApp();
- const[form,setForm]=useState<Row>({name:'',email:'',avatar:null}),[saving,setSaving]=useState(false),[photoPreview,setPhotoPreview]=useState(false);
+ const[form,setForm]=useState<Row>({name:'',email:'',avatar:null}),[saving,setSaving]=useState(false);
  useEffect(()=>{if(profile.data?.user)setForm({name:profile.data.user.name??'',email:profile.data.user.email??'',avatar:profile.data.user.avatar??null})},[profile.data]);
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);try{await api('auth/profile','PATCH',{name:form.name,email:form.email,avatar:form.avatar??null},session.csrf);await profile.refetch();notify('Profile saved.');setTimeout(()=>window.location.reload(),300)}catch(e:any){notify(e.message,true)}finally{setSaving(false)}}
  if(profile.isLoading)return <Loading/>;if(profile.error)return <Failure error={profile.error}/>;
  const user=profile.data?.user??session.user,employee=profile.data?.employee;
+ const verifiedContacts=typeof user.role==='string'&&['HR_ADMIN','HR_EXECUTIVE','COMPANY_OWNER'].includes(user.role)&&!session.proxy;
  return <><PageTitle title="My profile" subtitle="Manage your account identity and profile photo."/>
   <div className="my-profile-layout single-profile-layout">
    <section className="panel my-profile-card">
     <div className="my-profile-cover"/>
     <div className="my-profile-main">
-     <div className={'my-profile-photo '+(form.avatar?'clickable':'')} role={form.avatar?'button':undefined} tabIndex={form.avatar?0:undefined} aria-label={form.avatar?'Open profile photo':undefined} onClick={()=>form.avatar&&setPhotoPreview(true)} onKeyDown={e=>{if(form.avatar&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setPhotoPreview(true)}}}>{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
+     <div className="my-profile-photo">{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
      <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div></div>
     </div>
     <form onSubmit={save} className="my-profile-form">
      <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
      <div className="platform-profile-fields">
       <label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
-      <label><span>Email address</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div></label>
+      {verifiedContacts?<>
+       <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified and saved.')}}/>
+       <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified and saved.')}}/>
+      </>:<label><span>Email address</span><div className="profile-field-control"><Mail size={19}/><input type="email" required value={form.email??''} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></div></label>}
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
      </div>
      <div className="form-actions-end profile-actions-end"><button className="btn primary" disabled={saving}>{saving?'Saving…':'Save profile changes'}</button></div>
     </form>
-    {photoPreview&&form.avatar&&<PhotoViewer src={form.avatar} name={form.name||user.name} onClose={()=>setPhotoPreview(false)}/>} 
     {user.role==='EMPLOYEE'&&employee&&<section className="employee-profile-details">
      <div className="employee-profile-details-head"><div><small>EMPLOYEE INFORMATION</small><h3>Your work profile</h3><p>Employment details are maintained by your HR team.</p></div><Badge value={employee.status??'ACTIVE'}/></div>
      <div className="employee-profile-detail-grid">
@@ -144,7 +218,7 @@ export function MyProfilePage(){
 export function PlatformProfilePage(){
  const queryClient=useQueryClient();
  const company=useData('system/platform-profile'),account=useData('auth/profile');const{session,notify}=useApp();
- const[companyForm,setCompanyForm]=useState<Row>({}),[accountForm,setAccountForm]=useState<Row>({}),[logo,setLogo]=useState<string|null|undefined>(undefined),[savingCompany,setSavingCompany]=useState(false),[savingAccount,setSavingAccount]=useState(false),[adminPhotoPreview,setAdminPhotoPreview]=useState(false);
+ const[companyForm,setCompanyForm]=useState<Row>({}),[accountForm,setAccountForm]=useState<Row>({}),[logo,setLogo]=useState<string|null|undefined>(undefined),[savingCompany,setSavingCompany]=useState(false),[savingAccount,setSavingAccount]=useState(false);
  useEffect(()=>{if(company.data)setCompanyForm({companyName:company.data.companyName??'Tech Cyber Warrior',legalName:company.data.legalName??'',companyType:company.data.companyType??'',registrationNumber:company.data.registrationNumber??'',foundedYear:company.data.foundedYear??'',contactPerson:company.data.contactPerson??'',contactDesignation:company.data.contactDesignation??'',billingEmail:company.data.billingEmail??'',email:company.data.email??'',phone:company.data.phone??'',website:company.data.website??'',address:company.data.address??'',city:company.data.city??'',state:company.data.state??'',country:company.data.country??'',postalCode:company.data.postalCode??'',taxId:company.data.taxId??'',pan:company.data.pan??'',supportEmail:company.data.supportEmail??''})},[company.data]);
  useEffect(()=>{if(account.data?.user)setAccountForm({name:account.data.user.name??'',email:account.data.user.email??'',avatar:account.data.user.avatar??null})},[account.data]);
  const currentLogo=logo===undefined?(company.data?.logo??DEFAULT_PRODUCT_LOGO):logo;
@@ -181,15 +255,35 @@ export function PlatformProfilePage(){
    </form>}
   </section>
   <section className="panel platform-admin-profile"><div className="panel-heading"><div><h2>Super Admin profile</h2><p>Your own platform administrator identity.</p></div><UserCircle size={21}/></div>
-   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className={'platform-admin-avatar '+(accountForm.avatar?'clickable':'')} role={accountForm.avatar?'button':undefined} tabIndex={accountForm.avatar?0:undefined} aria-label={accountForm.avatar?'Open Super Admin photo':undefined} onClick={()=>accountForm.avatar&&setAdminPhotoPreview(true)} onKeyDown={e=>{if(accountForm.avatar&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setAdminPhotoPreview(true)}}}>{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><label><span>Email address</span><input type="email" required value={accountForm.email??''} onChange={e=>setAccountForm(v=>({...v,email:e.target.value}))}/></label></div><div className="form-footer"><a className="btn secondary" href="/security">Password & sessions</a><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
+   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className="platform-admin-avatar">{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><label><span>Email address</span><input type="email" required value={accountForm.email??''} onChange={e=>setAccountForm(v=>({...v,email:e.target.value}))}/></label></div><div className="form-footer"><a className="btn secondary" href="/security">Password & sessions</a><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
   </section>
  </div>
- {adminPhotoPreview&&accountForm.avatar&&<PhotoViewer src={accountForm.avatar} name={accountForm.name||'Super Admin'} onClose={()=>setAdminPhotoPreview(false)}/>}
  </>;
 }
+function WhatsAppEmailPreferences(){
+ const{session}=useApp();
+ const q=useData('auth/whatsapp-notifications',!session.proxy);
+ const[phone,setPhone]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function save(enabled:boolean){
+  setBusy(true);setError('');
+  try{
+   await api('auth/whatsapp-notifications','PUT',enabled?{enabled,consent,...(q.data?.useRegisteredMobile?{}:{phone:phone.trim()})}:{enabled},session.csrf);
+   await q.refetch();setPhone('');setConsent(false);
+  }catch(error){setError(error instanceof Error?error.message:'Unable to save WhatsApp preferences.')}
+  finally{setBusy(false)}
+ }
+ if(session.proxy)return null;
+ return <section className="panel security-card"><header className="security-card-heading"><span><Send size={19}/></span><div><h2>WhatsApp email notifications</h2><p>Get a WhatsApp alert when an account email is sent. The details stay in your email.</p></div></header>
+  {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.enabled?<div className="platform-profile-fields single"><p>Notifications enabled for your number ending in {q.data.lastFour}.</p><button type="button" className="btn secondary" disabled={busy} onClick={()=>void save(false)}>Turn off WhatsApp notifications</button></div>:<form className="platform-profile-fields single" onSubmit={event=>{event.preventDefault();void save(true)}}>
+   {q.data?.useRegisteredMobile?(q.data?.registeredLastFour?<p>Use your verified mobile number ending in {q.data.registeredLastFour}.</p>:<p><a href="/profile">Verify a mobile number in My profile</a> to enable WhatsApp notifications.</p>):<label>Your WhatsApp number<input type="tel" required autoComplete="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="+919876543210"/></label>}
+   <label className="entry-terms-check"><input type="checkbox" required checked={consent} onChange={event=>setConsent(event.target.checked)}/><span>This is my number. I agree to get account email notifications from Tech Cyber Warrior Limited on WhatsApp.</span></label>
+   <button className="btn primary" disabled={busy||!consent||!!(q.data?.useRegisteredMobile&&!q.data?.registeredLastFour)}>Enable WhatsApp notifications</button>
+  </form>}{error&&<div className="entry-error" role="alert">{error}</div>}</section>;
+}
+
 export function SecurityPage(){
  const{mutate,session}=useApp();const q=useData('auth/sessions');const[revoke,setRevoke]=useState<Row|null>(null),[formKey,setFormKey]=useState(0);
- return <div className="security-page"><header className="security-hero"><div className="security-hero-copy"><span className="security-hero-icon"><ShieldCheck size={23}/></span><div><small>ACCOUNT PROTECTION</small><h1>My security</h1><p>Manage your password, sign-in verification and active devices.</p></div></div><span className="security-hero-status"><ShieldCheck size={17}/>Your account security</span></header><div className="security-two-factor"><TwoFactorSettings/></div><div className="security-grid"><section className="panel security-card"><header className="security-card-heading"><span><KeyRound size={19}/></span><div><h2>Change password</h2><p>Use a strong password you do not use elsewhere.</p></div></header><RecordForm key={formKey} fields={[{key:'currentPassword',label:'Current password',type:'password',required:true},{key:'password',label:'New password',type:'password',required:true,hint:'At least 8 characters with uppercase, lowercase, number and symbol.'}]} onCancel={()=>setFormKey(v=>v+1)} onSave={async body=>{await mutate('auth/change-password','POST',body);window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}} submit="Update password"/></section><section className="panel security-card security-sessions"><header className="security-card-heading"><span><UserRound size={19}/></span><div><h2>Active sessions</h2><p>Review devices currently signed in to your account.</p></div></header>{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.items?.length?q.data.items.map((r:Row)=><div className="session-row" key={r.id}><span className="security-session-icon"><UserRound size={18}/></span><div><strong>{String(r.userAgent??'').slice(0,90)||'Unknown device'}</strong><small>{r.ip} · {displayDate(r.createdAt)}</small>{r.id===q.data?.currentId&&<Badge value="CURRENT"/>}</div><button className="icon-button" title="Revoke session" aria-label="Revoke session" onClick={()=>setRevoke(r)}><LogOut size={18}/></button></div>):<div className="security-empty"><ShieldCheck size={20}/><span>No active sessions to show.</span></div>}</section></div>{revoke&&<Confirm title="Revoke this session?" description="This device will need to sign in again." onClose={()=>setRevoke(null)} onConfirm={async()=>{await mutate('auth/sessions/'+revoke.id,'DELETE');if(revoke.id===q.data?.currentId)window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}}/>}</div>;
+ return <div className="security-page"><header className="security-hero"><div className="security-hero-copy"><span className="security-hero-icon"><ShieldCheck size={23}/></span><div><small>ACCOUNT PROTECTION</small><h1>My security</h1><p>Manage your password, sign-in verification and active devices.</p></div></div><span className="security-hero-status"><ShieldCheck size={17}/>Your account security</span></header><div className="security-two-factor"><TwoFactorSettings/></div><WhatsAppEmailPreferences/><div className="security-grid"><section className="panel security-card"><header className="security-card-heading"><span><KeyRound size={19}/></span><div><h2>Change password</h2><p>Use a strong password you do not use elsewhere.</p></div></header><RecordForm key={formKey} fields={[{key:'currentPassword',label:'Current password',type:'password',required:true},{key:'password',label:'New password',type:'password',required:true,hint:'At least 8 characters with uppercase, lowercase, number and symbol.'}]} onCancel={()=>setFormKey(v=>v+1)} onSave={async body=>{await mutate('auth/change-password','POST',body);window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}} submit="Update password"/></section><section className="panel security-card security-sessions"><header className="security-card-heading"><span><UserRound size={19}/></span><div><h2>Active sessions</h2><p>Review devices currently signed in to your account.</p></div></header>{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:q.data?.items?.length?q.data.items.map((r:Row)=><div className="session-row" key={r.id}><span className="security-session-icon"><UserRound size={18}/></span><div><strong>{String(r.userAgent??'').slice(0,90)||'Unknown device'}</strong><small>{r.ip} · {displayDate(r.createdAt)}</small>{r.id===q.data?.currentId&&<Badge value="CURRENT"/>}</div><button className="icon-button" title="Revoke session" aria-label="Revoke session" onClick={()=>setRevoke(r)}><LogOut size={18}/></button></div>):<div className="security-empty"><ShieldCheck size={20}/><span>No active sessions to show.</span></div>}</section></div>{revoke&&<Confirm title="Revoke this session?" description="This device will need to sign in again." onClose={()=>setRevoke(null)} onConfirm={async()=>{await mutate('auth/sessions/'+revoke.id,'DELETE');if(revoke.id===q.data?.currentId)window.location.assign(session.user.scope==='PLATFORM'?'/admin-login':'/login')}}/>}</div>;
 }
 export function DocumentsPage(){
  const q=useData('documents');const{can,mutate}=useApp();const[open,setOpen]=useState(false),[file,setFile]=useState<File|null>(null);
