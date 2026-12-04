@@ -1,3 +1,5 @@
+import {FieldValidationError,type FieldErrors} from './field-errors';
+
 export const companyIndustries = [
   'Agriculture', 'Automotive', 'Banking & Finance', 'Construction', 'Consulting',
   'Education', 'Energy & Utilities', 'Government', 'Healthcare', 'Hospitality',
@@ -27,6 +29,7 @@ function validGstin(value: string) {
 
 export function validateCompanyProfile<T extends ProfileFields>(fields: T, prior: ProfileFields = {}): T {
   const profile = { ...fields };
+  const errors:FieldErrors = {};
   const country = (profile.country ?? prior.country ?? '').trim();
   const indian = !country || /^(india|in)$/i.test(country);
   const type = profile.companyType ?? prior.companyType ?? '';
@@ -34,7 +37,7 @@ export function validateCompanyProfile<T extends ProfileFields>(fields: T, prior
     const input = profile[key];
     if (input === undefined) return;
     const normalized = normalize(input.trim());
-    if (normalized && normalized !== prior[key] && !valid(normalized)) throw new Error(message);
+    if (normalized && normalized !== prior[key] && !valid(normalized)) errors[key]=message;
     profile[key] = (normalized && input === prior[key] && !valid(normalized) ? input : normalized) as T[K];
   };
   const trim = (value: string) => value;
@@ -48,7 +51,7 @@ export function validateCompanyProfile<T extends ProfileFields>(fields: T, prior
     put('pan', upper, value => pan.test(value), 'Enter a valid 10-character PAN.');
     put('postalCode', trim, value => /^[1-9]\d{5}$/.test(value), 'Enter a valid 6-digit PIN code.');
     if (profile.taxId && profile.pan && (profile.taxId!==prior.taxId || profile.pan!==prior.pan) && profile.taxId.slice(2, 12) !== profile.pan)
-      throw new Error('GSTIN and PAN must match.');
+      errors.pan='GSTIN and PAN must match.';
   }
   put('foundedYear', trim, value => /^\d{4}$/.test(value) && Number(value) >= 1700 && Number(value) <= new Date().getFullYear(), 'Enter a valid founded year.');
   put('phone', trim, value => /^\+?[\d ().-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, '')), 'Enter a valid phone number.');
@@ -63,5 +66,6 @@ export function validateCompanyProfile<T extends ProfileFields>(fields: T, prior
       return false;
     }
   }, 'Enter a website URL beginning with https:// or http://.');
+  if (Object.keys(errors).length) throw new FieldValidationError(errors);
   return profile;
 }
