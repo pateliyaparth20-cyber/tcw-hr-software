@@ -38,16 +38,16 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 
 .analytics-overview .an-page-head {gap:12px;margin-bottom:14px}
 .analytics-overview .ov-metrics {
- max-inline-size:920px;
- margin:0 auto 12px;
- gap:10px;
+ max-inline-size:1120px;
+ margin:0 auto 14px;
+ gap:12px;
 }
 .analytics-overview .ov-metric {
- min-height:74px;
- padding:8px 10px;
+ min-height:94px;
+ padding:12px 14px;
  border-radius:12px;
 }
-.analytics-overview .ov-metric>div>span {line-height:1.25}
+.analytics-overview .ov-metric>div>span {font-size:12px;line-height:1.3}
 .analytics-overview .ov-metric svg {flex:none}
 .analytics-overview .ov-metric>strong {
  display:grid;
@@ -55,19 +55,19 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  place-items:center;
  text-align:center;
  margin-top:3px;
- font-size:clamp(1.1rem,1.9vw,1.45rem);
+ font-size:clamp(1.3rem,2vw,1.65rem);
  font-variant-numeric:tabular-nums;
 }
 .analytics-overview .ov-metric>.ov-metric-text {
- font-size:clamp(.82rem,1.5vw,1.15rem);
+ font-size:clamp(.9rem,1.6vw,1.2rem);
  letter-spacing:0;
 }
 .analytics-overview .an-dashboard-grid,
 .analytics-overview :is(.an-main-column,.an-side-column) {gap:12px}
 .analytics-overview .ov-panel {padding:15px;border-radius:13px}
 @media(max-width:760px) {
- .analytics-overview .ov-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .analytics-overview .ov-metric {min-height:70px;padding:7px 8px}
+ .analytics-overview .ov-metrics {max-inline-size:552px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .analytics-overview .ov-metric {min-height:84px;padding:9px 10px}
  .analytics-overview .ov-metric>div {gap:4px}
  .analytics-overview .ov-panel {padding:11px}
  .analytics-overview .an-period {flex:0 0 100%;min-width:0;white-space:nowrap}
