@@ -1,7 +1,6 @@
 'use client';
 
 import React,{useEffect,useRef,useState} from 'react';
-import {LogOut} from 'lucide-react';
 import {Modal} from './core';
 import './logout-dialog.css';
 
@@ -16,14 +15,12 @@ export function LogoutDialog({onClose,onLogout}:{onClose:()=>void;onLogout:()=>P
   catch(failure){setError(failure instanceof Error?failure.message:'Unable to log out. Please try again.');}
   finally{setBusy(false);}
  }
- return <Modal className="logout-dialog" title="Log out?" onClose={()=>{if(!busy)onClose()}}>
+ return <Modal className="logout-dialog" title="Sign out?" onClose={()=>{if(!busy)onClose()}}>
   <div className="logout-dialog-content" aria-busy={busy}>
-   <div className="logout-dialog-icon" aria-hidden="true"><LogOut size={22}/></div>
-   <p>You’ll need to sign in again to use TCW HR Software on this device.</p>
    {error&&<p className="logout-dialog-error" role="alert">{error}</p>}
    <div className="logout-dialog-actions">
     <button type="button" ref={staySignedIn} disabled={busy} onClick={onClose}>Stay signed in</button>
-    <button type="button" disabled={busy} onClick={()=>void confirm()}>{busy?'Logging out…':'Log out'}</button>
+    <button type="button" disabled={busy} onClick={()=>void confirm()}>{busy?'Signing out…':'Sign out'}</button>
    </div>
   </div>
  </Modal>;

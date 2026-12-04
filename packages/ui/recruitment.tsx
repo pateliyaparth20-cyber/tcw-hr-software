@@ -128,7 +128,7 @@ export function RecruitmentDashboard(){
 
  return <div className="recruit-v3">
   <div className="recruit-v3-head">
-   <div><span className="recruit-v3-eyebrow">TALENT ACQUISITION</span><h1>Recruitment</h1><p>Find, engage and hire the right people from one focused workspace.</p></div>
+   <div><span className="recruit-v3-eyebrow">TALENT ACQUISITION</span><h1>Recruitment</h1></div>
    <div className="recruit-v3-head-actions">
     {canExport&&<a className="btn secondary small" href="/api/reports/candidates?format=xlsx"><Download size={16}/>Export</a>}
     {canCreate&&<button className="btn secondary small" onClick={()=>setCandidateEdit(null)}><UserPlus size={16}/>Add Candidate</button>}
@@ -222,7 +222,7 @@ export function RecruitmentDashboard(){
      <nav className="recruit-v3-detail-tabs"><button className="active">Overview</button><button onClick={()=>setCandidateEdit(selected)}>Edit profile</button></nav>
      <section className="recruit-v3-score">
       <div className="recruit-v3-score-ring" style={{'--score':profileScore} as React.CSSProperties}><span>{profileScore}%</span></div>
-      <div><small>Profile score</small><strong>{profileScore>=80?'Strong profile':profileScore>=60?'Good profile':'Needs details'}</strong><p>Based on the candidate information currently saved in TCW HR.</p></div>
+      <div><small>Profile score</small><strong>{profileScore>=80?'Strong profile':profileScore>=60?'Good profile':'Needs details'}</strong></div>
      </section>
      <section className="recruit-v3-detail-cards">
       <article><Briefcase size={16}/><span><small>Position</small><strong>{selectedJob?.title??'—'}</strong><em>{selectedJob?.employmentType?readable(String(selectedJob.employmentType).toLowerCase()):'—'}</em></span></article>

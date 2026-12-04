@@ -162,7 +162,7 @@ export function ShiftManagement(){
 
    <div className="shift-v5-layout">
     <aside className="shift-v5-shift-list">
-     <div className="shift-v5-list-head"><div><h2>Shifts</h2><p>Select a shift to edit.</p></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={16}/>Add Shift</button>}</div>
+     <div className="shift-v5-list-head"><div><h2>Shifts</h2></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={16}/>Add Shift</button>}</div>
      <div className="shift-v5-list-scroll">
       {rows.map(row=>{const rowDraft=toDraft(row),active=editor.id===String(row.id);return <button type="button" key={row.id} className={'shift-v5-list-item '+(active?'active':'')} onClick={()=>openRow(row)}>
        <span className="shift-v5-list-dot"/>
@@ -179,7 +179,7 @@ export function ShiftManagement(){
      <div className="shift-design-presets"><div className="shift-design-preset-heading"><strong>Choose a shift schedule</strong><span>Templates set timings, break allowance and duration thresholds. Your weekly pattern and grace rules stay as configured.</span></div><div className="shift-design-preset-grid">{(['REGULAR','MORNING','EVENING','NIGHT','HALF_DAY'] as ShiftType[]).map(type=><button type="button" key={type} aria-label={shiftTypeLabel(type)+' shift preset'} aria-pressed={draft.shiftType===type} onClick={()=>preset(type)}>{type==='NIGHT'?<Moon size={20}/>:type==='EVENING'?<SunMedium size={20}/>:<Clock3 size={20}/>}<span><strong>{shiftTypeLabel(type)}</strong><small>{type==='NIGHT'?'10 PM – 7 AM':type==='EVENING'?'2 PM – 11 PM':type==='HALF_DAY'?'9 AM – 1:30 PM':'9 AM – 6 PM'}</small>{type==='NIGHT'&&<em>Ends next day</em>}</span>{draft.shiftType===type&&<Check size={15}/>}</button>)}</div></div>
      <div className="shift-v5-form-body">
       <section className="shift-v5-section">
-       <div className="shift-v5-section-head"><div><h2>01 · Shift details & timing</h2><p>Name your shift and set its local start and finish times.</p></div><Clock3 size={20}/></div>
+       <div className="shift-v5-section-head"><div><h2>01 · Shift details & timing</h2></div><Clock3 size={20}/></div>
        <div className="shift-v5-grid two">
         <label className="shift-v5-field"><span>Shift Name <b>*</b></span><input aria-label="Shift Name" value={draft.name} maxLength={100} onChange={e=>update({name:e.target.value})} placeholder="e.g. General Shift"/></label>
         <label className="shift-v5-field"><span>Shift Type <b>*</b></span><select aria-label="Shift Type" value={draft.shiftType} onChange={e=>update({shiftType:e.target.value as ShiftType})}><option value="REGULAR">Regular</option><option value="MORNING">Morning</option><option value="EVENING">Evening</option><option value="NIGHT">Night</option><option value="HALF_DAY">Half Day</option></select></label>
@@ -187,7 +187,7 @@ export function ShiftManagement(){
         <label className="shift-v5-field"><span>Timezone <b>*</b></span><select value={draft.timezone} onChange={e=>update({timezone:e.target.value})}>{!['Asia/Kolkata','UTC','Asia/Dubai','Asia/Singapore','Europe/London','America/New_York'].includes(draft.timezone)&&<option value={draft.timezone}>{draft.timezone}</option>}<option value="Asia/Kolkata">Asia/Kolkata (GMT +5:30)</option><option value="UTC">UTC</option><option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Europe/London">Europe/London</option><option value="America/New_York">America/New_York</option></select></label>
         <TimeField label="Start Time" required value={draft.startMinute} onChange={value=>update({startMinute:value??0})}/>
         <TimeField label="End Time" required value={draft.endMinute} onChange={value=>update({endMinute:value??0})}/>
-        </div></section><section className="shift-v5-section"><div className="shift-v5-section-head"><div><h2>02 · Break & grace rules</h2><p>Choose how breaks are recorded and allow a small arrival or departure grace.</p></div><AlarmClock size={20}/></div><div className="shift-v5-grid two"><DurationField min={0} label="Break Duration" value={draft.breakMinutes} max={180} onChange={breakMinutes=>update({breakMinutes,...(draft.breakMode!=='FLEXIBLE_PUNCH'&&draft.breakStartMinute!=null?{breakEndMinute:(draft.breakStartMinute+breakMinutes)%1440}:{})})}/>
+        </div></section><section className="shift-v5-section"><div className="shift-v5-section-head"><div><h2>02 · Break & grace rules</h2></div><AlarmClock size={20}/></div><div className="shift-v5-grid two"><DurationField min={0} label="Break Duration" value={draft.breakMinutes} max={180} onChange={breakMinutes=>update({breakMinutes,...(draft.breakMode!=='FLEXIBLE_PUNCH'&&draft.breakStartMinute!=null?{breakEndMinute:(draft.breakStartMinute+breakMinutes)%1440}:{})})}/>
         <label className="shift-v5-field"><span>Break Type</span><select aria-label="Break Type" value={draft.breakMode} onChange={e=>update({breakMode:e.target.value as ShiftDraft['breakMode']})}><option value="AUTOMATIC_SCHEDULED">Auto — Fixed scheduled break</option><option value="SCHEDULED_PUNCH">Manual — Scheduled punch break</option><option value="FLEXIBLE_PUNCH">Manual — Flexible punch break</option></select><small className="shift-v5-field-help">{draft.breakMode==='AUTOMATIC_SCHEDULED'?'Auto mode follows the configured break window.':'Manual mode starts from the employee OUT punch; flexible manual break can be taken any time in the shift.'}</small></label>
         {draft.breakMode!=='FLEXIBLE_PUNCH'&&<><TimeField label="Break Window Start" value={draft.breakStartMinute} onChange={breakStartMinute=>update({breakStartMinute,...(breakStartMinute!=null&&draft.breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(breakStartMinute,draft.breakEndMinute))}:{})})}/><TimeField label="Break Window End" value={draft.breakEndMinute} onChange={breakEndMinute=>update({breakEndMinute,...(draft.breakStartMinute!=null&&breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(draft.breakStartMinute,breakEndMinute))}:{})})}/></>}
         <DurationField min={0} label="Late Grace" value={draft.graceMinutes} max={120} onChange={graceMinutes=>update({graceMinutes})}/>
@@ -196,7 +196,7 @@ export function ShiftManagement(){
       </section>
 
       <section className="shift-v5-section">
-       <div className="shift-v5-section-head"><div><h2>03 · Working week & attendance</h2><p>Select the days this shift is active.</p></div><CalendarIcon/></div>
+       <div className="shift-v5-section-head"><div><h2>03 · Working week & attendance</h2></div><CalendarIcon/></div>
        <div className="shift-v5-grid two">
         <label className="shift-v5-field span-2"><span>Working Week Pattern</span><select aria-label="Working Week Pattern" value={draft.workWeekMode} onChange={e=>update({workWeekMode:e.target.value})}><option value="MON_FRI">Mon - Fri</option><option value="MON_SAT">Mon - Sat</option><option value="ALTERNATE_SATURDAY">Alternate Saturday</option><option value="ALL_DAYS">All Days</option><option value="CUSTOM_WEEKLY">Custom Weekly</option></select></label>
         {draft.workWeekMode==='ALTERNATE_SATURDAY'&&<label className="shift-v5-field span-2"><span>Alternate Saturday Rule</span><select value={draft.alternateSaturdayMode} onChange={e=>update({alternateSaturdayMode:e.target.value})}><option value="SECOND_FOURTH_OFF">2nd & 4th Saturday Off</option><option value="ODD_OFF">Odd Saturdays Off</option><option value="EVEN_OFF">Even Saturdays Off</option></select></label>}
@@ -224,7 +224,7 @@ export function ShiftManagement(){
     </form>
 
     <aside className="shift-v5-preview-panel">
-     <header className="shift-v5-preview-head"><div><h2>Shift Preview</h2><p>Preview of this shift schedule and break flow.</p></div><span className="shift-v5-active-chip">Live preview</span></header>
+     <header className="shift-v5-preview-head"><div><h2>Shift Preview</h2></div><span className="shift-v5-active-chip">Live preview</span></header>
      <div className="shift-v5-preview-timeline">
       <div className="shift-v5-preview-points">
        <span><strong>{minuteClock(draft.startMinute)}</strong><small>IN</small></span>
@@ -271,7 +271,7 @@ export function ShiftManagement(){
  return <div className="shift-v3 shift-v3-dashboard">
   <main className="shift-v3-main">
    <div className="shift-v3-breadcrumb"><span>Attendance</span><ChevronRight size={13}/><strong>Shifts</strong></div>
-   <header className="shift-v3-head"><div><span className="shift-v3-eyebrow">SHIFT MANAGEMENT</span><h1>Attendance rules</h1><p>Build clear schedules, breaks, weekly offs and overtime rules for every team.</p></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Shift</button>}</header>
+   <header className="shift-v3-head"><div><span className="shift-v3-eyebrow">SHIFT MANAGEMENT</span><h1>Attendance rules</h1></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Shift</button>}</header>
    <div className="shift-design-stats"><article><Clock3 size={21}/><div><span>Total shifts</span><strong>{rows.length}</strong></div></article><article><Users size={21}/><div><span>Assigned shifts</span><strong>{assignedTotal}</strong></div></article><article><Moon size={21}/><div><span>Night schedules</span><strong>{rows.filter(r=>Number(r.endMinute)<=Number(r.startMinute)).length}</strong></div></article></div>
    <div className="shift-v3-tabs">
     <button className={!assignmentFilter?'active':''} onClick={()=>setAssignmentFilter('')}>All Shifts <span>{rows.length}</span></button>
