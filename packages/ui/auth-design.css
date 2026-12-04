@@ -88,13 +88,18 @@
   line-height: 1.4;
 }
 
-.recovery-request-panel .recovery-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+.entry-form .recovery-email-notice {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #dfd6ed;
+  border-radius: 9px;
+  background: #faf7ff;
+  color: #42516a;
+  font-size: .82rem;
+  line-height: 1.45;
 }
 
-.recovery-request-panel .recovery-actions .btn {
-  min-width: 0;
+.entry-form .recovery-email-notice strong {
+  color: #47315e;
 }
