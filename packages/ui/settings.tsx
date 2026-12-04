@@ -106,20 +106,26 @@ function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value
  </>;
 }
 
+function ProfileBirthDate({value,onChange}:{value?:string;onChange:(value:string)=>void}){
+ return <label className="native-picker-field"><span>Date of birth</span><div className="profile-field-control"><CalendarDays size={19}/><input type="date" value={value??''} max={new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})} onChange={event=>onChange(event.target.value)}/></div></label>;
+}
+
 export function MyProfilePage(){
  const profile=useData('auth/profile');const{session,notify}=useApp();
- const[form,setForm]=useState<Row>({name:'',email:'',avatar:null}),[saving,setSaving]=useState(false);
- useEffect(()=>{if(profile.data?.user)setForm({name:profile.data.user.name??'',email:profile.data.user.email??'',avatar:profile.data.user.avatar??null})},[profile.data]);
- async function save(e:React.FormEvent){e.preventDefault();setSaving(true);try{await api('auth/profile','PATCH',{name:form.name,avatar:form.avatar??null},session.csrf);await profile.refetch();notify('Profile saved.');setTimeout(()=>window.location.reload(),300)}catch(e:any){notify(e.message,true)}finally{setSaving(false)}}
+ const[form,setForm]=useState<Row>({name:'',avatar:null,dateOfBirth:''}),[saving,setSaving]=useState(false);
+ const {name:profileName,avatar:profileAvatar,dateOfBirth}=profile.data?.user??{};
+ useEffect(()=>{setForm({name:profileName??'',avatar:profileAvatar??null,dateOfBirth:dateOfBirth??''})},[profileName,profileAvatar,dateOfBirth]);
+ async function save(e:React.FormEvent){e.preventDefault();setSaving(true);try{await api('auth/profile','PATCH',{name:form.name,avatar:form.avatar??null,dateOfBirth:form.dateOfBirth||null},session.csrf);await profile.refetch();notify('Profile saved.');window.dispatchEvent(new Event('tcw-profile-updated'))}catch(e:any){notify(e.message,true)}finally{setSaving(false)}}
  if(profile.isLoading)return <Loading/>;if(profile.error)return <Failure error={profile.error}/>;
  const user=profile.data?.user??session.user,employee=profile.data?.employee;
+ const activePlan=['ACTIVE','TRIAL'].includes(session.company?.status)&&session.company?.plan;
  return <><PageTitle title="My profile"/>
   <div className="my-profile-layout single-profile-layout">
    <section className="panel my-profile-card">
     <div className="my-profile-cover"/>
     <div className="my-profile-main">
      <div className="my-profile-photo">{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
-     <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div></div>
+     <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div>{activePlan&&<small className="profile-current-plan">{readable(String(activePlan).toLowerCase())} · {session.company?.status==='TRIAL'?'Trial':'Active plan'}</small>}</div>
     </div>
     <form onSubmit={save} className="my-profile-form">
      <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
@@ -129,6 +135,7 @@ export function MyProfilePage(){
        <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified.')}}/>
        <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified.')}}/>
       </>:<label><span>Email address</span><div className="profile-field-control readonly"><Mail size={19}/><input value={user.email??''} readOnly/></div></label>}
+      <ProfileBirthDate value={form.dateOfBirth} onChange={dateOfBirth=>setForm(v=>({...v,dateOfBirth}))}/>
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
      </div>
@@ -157,10 +164,11 @@ export function PlatformProfilePage(){
  const company=useData('system/platform-profile'),account=useData('auth/profile');const{session,notify}=useApp();
  const[companyForm,setCompanyForm]=useState<Row>({}),[accountForm,setAccountForm]=useState<Row>({}),[logo,setLogo]=useState<string|null|undefined>(undefined),[savingCompany,setSavingCompany]=useState(false),[savingAccount,setSavingAccount]=useState(false);
  useEffect(()=>{if(company.data)setCompanyForm({companyName:company.data.companyName??'Tech Cyber Warrior',legalName:company.data.legalName??'',companyType:company.data.companyType??'',registrationNumber:company.data.registrationNumber??'',foundedYear:company.data.foundedYear??'',contactPerson:company.data.contactPerson??'',contactDesignation:company.data.contactDesignation??'',billingEmail:company.data.billingEmail??'',email:company.data.email??'',phone:company.data.phone??'',website:company.data.website??'',address:company.data.address??'',city:company.data.city??'',state:company.data.state??'',country:company.data.country??'',postalCode:company.data.postalCode??'',taxId:company.data.taxId??'',pan:company.data.pan??'',supportEmail:company.data.supportEmail??''})},[company.data]);
- useEffect(()=>{if(account.data?.user)setAccountForm({name:account.data.user.name??'',email:account.data.user.email??'',avatar:account.data.user.avatar??null})},[account.data]);
+ const {name:accountName,avatar:accountAvatar,dateOfBirth}=account.data?.user??{};
+ useEffect(()=>{setAccountForm({name:accountName??'',avatar:accountAvatar??null,dateOfBirth:dateOfBirth??''})},[accountName,accountAvatar,dateOfBirth]);
  const currentLogo=logo===undefined?(company.data?.logo??DEFAULT_PRODUCT_LOGO):logo;
  async function saveCompany(e:React.FormEvent){e.preventDefault();setSavingCompany(true);try{const saved=await api('system/platform-profile','PUT',{...validateCompanyProfile(companyForm,company.data),companyName:companyForm.companyName?.trim()||company.data?.companyName,logo:normalizeLogo(currentLogo)===DEFAULT_PRODUCT_LOGO?null:normalizeLogo(currentLogo)},session.csrf);publishProductLogo(saved.logo||currentLogo||DEFAULT_PRODUCT_LOGO);await queryClient.invalidateQueries({queryKey:['weather']});setLogo(undefined);await company.refetch();notify('Super Admin company profile saved.')}catch(e:any){notify(e.message,true)}finally{setSavingCompany(false)}}
- async function saveAccount(e:React.FormEvent){e.preventDefault();setSavingAccount(true);try{await api('auth/profile','PATCH',{name:accountForm.name,avatar:accountForm.avatar??null},session.csrf);await account.refetch();notify('Super Admin profile saved.');setTimeout(()=>window.location.reload(),350)}catch(e:any){notify(e.message,true)}finally{setSavingAccount(false)}}
+ async function saveAccount(e:React.FormEvent){e.preventDefault();setSavingAccount(true);try{await api('auth/profile','PATCH',{name:accountForm.name,avatar:accountForm.avatar??null,dateOfBirth:accountForm.dateOfBirth||null},session.csrf);await account.refetch();notify('Super Admin profile saved.');window.dispatchEvent(new Event('tcw-profile-updated'))}catch(e:any){notify(e.message,true)}finally{setSavingAccount(false)}}
  function updateCompany(key:string,value:any){setCompanyForm(v=>({...v,[key]:value}))}
  return <><PageTitle title="Company & admin profile"/>
  <div className="platform-profile-grid">
@@ -193,7 +201,7 @@ export function PlatformProfilePage(){
    </form>}
   </section>
   <section className="panel platform-admin-profile"><div className="panel-heading"><div><h2>Super Admin profile</h2></div><UserCircle size={21}/></div>
-   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className="platform-admin-avatar">{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><ProfileContactField channel="email" value={String(account.data?.user?.email??'')} verified={account.data?.user?.emailVerified===true} onVerified={()=>{void account.refetch();notify('Email verified.')}}/><ProfileContactField channel="whatsapp" value={String(account.data?.user?.registeredMobile??'')} verified={!!account.data?.user?.registeredMobile} onVerified={()=>{void account.refetch();notify('Mobile number verified.')}}/></div><div className="form-footer"><a className="btn secondary" href="/security">Password & sessions</a><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
+   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className="platform-admin-avatar">{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><ProfileBirthDate value={accountForm.dateOfBirth} onChange={dateOfBirth=>setAccountForm(v=>({...v,dateOfBirth}))}/><ProfileContactField channel="email" value={String(account.data?.user?.email??'')} verified={account.data?.user?.emailVerified===true} onVerified={()=>{void account.refetch();notify('Email verified.')}}/><ProfileContactField channel="whatsapp" value={String(account.data?.user?.registeredMobile??'')} verified={!!account.data?.user?.registeredMobile} onVerified={()=>{void account.refetch();notify('Mobile number verified.')}}/></div><div className="form-footer"><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
   </section>
  </div>
  </>;

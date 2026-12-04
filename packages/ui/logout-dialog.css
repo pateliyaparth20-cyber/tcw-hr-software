@@ -12,11 +12,13 @@ html body dialog.modal.logout-dialog[open]{
 .logout-dialog .modal-head h2{font-size:1rem}
 .logout-dialog-content{display:grid;gap:10px;padding:14px 16px 16px}
 .logout-dialog-content p{margin:0;font-size:.9rem;line-height:1.55}
-.logout-dialog-error{padding:8px 10px;border-radius:8px;background:#fff0ee;color:#a62925}
-.logout-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.logout-dialog-error{padding:6px 12px;
+ font-size:.84rem;border-radius:8px;background:#fff0ee;color:#a62925}
+.logout-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .logout-dialog-actions button{
- min-height:44px;
- padding:8px 10px;
+ min-height:36px;
+ padding:6px 12px;
+ font-size:.84rem;
  border:1px solid #d9d2e1;
  border-radius:10px;
  background:#fff;
