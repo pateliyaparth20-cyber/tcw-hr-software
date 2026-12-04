@@ -6,7 +6,7 @@ import {WorkspaceNotices} from './workspace-notices';
 import {CloudDriveComingSoon} from './cloud-drive';
 import {NavigationDock,useNavigationAppearance} from './workspace-navigation';
 import {QuickActions} from './quick-actions';
-import {LoadingBoundary} from './loading-boundary';
+import {LoadingBoundary,WorkspaceLoading} from './loading-boundary';
 import {billingLimited} from '../billing-access';
 import {planAllowsResource,planAccessMessage} from '../plan-access';
 import {SalesPipeline} from './sales-pipeline';
@@ -25,7 +25,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {io} from 'socket.io-client';
 import {LayoutDashboard,Users,Building2,CalendarDays,Clock3,Monitor,Activity,CalendarClock,Wallet,Briefcase,Target,GraduationCap,Package,Receipt,Plane,Files,DoorOpen,BarChart3,Headphones,Settings,ShieldCheck,ScrollText,Bell,ChevronDown,ChevronRight,PanelLeft,LogOut,Layers,TrendingUp,CreditCard,Server,LockKeyhole,ArrowRight,Command,X,PhoneCall,Send,RefreshCw,AlertTriangle,CheckCircle2,UserCircle,History,Trash2,Plus,UserCheck,UserRound,FileText} from 'lucide-react';
 import {adminNavigation,navigation,employeeNavigation,modules,Row,readable} from './config';
-import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
+import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,takeFreshLoginSession,prefetchDashboard,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
 import {PerformanceDashboard} from './performance';
 import {ModulePage,Organization,Recruitment,LeavePage} from './modules';
 import {PeopleDirectory} from './people';
@@ -40,7 +40,7 @@ import {SupportPage} from './support';
 import {MEGHNA_AVATAR} from './meghna-avatar';
 import './auth-design.css';
 import {LogoutDialog} from './logout-dialog';
-import {OtpCode,OtpDialog,maskedOtpContact} from './otp-verification';
+import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
 import './auth-welcome.css';
 import './employee-layout.css';
 import './workspace-layout.css';
@@ -73,7 +73,8 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   let windowActive=false,remembered=false;
   try{windowActive=window.sessionStorage.getItem(activeKey)==='1';remembered=!!window.localStorage.getItem(rememberKey)}catch{}
   if(!windowActive&&!remembered&&!isLocalBrowser()&&new URLSearchParams(window.location.search).get('proxy')!=='1'){clearLocalSessionState();setSession(null);setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
-  const cached=getLocalSessionSnapshot(scope);
+  const fresh=takeFreshLoginSession(scope);
+  const cached=fresh??getLocalSessionSnapshot(scope);
   const localToken=getLocalSessionToken();
   if(cached&&scope==='TENANT'&&isHrPortalHost()&&cached.user?.role==='EMPLOYEE'){
     const companyCode=String(cached.company?.code??''),user=String(cached.user?.loginId??cached.user?.email??'');
@@ -89,7 +90,8 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   }
   if(cached&&isEmployeeNativeApp()&&cached.user?.role!=='EMPLOYEE'){clearLocalSessionState();setSession(null);setChecking(false);setError('TCW Employee APK is only for Employee accounts. Use the TCW HR Software app for HR/Admin access.');return()=>{active=false};}
   if(cached){setSession(cached);setChecking(false)}
-  else if(isLocalBrowser()&&!localToken&&new URLSearchParams(window.location.search).get('proxy')!=='1'){setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
+  if(fresh)return()=>{active=false};
+  if(!cached&&isLocalBrowser()&&!localToken&&new URLSearchParams(window.location.search).get('proxy')!=='1'){setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
   setError('');
   if(!cached){setChecking(true);const local=isLocalBrowser();slowTimer=setTimeout(()=>{if(active){setChecking(false);setError(local?'The local test server did not answer. Keep npm run demo running on the PC, then try again.':'The secure server is taking longer than expected. Please try again.')}},local?7000:18000)}
   (async()=>{try{
@@ -125,7 +127,7 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   return()=>{active=false;if(slowTimer)clearTimeout(slowTimer)}
  },[scope,attempt,router]);
  if(session)return <Portal session={session} page={page}/>;
- if(!checking&&!error)return null;
+ if(!error)return checking?<WorkspaceLoading full/>:null;
  return <div className="auth-session-loader"><div className="auth-session-loader-card"><span className="auth-session-logo"><BrandLogo/></span>{checking&&!error&&<span className="auth-spinner"/>}<strong>{error?'Unable to open workspace':'Opening your workspace'}</strong><small>{error||'Checking your secure session…'}</small>{error&&<div className="auth-session-actions"><button className="btn secondary" onClick={()=>{setError('');setChecking(true);setAttempt(v=>v+1)}}>Try again</button><button className="btn primary" onClick={()=>{clearLocalSessionState();router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search))}}>Sign in again</button></div>}</div></div>;
 }
 function FirstPasswordChange(){
@@ -242,7 +244,7 @@ function Shell({page}:{page:string}){
     <nav className="employee-desktop-nav" aria-label="Employee navigation">{primaryKeys.map(key=>{const item=flat.find(([k])=>k===key);if(!item)return null;const Icon=icons[key]??LayoutDashboard;return <Link key={key} href={'/'+key} className={page===key?'active':''}><Icon size={17}/>{item[1]}</Link>})}</nav>
     <div className="employee-app-header-actions"><div className="notification-control" onPointerEnter={e=>{if(e.pointerType==='mouse')openNotificationPopover()}} onPointerLeave={e=>{if(e.pointerType==='mouse')setNoticeOpen(false)}}><button type="button" className="employee-header-icon" aria-label={unreadNotices>0?unreadBadge+" unread notifications":"Notifications"} aria-expanded={noticeOpen} onClick={toggleNotificationPopover}><Bell size={20}/>{unreadNotices>0&&<i className="notification-count-badge">{unreadBadge}</i>}</button>{notificationMenu}</div><div className="employee-profile-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setProfileMenuOpen(false)}}><button type="button" ref={profileMenuTrigger} className="employee-header-avatar" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={()=>setProfileMenuOpen(v=>!v)}><Avatar name={session.user.name} src={session.user.avatar}/><ChevronDown size={14}/></button>{profileMenuOpen&&<div className="employee-profile-popover" role="menu"><div className="employee-profile-popover-user"><strong>{session.user.name}</strong><small>{session.user.roleName||'Employee'}</small></div><Link href="/profile" role="menuitem" onClick={()=>setProfileMenuOpen(false)}><UserCircle size={17}/>View Profile</Link><button type="button" role="menuitem" onClick={()=>{setProfileMenuOpen(false);setLogoutConfirm(true)}}><LogOut size={17}/>Log out</button></div>}</div></div>
    </header>
-   <EmployeeFieldTracker/><main className="employee-app-main"><WorkspaceNotices/><div key={page} className="employee-page-stage">{isAllowed?content:<Empty title="Access restricted" description="This section is not available for your Employee account."/>}</div></main>
+   <EmployeeFieldTracker/><main className="employee-app-main"><WorkspaceNotices/><div key={page} className="employee-page-stage"><LoadingBoundary>{isAllowed?content:<Empty title="Access restricted" description="This section is not available for your Employee account."/>}</LoadingBoundary></div></main>
    <NavigationDock items={flat} keys={['dashboard','attendance','leave']} page={page} icons={icons} menuOpen={mobile} onMenu={()=>setMobile(v=>!v)} onNavigate={()=>setMobile(false)} onQuick={()=>{setMobile(false);setQuickOpen(true)}}/>{quickMenu}{notificationPopup}
    {mobile&&<><button className="employee-more-scrim" aria-label="Close menu" onClick={()=>setMobile(false)}/><section className="employee-more-sheet"><div className="employee-more-handle"/><div className="employee-more-links">{moreItems.map(([key,label])=>{const Icon=icons[key]??LayoutDashboard;return <Link href={'/'+key} key={key} onClick={()=>setMobile(false)}><Icon size={19}/><span>{label}</span><ChevronRight size={16}/></Link>})}<Link href="/profile" aria-current={page==='profile'?'page':undefined} onClick={()=>setMobile(false)}><UserCircle size={19}/><span>My profile</span><ChevronRight size={16}/></Link><Link href="/security" aria-current={page==='security'?'page':undefined} onClick={()=>setMobile(false)}><LockKeyhole size={19}/><span>My security</span><ChevronRight size={16}/></Link><button type="button" onClick={()=>{setMobile(false);toggleNotificationPopover()}}><Bell size={19}/><span>Notifications</span>{unreadNotices>0&&<span className="nav-notification-count">{unreadBadge}</span>}<ChevronRight size={16}/></button></div></section></>}
    {logoutConfirm&&<LogoutDialog onClose={closeLogout} onLogout={logout}/>}
@@ -283,7 +285,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
  const[signupChecking,setSignupChecking]=useState(true);
  const[signupCheckAttempt,setSignupCheckAttempt]=useState(0);
  const[signupChallenge,setSignupChallenge]=useState<{id:string;resendAt:number}|null>(null);
- const[signupOtpOpen,setSignupOtpOpen]=useState(false),[signupOtpError,setSignupOtpError]=useState('');
+ const[signupOtpOpen,setSignupOtpOpen]=useState(false),[signupSending,setSignupSending]=useState(false),[signupOtpError,setSignupOtpError]=useState('');
  const[signupEmailCode,setSignupEmailCode]=useState(''),[signupWhatsAppCode,setSignupWhatsAppCode]=useState('');
  const[resendSeconds,setResendSeconds]=useState(0);
  const[recoveryErrors,setRecoveryErrors]=useState<{companyCode?:string;email?:string}>({});
@@ -306,13 +308,16 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
  function resetSignupCodes(){
   setSignupChallenge(null);setSignupOtpOpen(false);setSignupOtpError('');setSignupEmailCode('');setSignupWhatsAppCode('');setError('');
  }
- async function requestSignupCodes(checkAvailability=true){
-  if(checkAvailability&&!(await checkSignupAvailability()))throw new Error('Contact verification is temporarily unavailable. Please reload registration.');
-  const result=await api('auth/signup-verification','POST',{ownerEmail:email.trim(),phone:phone.trim(),allowWhatsAppCode:true});
-  setSignupEmailCode('');setSignupWhatsAppCode('');
-  setResendSeconds(result.resendAfterSeconds);
-  setSignupChallenge({id:result.id,resendAt:Date.now()+result.resendAfterSeconds*1000});
-  setSignupOtpOpen(true);
+ async function requestSignupCodes(){
+  setSignupOtpOpen(true);setSignupSending(true);setSignupOtpError('');
+  try{
+   const result=await api('auth/signup-verification','POST',{ownerEmail:email.trim(),phone:phone.trim(),allowWhatsAppCode:true});
+   setSignupEmailCode('');setSignupWhatsAppCode('');
+   setResendSeconds(result.resendAfterSeconds);
+   setSignupChallenge({id:result.id,resendAt:Date.now()+result.resendAfterSeconds*1000});
+  }catch(failure){
+   setSignupOtpError(failure instanceof Error?failure.message:'Unable to send verification codes.');
+  }finally{setSignupSending(false)}
  }
 
  async function createSignup(verification?:{id:string;emailCode:string;whatsappCode:string}){
@@ -335,10 +340,8 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
 
  async function resendSignup(){
   if(busy||resendSeconds>0)return;
-  setBusy(true);setSignupOtpError('');
-  try{await requestSignupCodes();}
-  catch(failure){setSignupOtpError(failure instanceof Error?failure.message:'Unable to resend the codes.');}
-  finally{setBusy(false);}
+  setBusy(true);
+  try{await requestSignupCodes()}finally{setBusy(false)}
  }
 
  const loginBrandLogo=String(loginBrand?.logo||productLogo),loginBrandName=String(loginBrand?.name??(employeeApp?'TCW Employee':'TCW HR Software')),loginBrandColor=String(loginBrand?.primaryColor??'#0369a1');
@@ -362,9 +365,8 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
    if(!/^\+[1-9]\d{7,14}$/.test(phone.trim().replace(/[ ()-]/g,'')))throw new Error('Enter a valid mobile number with country code.');
    if(!terms)throw new Error('Accept the Terms and Privacy notice to start a trial.');
    if(!contactConsent)throw new Error('Please allow us to contact you about your trial.');
-   const requiresCodes=await checkSignupAvailability();
-   setOtpRequired(requiresCodes);
-   if(requiresCodes){if(signupChallenge)setSignupOtpOpen(true);else await requestSignupCodes(false);return;}
+   if(otpRequired===null)return;
+   if(otpRequired){if(signupChallenge)setSignupOtpOpen(true);else await requestSignupCodes();return;}
    await createSignup();
   }
   else if(mode==='reset-password'){if(password!==confirmPassword)throw new Error('Passwords do not match.');const r=await api('auth/reset-password','POST',{password});setMessage(r.message);setResetReady(false);setPassword('');setConfirmPassword('')}
@@ -379,7 +381,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
   else{const r=await api('auth/login','POST',{email:email.trim(),password,remember,...(twoFactorRequired?{twoFactorCode}:{}),...(scope==='TENANT'?{companyCode:companyCode.trim().toUpperCase()}: {})});if(r.twoFactorRequired){setTwoFactorRequired(true);return;}if(r.user.scope!==scope){await api('auth/logout','POST',{},r.csrf);throw new Error('Use the correct portal for this account.')}
    if(scope==='TENANT'&&isHrPortalHost()&&r.user.role==='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('EMPLOYEE',companyCode,email));return;}
    if(scope==='TENANT'&&isEmployeePortalHost()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('HR',companyCode,email));return;}
-   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');if(scope==='TENANT'){window.localStorage.setItem(companyCodeStorageKey(),companyCode.trim().toUpperCase());setCompanyCodeSaved(true)}const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}router.replace(returnPath)}
+   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');if(scope==='TENANT'){window.localStorage.setItem(companyCodeStorageKey(),companyCode.trim().toUpperCase());setCompanyCodeSaved(true)}const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}if(returnPath==='/dashboard'&&r.sessionExpiresAt)prefetchDashboard(r);router.replace(returnPath)}
  }catch(e:any){
   const problem=String(e?.message??'Please try again.');
   if(mode==='forgot-password'&&form){
@@ -415,13 +417,14 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode='',pr
     <h2>{title}</h2>{subtitle&&<p className="entry-subtitle">{subtitle}</p>}{scope==='TENANT'&&employeeApp&&mode==='login'&&returnParams.get('install')==='1'&&<button type="button" className="btn secondary entry-install-cta" onClick={installApp}>Install TCW Employee app</button>}
     {resetChecking?<section className="reset-success-panel"><span className="auth-spinner"/><h3>Checking reset link</h3></section>:mode==='reset-password'&&!resetReady&&!message?<section className="reset-success-panel"><span className="reset-success-icon"><LockKeyhole size={24}/></span><h3>Link unavailable</h3><p>{error||'This reset link is invalid, expired, or has already been used.'}</p><Link className="btn primary" href={forgotPath}>Request a new link <ArrowRight size={16}/></Link></section>:message?(created?<section className="trial-success-panel"><div className="trial-success-head"><span className="trial-success-icon"><ShieldCheck size={22}/></span><div><small>TRIAL WORKSPACE READY</small><h3>Check your email for login details</h3><p>Your Company Code, User ID and temporary password were sent to <strong>{email}</strong>.</p></div></div><div className="signup-email-delivery"><ShieldCheck size={18}/><div><strong>Credentials sent securely by email</strong><small>Check Inbox and Spam/Junk. Use the temporary password once, then create your private password.</small></div></div><div className="signup-created-actions"><button className="btn primary" type="button" onClick={()=>router.push('/login')}>Continue to sign in <ArrowRight size={16}/></button></div></section>:mode==='forgot-password'?<section className="reset-success-panel recovery-request-panel" role="status" aria-labelledby="recovery-request-title"><span className="reset-success-icon"><LockKeyhole size={24}/></span><h3 id="recovery-request-title">Check your recovery details</h3><p>{message}</p><p>If no link arrives, check your {scope==='TENANT'?'Company Code and registered email':'registered administrator email'}, or look in Spam.</p><div className="recovery-actions"><button className="btn secondary" type="button" onClick={()=>setMessage('')}>Edit details</button><Link className="btn primary" href={loginPath}>Back to sign in <ArrowRight size={16}/></Link></div></section>:mode==='reset-password'?<section className="reset-success-panel"><span className="reset-success-icon"><ShieldCheck size={24}/></span><h3>Password created</h3><p>Your reset link has been consumed and cannot be used again. Sign in with your new password.</p><Link className="btn primary" href={loginPath}>Go to sign in <ArrowRight size={16}/></Link></section>:<div className="notice success-notice">{message}{!signup&&<Link href={loginPath}>Back to sign in</Link>}</div>):
     <form onSubmit={submit} noValidate={signup||mode==='forgot-password'} className="entry-form" aria-label={signup?'Company signup':mode==='login'?'Account sign in':'Account recovery'}>{signup?<><div className="entry-section-heading"><Building2 size={17}/><span>Company & administrator</span></div><div className="entry-signup-grid"><label>Company name<input required value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" placeholder="Your company name"/></label><label>HR admin name<input required value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" placeholder="HR admin full name"/></label><label>Email address<input type="email" required value={email} onChange={e=>{setEmail(e.target.value);resetSignupCodes()}} autoComplete="email" placeholder="name@example.com"/></label><label>Mobile number<input required minLength={7} maxLength={30} value={phone} onChange={e=>{setPhone(e.target.value);resetSignupCodes()}} autoComplete="tel" inputMode="tel" placeholder="+91 9876543210"/></label></div><div className="entry-section-heading"><Layers size={17}/><span>Your trial workspace</span><small>3 days</small></div><label>Trial plan<select aria-label="Trial plan" value={plan} onChange={e=>setPlan(e.target.value)}><option value="STARTER">Starter</option><option value="GROWTH">Growth</option><option value="ENTERPRISE">Enterprise</option></select></label><label className="entry-terms-check"><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/><span>I agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy notice</Link>.</span></label><label className="entry-terms-check"><input type="checkbox" checked={contactConsent} onChange={e=>setContactConsent(e.target.checked)}/><span>I agree that TCW HR Software may contact me by phone or email about this trial.</span></label>{error&&<div className="verification-error" role="alert">{error}</div>}{otpRequired===null?<button type="button" className="btn primary entry-submit" disabled={signupChecking} onClick={()=>{setError('');setSignupCheckAttempt(attempt=>attempt+1)}}>{signupChecking?'Connecting to registration…':'Try connecting again'}<ArrowRight size={17}/></button>:<button className="btn primary entry-submit" disabled={busy}>{busy?'Please wait…':'Create trial workspace'}<ArrowRight size={17}/></button>}</>:<>{scope==='TENANT'&&mode!=='reset-password'&&(!companyCodeSaved||mode==='forgot-password')&&<label>{employeeApp?'Company Code':'Company Code'}<span className="entry-field-control"><Building2 size={18}/><input name="companyCode" required minLength={mode==='forgot-password'?3:undefined} maxLength={60} pattern={mode==='forgot-password'?'[A-Z0-9\\-]+':undefined} value={companyCode} onChange={e=>{setCompanyCode(e.target.value.toUpperCase());setRecoveryErrors(previous=>({...previous,companyCode:undefined}))}} aria-invalid={!!recoveryErrors.companyCode} aria-describedby={recoveryErrors.companyCode?'recovery-company-error':undefined} autoComplete="organization" placeholder="Example: TCW-123456"/></span>{recoveryErrors.companyCode&&<small id="recovery-company-error" className="recovery-field-error" role="alert">{recoveryErrors.companyCode}</small>}</label>}{mode!=='reset-password'&&<label>{mode==='forgot-password'?(employeeApp?'Registered employee email':'Email address'):(employeeApp?'User ID / Employee ID / Phone':'User ID, email or phone')}<span className="entry-field-control"><UserRound size={18}/><input type={mode==='forgot-password'?'email':'text'} name="username" required maxLength={mode==='forgot-password'?254:undefined} autoComplete="username" value={email} onChange={e=>{setEmail(e.target.value);setRecoveryErrors(previous=>({...previous,email:undefined}))}} aria-invalid={!!recoveryErrors.email} aria-describedby={recoveryErrors.email?'recovery-email-error':undefined} placeholder={mode==='forgot-password'?'name@example.com':scope==='PLATFORM'?'TCW-ADMIN':employeeApp?'TCW1234':'TCW2104'}/></span>{recoveryErrors.email&&<small id="recovery-email-error" className="recovery-field-error" role="alert">{recoveryErrors.email}</small>}</label>}{mode!=='forgot-password'&&<label>{mode==='reset-password'?'Create password':'Password'}<PasswordField entry name="password" required minLength={mode==='reset-password'?8:undefined} maxLength={128} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label>}{mode==='reset-password'&&<label>Confirm password<PasswordField name="confirmPassword" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Re-enter your new password"/></label>}{mode==='login'&&<div className="entry-options"><label className="entry-remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/><span>Remember me</span></label><Link className="entry-forgot-link" href={forgotPath}>Forgot password?</Link></div>}{error&&!twoFactorRequired&&<div className="entry-error" role="alert">{error}</div>}<button className="btn primary entry-submit" disabled={busy}>{busy?(mode==='login'?'Signing in securely…':mode==='forgot-password'?'Sending reset link…':'Creating password…'):mode==='login'?'Sign in':mode==='forgot-password'?'Send reset link':'Create password'}<ArrowRight size={17}/></button>{mode!=='login'&&<Link className="back-login" href={loginPath}>Back to sign in</Link>}</>}</form>}
-    {signup&&signupOtpOpen&&signupChallenge&&<OtpDialog title="OTP verification" onClose={()=>{if(!busy)setSignupOtpOpen(false)}}>
+    {signup&&signupOtpOpen&&<OtpDialog title="OTP verification" onClose={()=>{if(!busy)setSignupOtpOpen(false)}}>
      <form className="otp-dialog-form" onSubmit={verifySignup} noValidate>
+      {signupSending?<OtpDeliveryStatus channels="Email and WhatsApp"/>:<>{signupChallenge&&<>
       <OtpCode label="Email code" description={'Sent to '+maskedOtpContact(email)} value={signupEmailCode} onChange={setSignupEmailCode} invalid={/email|both/i.test(signupOtpError)} autoFocus/>
       <OtpCode label="WhatsApp code" description={'Sent to '+maskedOtpContact(phone)} value={signupWhatsAppCode} onChange={setSignupWhatsAppCode} invalid={/whatsapp|both/i.test(signupOtpError)} autoComplete="off"/>
+      <button className="otp-confirm" disabled={busy}>{busy?'Verifying…':'Verify and create workspace'}</button></>}
       {signupOtpError&&<p className="verification-error" role="alert">{signupOtpError}</p>}
-      <button className="otp-confirm" disabled={busy}>{busy?'Please wait…':'Verify and create workspace'}</button>
-      <button type="button" className="otp-resend" disabled={busy||resendSeconds>0} onClick={()=>void resendSignup()}>{resendSeconds>0?`Resend OTP in ${resendSeconds}s`:'Resend OTP'}</button>
+      <button type="button" className="otp-resend" disabled={busy||resendSeconds>0} onClick={()=>void resendSignup()}>{resendSeconds>0?`Resend OTP in ${resendSeconds}s`:signupChallenge?'Resend OTP':'Try again'}</button></>}
      </form>
     </OtpDialog>}
     {mode==='login'&&twoFactorRequired&&<OtpDialog title="Verify sign-in" onClose={()=>{

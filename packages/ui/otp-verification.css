@@ -84,3 +84,30 @@ html body :is(.otp-dialog,.role-onboarding-card,.my-profile-contact,.entry-form)
 .role-onboarding-card{--otp-accent:var(--sky,var(--primary,#6740ad))}
 .role-onboarding-card h2{display:flex;align-items:center;gap:8px}
 .role-onboarding-card .otp-dialog-form{padding:4px 0 0}
+
+.otp-delivery-status{
+ display:flex;
+ align-items:center;
+ gap:11px;
+ padding:13px;
+ border:1px solid var(--line,#e5dff1);
+ border-radius:10px;
+ background:#f8f5ff;
+ color:var(--text,#263044);
+}
+.otp-delivery-icon{
+ flex:none;
+ display:grid;
+ place-items:center;
+ width:36px;
+ height:36px;
+ border-radius:8px;
+ background:#eee6fa;
+ color:var(--otp-accent,var(--primary,#6d42b1));
+}
+.otp-delivery-icon svg{animation:tcw-otp-spin 1s linear infinite}
+.otp-delivery-status strong,.otp-delivery-status small{display:block}
+.otp-delivery-status strong{font-size:.86rem}
+.otp-delivery-status small{margin-top:3px;font-size:.75rem;color:var(--muted,#647087)}
+@keyframes tcw-otp-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.otp-delivery-icon svg{animation:none}}

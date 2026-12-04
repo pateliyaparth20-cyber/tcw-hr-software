@@ -2,7 +2,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ShieldCheck} from 'lucide-react';
 import {api,clearLocalSessionState,LogoImage,TCW_PRODUCT_LOGO,useApp} from './core';
-import {OtpCode} from './otp-verification';
+import {OtpCode,OtpDeliveryStatus} from './otp-verification';
 
 type Challenge={id:string;resendAfterSeconds:number;emailHint:string;phoneHint:string};
 
@@ -11,12 +11,12 @@ export function RoleOnboarding({onVerified}:{onVerified:()=>void}){
  const started=useRef(false),busyRef=useRef(false),url='auth/role-onboarding';
  const [challenge,setChallenge]=useState<Challenge|null>(null);
  const [emailCode,setEmailCode]=useState(''),[whatsappCode,setWhatsappCode]=useState('');
- const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [busy,setBusy]=useState(false),[delivering,setDelivering]=useState(false),[error,setError]=useState('');
  const [resendAt,setResendAt]=useState(0),[seconds,setSeconds]=useState(0);
 
  async function request(resend:boolean){
   if(busyRef.current)return;
-  busyRef.current=true;setBusy(true);setError('');
+  busyRef.current=true;setBusy(true);setDelivering(true);setError('');
   try{
    const next:Challenge=await api(url+'/request','POST',{resend},session.csrf);
    setChallenge(next);setEmailCode('');setWhatsappCode('');
@@ -24,7 +24,7 @@ export function RoleOnboarding({onVerified}:{onVerified:()=>void}){
   }catch(failure){
    setError(failure instanceof Error?failure.message:'Unable to send verification codes.');
    if([429,503].includes(Number((failure as {status?:number})?.status)))setResendAt(Date.now()+60000);
-  }finally{busyRef.current=false;setBusy(false)}
+  }finally{busyRef.current=false;setBusy(false);setDelivering(false)}
  }
  useEffect(()=>{if(!started.current){started.current=true;void request(false)}},[]);
  useEffect(()=>{
@@ -50,14 +50,13 @@ export function RoleOnboarding({onVerified}:{onVerified:()=>void}){
    <div className="auth-text-brand first-login-brand"><LogoImage src={session.company?.logo||TCW_PRODUCT_LOGO} alt="Company logo"/><span><strong>{session.company?.name||'TCW HR Software'}</strong></span></div>
    <h2 id="role-onboarding-title"><ShieldCheck size={22} aria-hidden="true"/> Verify your contacts</h2>
    <form className="otp-dialog-form" onSubmit={confirm} noValidate>
-    {challenge&&<>
+    {delivering?<OtpDeliveryStatus channels="Email and WhatsApp"/>:<>{challenge&&<>
      <OtpCode label="Email code" description={'Sent to '+challenge.emailHint} value={emailCode} onChange={setEmailCode} autoFocus/>
      <OtpCode label="WhatsApp code" description={'Sent to '+challenge.phoneHint} value={whatsappCode} onChange={setWhatsappCode} autoComplete="off"/>
     </>}
     {error&&<p className="verification-error" role="alert">{error}</p>}
-    {!challenge&&busy&&<p role="status">Sending codes…</p>}
     {challenge&&<button className="otp-confirm" disabled={busy}>{busy?'Please wait…':'Verify and continue'}</button>}
-    <button type="button" className="otp-resend" disabled={busy||seconds>0} onClick={()=>void request(Boolean(challenge))}>{seconds>0?`Resend OTP in ${seconds}s`:challenge?'Resend OTP':'Send OTP'}</button>
+    <button type="button" className="otp-resend" disabled={busy||seconds>0} onClick={()=>void request(Boolean(challenge))}>{seconds>0?`Resend OTP in ${seconds}s`:challenge?'Resend OTP':'Send OTP'}</button></>}
     <button type="button" className="otp-resend" onClick={()=>void signOut()}>Sign out</button>
    </form>
   </section>
