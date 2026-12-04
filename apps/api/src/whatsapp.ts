@@ -152,8 +152,8 @@ export class WhatsApp {
       this.db.whatsAppMessage.groupBy({by:['status'],where:{...where,createdAt:{gte:monthStart}},_count:{_all:true}}),
       this.db.whatsAppMessage.count({where:{...where,createdAt:{gte:monthStart},providerId:{not:null}}}),
       this.db.whatsAppMessage.groupBy({by:['recipientHash'],where:{...where,status:{in:['ACCEPTED','SENT','DELIVERED','READ']},createdAt:{gte:new Date(+now-86400000)}}}),
-      this.db.whatsAppMessage.findMany({where,orderBy:{createdAt:'desc'},take:25,select:{
-        id:true,status:true,recipientLast4:true,template:true,language:true,createdAt:true,errorCode:true,
+      this.db.whatsAppMessage.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],take:50,select:{
+        id:true,kind:true,status:true,recipientLast4:true,template:true,language:true,createdAt:true,errorCode:true,
       }}),
     ]);
     const counts = Object.fromEntries(monthly.map(row=>[row.status,row._count._all]));
@@ -250,43 +250,46 @@ export class WhatsApp {
       if (existing.payloadHash!==payloadHash) throw new ConflictException('This test request belongs to a different message.');
       return {id:existing.id,status:existing.status};
     }
-    const response = await this.call(secret.token,setting.phoneId,'/messages',{},{
-      messaging_product:'whatsapp',to:input.recipient.slice(1),type:'template',biz_opaque_callback_data:row.id,
-      template:{name:setting.template,language:{code:setting.language},...(count?{
+    return this.dispatch(secret.token,setting.phoneId,row.id,input.recipient,
+      {name:setting.template,language:{code:setting.language},...(count?{
         components:[{type:'body',parameters:input.parameters.map(text=>({type:'text',text}))}],
       }:{})},
+    );
+  }
+
+  private async dispatch(token:string,phoneId:string,id:string,to:string,template:Record<string,unknown>){
+    const response = await this.call(token,phoneId,'/messages',{},{
+      messaging_product:'whatsapp',recipient_type:'individual',to:to.slice(1),type:'template',biz_opaque_callback_data:id,template,
     }).catch(()=>null);
     const payload = await response?.json().catch(()=>null);
     const accepted = response?.ok ? resultSchema.safeParse(payload).data?.messages[0]?.id : undefined;
     const rejected = response && response.status>=400 && response.status<500;
     const status = accepted?'ACCEPTED':rejected?'FAILED':'UNKNOWN';
-    await this.db.whatsAppMessage.updateMany({where:{id:row.id,status:'SENDING'},data:{
+    await this.db.whatsAppMessage.updateMany({where:{id,status:'SENDING'},data:{
       status,providerId:accepted,errorCode:rejected?providerError.safeParse(payload).data?.error.code:null,
     }});
-    const saved = await this.db.whatsAppMessage.findUniqueOrThrow({where:{id:row.id},select:{id:true,status:true}});
-    return saved;
+    return this.db.whatsAppMessage.findUniqueOrThrow({where:{id},select:{id:true,status:true}});
+  }
+
+  private async sendTracked(to:string,template:{name:string;language:string},kind:'OTP'|'WELCOME'|'NOTICE',components?:unknown[]){
+    const {setting,secret}=await this.configured();
+    const id=randomUUID(),recipientHash=createHmac('sha256',process.env.CONFIG_ENCRYPTION_KEY!.trim()).update('whatsapp-recipient:'+to).digest('hex');
+    await this.db.whatsAppMessage.create({data:{id,accountId:setting.accountId,phoneId:setting.phoneId,recipientHash,
+      recipientLast4:to.slice(-4),payloadHash:id,template:template.name,language:template.language,kind,status:'SENDING'}});
+    const saved=await this.dispatch(secret.token,setting.phoneId,id,to,
+      {name:template.name,language:{code:template.language},...(components?{components}:{})});
+    return ['ACCEPTED','SENT','DELIVERED','READ'].includes(saved.status);
   }
 
   async sendSignupCode(to:string,template:{name:string;language:string},code:string){
-    const {setting,secret}=await this.configured();
     const parameters=[{type:'text',text:code}];
-    const response=await this.call(secret.token,setting.phoneId,'/messages',{},{
-      messaging_product:'whatsapp',recipient_type:'individual',to:to.slice(1),type:'template',
-      template:{name:template.name,language:{code:template.language},components:[
-        {type:'body',parameters},
-        {type:'button',sub_type:'url',index:'0',parameters},
-      ]},
-    });
-    return response.ok&&resultSchema.safeParse(await response.json().catch(()=>null)).success;
+    return this.sendTracked(to,template,'OTP',[
+      {type:'body',parameters},{type:'button',sub_type:'url',index:'0',parameters},
+    ]);
   }
 
-  async sendEmailNotice(to:string,template:{name:string;language:string}){
-    const {setting,secret}=await this.configured();
-    const response=await this.call(secret.token,setting.phoneId,'/messages',{},{
-      messaging_product:'whatsapp',to:to.slice(1),type:'template',
-      template:{name:template.name,language:{code:template.language}},
-    });
-    return response.ok&&resultSchema.safeParse(await response.json().catch(()=>null)).success;
+  async sendEmailNotice(to:string,template:{name:string;language:string},kind:'WELCOME'|'NOTICE'='NOTICE'){
+    return this.sendTracked(to,template,kind);
   }
 
   async challenge(query:Record<string,unknown>) {

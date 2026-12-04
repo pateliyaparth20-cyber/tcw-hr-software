@@ -545,6 +545,8 @@ export class DataService {
         await tx.$queryRaw`SELECT id FROM tenants WHERE id=${companyId}::uuid FOR UPDATE`;
         const before=await tx.tenant.findUnique({where:{id:companyId}});if(!before)throw new NotFoundException('Company not found.');
         if(await tx.billingCheckout.count({where:{tenantId:companyId,kind:'AUTOPAY',state:{notIn:['FAILED','ABANDONED','QUOTED']},OR:[{mandateStatus:null},{mandateStatus:{notIn:['cancelled','completed','expired']}}]}}))throw new BadRequestException('Cancel and reconcile all AutoPay mandates before permanently deleting this company.');
+        const schedules=await tx.$queryRaw<{status:string}[]>`SELECT status FROM payroll_payment_schedules WHERE tenant_id=${companyId}::uuid FOR UPDATE`;
+        if(schedules.some(schedule=>schedule.status==='RUNNING'))throw new ConflictException('Wait for the running payroll payment to finish before deleting this company.');
         const owner=await tx.user.findFirst({where:{tenantId:companyId},orderBy:{createdAt:'asc'},select:{email:true}});
         await tx.$queryRaw`SELECT set_config('app.raw_punch_delete_tenant', ${companyId}, true), set_config('app.allow_raw_punch_delete', 'on', true), set_config('app.audit_delete_tenant', ${companyId}, true), set_config('app.allow_audit_delete', 'on', true)`;
         const securityUsers=await tx.user.findMany({where:{tenantId:companyId},select:{id:true}});await tx.userSecurity.deleteMany({where:{userId:{in:securityUsers.map(u=>u.id)}}});
@@ -552,6 +554,9 @@ export class DataService {
         for(const model of ['salaryVersion','payrollLoan','loanInstallment','approvalPolicy','approvalRequest','courseEnrollment','assetEvent','employeeTask'] as const)await (tx as any)[model].deleteMany({where:{tenantId:companyId}});
         await tx.supportTicketMessage.deleteMany({where:{tenantId:companyId}});
         await tx.payrollPayout.deleteMany({where:{tenantId:companyId}});
+        await tx.payrollPaymentSchedule.deleteMany({where:{tenantId:companyId}});
+        await tx.companyPayoutConnectionVersion.deleteMany({where:{tenantId:companyId}});
+        await tx.companyPayoutConnection.deleteMany({where:{tenantId:companyId}});
         await tx.payrollItem.deleteMany({where:{tenantId:companyId}});
         await tx.payrollAdjustment.deleteMany({where:{tenantId:companyId}});
         await tx.workforceConfig.deleteMany({where:{tenantId:companyId}});
