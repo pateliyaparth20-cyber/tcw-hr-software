@@ -72,9 +72,6 @@
 .auth-refresh .entry-section-heading{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#846f9c}
 .auth-refresh .entry-section-heading small{margin-left:auto;padding:4px 7px;border-radius:5px;background:#f5eeff;color:#7548b1;font-size:9px;text-transform:none;letter-spacing:0}
 .auth-refresh .entry-signup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 14px}
-.auth-refresh .entry-form .signup-short-note{display:flex;align-items:flex-start;gap:9px;margin:0;background:#f9f6fe;border:1px solid #ede4f8;border-radius:9px;padding:12px;color:#826b9c;font-size:11px;line-height:1.6}
-.auth-refresh .signup-short-note svg{flex-shrink:0;margin-top:2px}
-.auth-refresh .signup-short-note p{margin:0;font-size:11px;line-height:1.6}
 .auth-refresh .entry-form .entry-terms-check{flex-direction:row;align-items:flex-start;gap:9px;font-size:11px;line-height:1.6;font-weight:400;color:#738198;cursor:pointer}
 .auth-refresh .entry-terms-check input{margin-top:1px}
 .auth-refresh .entry-terms-check a{color:var(--primary);text-decoration:underline;text-underline-offset:2px}
@@ -100,24 +97,4 @@
 
 .recovery-request-panel .recovery-actions .btn {
   min-width: 0;
-}
-
-.entry-form .signup-verification-panel {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid #dce8f3;
-  border-radius: 14px;
-  background: #f5faff;
-}
-
-.signup-verification-panel p {
-  margin: 0;
-  font-size: .85rem;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.signup-verification-panel > .btn {
-  justify-self: start;
 }
