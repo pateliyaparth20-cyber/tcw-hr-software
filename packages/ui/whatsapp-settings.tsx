@@ -1,4 +1,5 @@
 'use client';
+import {PasswordField} from './password-field';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {MessageSquare, RefreshCw} from 'lucide-react';
 import {api, Failure, Loading, useApp, useData} from './core';
@@ -126,7 +127,7 @@ export function WhatsAppSettings() {
             <label className="ps-field">Meta billing currency<input required maxLength={3} pattern="[A-Z]{3}" value={form.currency} onChange={e=>setForm({...form,currency:e.target.value.toUpperCase()})}/></label>
             <label className="ps-field">Usage alert threshold (%)<input type="number" required min={50} max={100} value={form.alertPercent} onChange={e=>setForm({...form,alertPercent:Number(e.target.value)})}/></label>
             {([['token','Meta access token'],['appSecret','Meta app secret'],['verifyToken','Webhook verify token']] as const).map(([key,label])=>
-              <label className="ps-field" key={key}>{label}<input type="password" autoComplete="new-password" required={!settings}
+              <label className="ps-field" key={key}>{label}<PasswordField autoComplete="new-password" required={!settings}
                 placeholder={settings?'Leave blank to keep the saved value':undefined} value={credentials[key]} onChange={e=>setCredentials({...credentials,[key]:e.target.value})}/></label>)}
           </div>
           <p>Register <code>{dashboard?.webhookPath}</code> on the public API host in Meta. Subscribe the app to the business account and select the <code>messages</code> webhook field.</p>
