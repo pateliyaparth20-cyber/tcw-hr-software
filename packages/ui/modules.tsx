@@ -83,6 +83,10 @@ export function ModulePage({name}:{name:string}){
   if(/Date$|At$/.test(key)||key==='date')return displayDate(row[key]);
   if(typeof row[key]==='boolean')return row[key]?'Yes':'No';
   if(key==='employmentType')return readable((row[key]??'').toLowerCase());
+  if(key==='name'&&name==='companies'&&canDelete&&row.status==='SUSPENDED')return <div className="company-name-actions">
+   <strong>{row.name}</strong>
+   <button type="button" className="btn danger small" onClick={()=>setRemove(row)}><Trash2 size={15}/>Permanently delete</button>
+  </div>;
   if(key==='name'||key==='title'||key==='subject')return <strong>{row[key]}</strong>;
   return String(row[key]??'—');
  }
@@ -98,7 +102,6 @@ export function ModulePage({name}:{name:string}){
   {name==='devices'&&can('devices','MANAGE')&&(row.connectionMode==='EMPLOYEE_APP'?<><button className="text-button" onClick={()=>mutate(`devices/${row.id}/test`,'POST',{}).catch(()=>{})}>App status</button><button className="text-button" onClick={()=>setDevicePunch(row)}>Face Scan punches</button><button className="text-button" onClick={()=>setDeviceLog(row)}>Activity log</button></>:<><button className="text-button" onClick={()=>setDeviceNative(row)}>Setup</button><button className="text-button" onClick={()=>mutate(`devices/${row.id}/test`,'POST',{}).catch(()=>{})}>Test</button><button className="text-button" onClick={()=>setDevicePunch(row)}>Live punches</button><button className="text-button" onClick={()=>setDeviceMap(row)}>Map employees</button><button className="text-button" onClick={()=>setDeviceLog(row)}>Sync log</button><button className="text-button" onClick={async()=>{try{const result=await mutate(`devices/${row.id}/rotate-secret`,'POST',{});setDeviceSetup({...result.device,...result})}catch{}}}>Gateway key</button></>)}
   {name==='employees'&&can('users','MANAGE')&&<button className="icon-button" title="Employee App Access" aria-label={'Employee App Access for '+row.firstName+' '+row.lastName} onClick={()=>setEmployeeAccess(row)}><Smartphone size={16}/></button>}
   {canEdit&&<button className="icon-button" title={'Edit '+cfg.singular} aria-label={'Edit '+(row.name??row.title??cfg.singular)} onClick={()=>setEdit(row)}><Pencil size={16}/></button>}
-  {canDelete&&name==='companies'&&row.status==='SUSPENDED'&&<button type="button" className="btn danger small" onClick={()=>setRemove(row)}><Trash2 size={15}/>Permanently delete</button>}
   {canDelete&&!(name==='companies'&&row.status==='SUSPENDED')&&(name!=='invoices'||Number(row.paidAmount??0)===0)&&<button className="icon-button" title={name==='employees'?'Delete employee':name==='companies'?'Delete company permanently':name==='invoices'?'Delete unpaid invoice':'Delete record'} aria-label={name==='employees'?'Delete employee':name==='companies'?'Delete company permanently':name==='invoices'?'Delete unpaid invoice':'Delete record'} onClick={()=>setRemove(row)}><Trash2 size={16}/></button>}
  </>;
  const add=<button className={name==='employees'?'btn primary employee-add-primary':'btn primary'} onClick={()=>{setDevicePreset(null);if(name==='leave')setCreateRequestKey(crypto.randomUUID());setEdit(null)}}><Plus size={18}/>{name==='employees'?'Add Employee':hrAssignLeave?'Assign leave':'Add '+cfg.singular}</button>; const deviceCatalogButton=name==='devices'?<button className="btn secondary" onClick={()=>setDeviceCatalog(true)}><Monitor size={17}/>Attendance sources</button>:null;
