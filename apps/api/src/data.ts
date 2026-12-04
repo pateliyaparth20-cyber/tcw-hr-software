@@ -1,3 +1,5 @@
+import {FieldValidationError} from '../../../packages/validation/field-errors';
+import {GstVerification,gstinToVerify} from './gst-verification';
 import {accountEmailAvailable,accountMobileAvailable,assertAccountEmailAvailable,assertSignupContactAvailability} from './contact-availability';
 import {signupPhone} from './signup-verification';
 import {confirmUserCreator} from './role-onboarding';
@@ -26,7 +28,7 @@ import {syncCompanyAccess} from './billing';
 import {sendPush} from './push';
 import {validateCompanyProfile} from '../../../packages/validation/company-profile';
 export class DataService {
-  constructor(public db:Database){}
+  constructor(public db:Database,public gst=new GstVerification()){}
   private object(value:any):Record<string,any>{return value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};}
   private async trialRows(){
     await syncCompanyAccess(this.db);
@@ -102,13 +104,17 @@ export class DataService {
       const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;
       if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');
     }
+    const observed=await this.db.tenant.findUniqueOrThrow({where:{id:tid},select:{profile:true}});
+    const saved=this.object(observed.profile);
+    const checkedGstin=gstinToVerify(validateCompanyProfile(input.profile,saved),saved);
+    await this.gst.verify(checkedGstin);
     return this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tid}::uuid FOR UPDATE`;
       const before=await tx.tenant.findUniqueOrThrow({where:{id:tid}});
       const previous=this.object(before.profile);
-      let profile;
-      try{profile={...previous,...validateCompanyProfile(input.profile,previous)};}
-      catch(error){throw new BadRequestException((error as Error).message);}
+      const profile={...previous,...validateCompanyProfile(input.profile,previous)};
+      const requiredGstin=gstinToVerify(profile,previous);
+      if(requiredGstin&&requiredGstin!==checkedGstin)throw new FieldValidationError({taxId:'Company details changed. Save again to verify the GSTIN.'},409);
       const after=await tx.tenant.update({where:{id:tid},data:{...input,profile}});
       await audit(tx,ctx,'COMPANY_UPDATED','company',tid,before,after);
       return after;

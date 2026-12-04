@@ -6,13 +6,14 @@ import {seed} from '../../prisma/seed';
 import {createApp} from '../../apps/api/src/app';
 import {hashPassword} from '../../packages/auth';
 import {attendanceWorkdayDate,zonedMinute} from '../../packages/attendance-engine';
+import {GstVerification} from '../../apps/api/src/gst-verification';
 import {refreshTenantCurrentNoPunchAttendance} from '../../apps/api/src/attendance-automation';
 test('API workflows and tenant isolation against embedded PostgreSQL',async t=>{
  process.env.NODE_ENV='test';process.env.REPORTS_MAINTENANCE='false';process.env.APP_ORIGINS='http://localhost:3000,http://localhost:3001';
  const fixture=await embeddedDatabase();const db=fixture.db;
  await seed(db,{adminEmail:'admin@example.test',adminPassword:'test-admin-strong-password',ownerEmail:'owner@example.test',ownerPassword:'test-owner-strong-password',companyCode:'ALPHA'});
  await db.tenant.update({where:{code:'ALPHA'},data:{plan:'ENTERPRISE'}});
- const {app,io}=await createApp(db);await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address();const base=`http://127.0.0.1:${address.port}/api/`;
+ const {app,api,io}=await createApp(db);await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address();const base=`http://127.0.0.1:${address.port}/api/`;
   type Auth={cookie:string;csrf:string;scope:'TENANT'|'PLATFORM'};
   async function call(path:string,method='GET',body?:any,auth?:Auth){const origin=auth?.scope==='PLATFORM'?'http://localhost:3001':'http://localhost:3000';const response=await fetch(base+path,{method,headers:{Origin:origin,...(body!==undefined?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.csrf,'X-PeopleOS-Portal':auth.scope}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});const text=await response.text();let data:any;try{data=JSON.parse(text)}catch{data=text}return {status:response.status,data,response};}
   async function login(email:string,password:string,companyCode?:string){const scope:'TENANT'|'PLATFORM'=companyCode?'TENANT':'PLATFORM';const r=await call('auth/login','POST',{email,password,...(companyCode?{companyCode}:{})});assert.equal(r.status,200,JSON.stringify(r.data));return {cookie:r.response.headers.get('set-cookie')!.split(';')[0],csrf:r.data.csrf,scope};}
@@ -52,17 +53,42 @@ test('API workflows and tenant isolation against embedded PostgreSQL',async t=>{
    const patch={name:before.name,currency:before.currency,timezone:before.timezone,profile:{industry:'Information Technology',country:'India',registrationNumber:'',taxId:'',pan:''}};
    const rejected=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29AACCR7832C1ZA'}},alpha);
    assert.equal(rejected.status,400);
-   assert.match(JSON.stringify(rejected.data),/GSTIN/);
+   assert.match(rejected.data.fields.taxId,/GSTIN/);
    const manual=await call('company','PATCH',{...patch,profile:{...patch.profile,companyType:'Private Limited',registrationNumber:'not-a-cin'}},alpha);
    assert.equal(manual.status,400);
    const blank=await call('company','PATCH',patch,alpha);
    assert.equal(blank.status,200,JSON.stringify(blank.data));
    assert.equal(blank.data.profile.signupSource,'SELF_SERVICE');
    assert.equal(blank.data.profile.trialFollowupStatus,'CONTACTED');
-   const valid=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29aaccr7832c1zd',pan:'aaccr7832c'}},alpha);
-   assert.equal(valid.status,200,JSON.stringify(valid.data));
-   assert.equal(valid.data.profile.taxId,'29AACCR7832C1ZD');
-   await db.tenant.update({where:{id:alphaTenant},data:{profile:before.profile as any}});
+   const oldId=process.env.CASHFREE_GST_CLIENT_ID,oldSecret=process.env.CASHFREE_GST_CLIENT_SECRET;
+   delete process.env.CASHFREE_GST_CLIENT_ID;delete process.env.CASHFREE_GST_CLIENT_SECRET;
+   const unavailable=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29AACCR7832C1ZD'}},alpha);
+   assert.equal(unavailable.status,503);assert.match(unavailable.data.fields.taxId,/unavailable/);
+   process.env.CASHFREE_GST_CLIENT_ID='synthetic-id';process.env.CASHFREE_GST_CLIENT_SECRET='synthetic-secret';
+   let response:Record<string,unknown>={valid:false};
+   api.data.gst=new GstVerification(async (url, options)=>{
+    assert.equal(url,'https://api.cashfree.com/verification/gstin');
+    assert.deepEqual(JSON.parse(String(options?.body)),{GSTIN:'29AACCR7832C1ZD'});
+    return Response.json(response);
+   });
+   try{
+    const provided={...patch,profile:{...patch.profile,taxId:'29AACCR7832C1ZD'}};
+    const missing=await call('company','PATCH',provided,alpha);
+    assert.equal(missing.status,400);assert.match(missing.data.fields.taxId,/not found/);
+    response={GSTIN:'29AACCR7832C1ZD',valid:true,gst_in_status:'Cancelled'};
+    const cancelled=await call('company','PATCH',provided,alpha);
+    assert.equal(cancelled.status,400);assert.match(cancelled.data.fields.taxId,/active registration/);
+    assert.equal((await call('company','GET',undefined,alpha)).data.profile.taxId,'');
+    response={GSTIN:'29AACCR7832C1ZD',valid:true,gst_in_status:'Active'};
+    const valid=await call('company','PATCH',{...patch,profile:{...patch.profile,taxId:'29aaccr7832c1zd',pan:'aaccr7832c'}},alpha);
+    assert.equal(valid.status,200,JSON.stringify(valid.data));
+    assert.equal(valid.data.profile.taxId,'29AACCR7832C1ZD');
+   }finally{
+    if(oldId===undefined)delete process.env.CASHFREE_GST_CLIENT_ID;else process.env.CASHFREE_GST_CLIENT_ID=oldId;
+    if(oldSecret===undefined)delete process.env.CASHFREE_GST_CLIENT_SECRET;else process.env.CASHFREE_GST_CLIENT_SECRET=oldSecret;
+    api.data.gst=new GstVerification();
+    await db.tenant.update({where:{id:alphaTenant},data:{profile:before.profile as any}});
+   }
   });
   await t.test('employee permissions and personal scope are enforced',async()=>{assert.equal((await call('employees','POST',employeeInput,self)).status,403);assert.equal((await call('payroll','POST',{month:'2026-08'},self)).status,403);const rows=await call('employees','GET',undefined,self);assert.equal(rows.data.items.length,1);assert.equal(rows.data.items[0].id,a.data.id);assert.equal((await call('users','GET',undefined,self)).status,403)});
   await t.test('people summaries span all pages and filters while facets and profiles stay tenant scoped',async()=>{

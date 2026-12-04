@@ -1,3 +1,5 @@
+import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
+import {gstinToVerify} from './gst-verification';
 import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
 import {CloudStorage} from './cloud-storage';
 import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../packages/plan-access';
@@ -441,12 +443,17 @@ export class Api {
           if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');
         }
         const {logo,...details}=input;
+        const observed=await this.db.platformSetting.findUnique({where:{key:'platform-profile'}});
+        const savedDetails=observed?.value as typeof details??{};
+        const checkedGstin=gstinToVerify(validateCompanyProfile(details,savedDetails),savedDetails);
+        await this.data.gst.verify(checkedGstin);
         return this.db.$transaction(async tx=>{
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('platform-profile'))`;
           const previous=await tx.platformSetting.findUnique({where:{key:'platform-profile'}});
-          let profile;
-          try{profile=validateCompanyProfile(details,previous?.value as typeof details??{});}
-          catch(error){throw new BadRequestException((error as Error).message);}
+          const current=previous?.value as typeof details??{};
+          const profile=validateCompanyProfile(details,current);
+          const requiredGstin=gstinToVerify(profile,current);
+          if(requiredGstin&&requiredGstin!==checkedGstin)throw new FieldValidationError({taxId:'Company details changed. Save again to verify the GSTIN.'},409);
           const profileRow=await tx.platformSetting.upsert({where:{key:'platform-profile'},update:{value:profile},create:{key:'platform-profile',value:profile}});
           const branding=await tx.platformSetting.findUnique({where:{key:'branding'}});
           const updatedBranding={...(branding?.value as object??{}),logo:logo??null};
@@ -635,8 +642,13 @@ class RootController {
     try{const result=await this.api.handle(req,res);if(result!==undefined&&!res.headersSent)res.json(result);if(!['GET','HEAD'].includes(req.method)&&res.statusCode<400){try{const ctx=await authenticate(this.api.db,{...req,method:'GET'} as Request);this.api.io?.to(ctx.tenantId??'PLATFORM').emit('changed',{resource:req.path.split('/')[2]});}catch{}}}
     catch(e:any){
       if(res.headersSent)return;
-      let status=500,message='Something went wrong. Please try again.';
-      if(e instanceof ZodError){status=400;message=e.issues.map(i=>`${i.path.join('.')||'Input'}: ${i.message}`).join('; ');}
+      let status=500,message='Something went wrong. Please try again.',fields:FieldErrors|undefined;
+      if(e instanceof ZodError){
+        status=400;fields=Object.create(null) as FieldErrors;
+        for(const issue of e.issues){const path=issue.path.join('.');if(path)fields[path]??=issue.message;}
+        message=e.issues.map(i=>`${i.path.join('.')||'Input'}: ${i.message}`).join('; ');
+      }
+      else if(e instanceof FieldValidationError){status=e.status;message=e.message;fields=e.fields;}
       else if(e instanceof HttpException){status=e.getStatus();message=e.message;}
       else if(e.code==='P2002'){status=409;message='A record with these details already exists.';}
       else if(e.code==='P2003'){status=409;message='Cannot delete this record because it is already being used by other data. Remove or reassign the linked records first; nothing has been deleted.';}
@@ -645,7 +657,7 @@ class RootController {
       else if(e.code==='LIMIT_FILE_SIZE'){status=400;message='Maximum file size is 10 MB.';}
       else if(e.message?.startsWith('Payroll cannot')||e.message==='Deductions exceed pay'){status=400;message=e.message;}
       if(status===500)console.error('Request failed',process.env.NODE_ENV==='test'?e.message:(e.code??e.name));
-      res.status(status).json({message});
+      res.status(status).json({message,...(fields?{fields}:{})});
     }
   }
 }

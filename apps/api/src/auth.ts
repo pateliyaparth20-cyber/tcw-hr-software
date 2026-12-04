@@ -1,3 +1,4 @@
+import {FieldValidationError} from '../../../packages/validation/field-errors';
 import {roleOnboardingStage} from './role-onboarding';
 import {assertSignupContactAvailability} from './contact-availability';
 import {verifySecondFactor} from './two-factor';
@@ -164,9 +165,9 @@ export class AuthService {
       const lockedUntil=failures>=10?new Date(+now+15*60000):null;
       await tx.loginAttempt.upsert({where:{key},create:{key,failures,lockedUntil},update:{failures,lockedUntil}});
     });
-    const result={message:'Check that you used the registered email address. A reset link is available only when your details match an active account.'};
+    const result={message:'If this email matches an active account, a password reset link will arrive by email.'};
     const company=input.companyCode?await this.db.tenant.findUnique({where:{code:input.companyCode}}):null;
-    if(input.companyCode&&!company)throw new BadRequestException('Company Code: Enter the code provided by your HR team.');
+    if(input.companyCode&&!company)throw new FieldValidationError({companyCode:'Company Code not found. Enter the code provided by your HR team.'},400,'Company Code: Enter the code provided by your HR team.');
     if(company&&(company.status==='ARCHIVED'||company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING'))return result;
     const scope=company?'TENANT':'PLATFORM';
     const users=await this.db.user.findMany({
