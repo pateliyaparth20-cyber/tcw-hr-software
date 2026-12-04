@@ -9,6 +9,7 @@ export async function accountEmailAvailable(tx:Prisma.TransactionClient,email:st
   const duplicate=await tx.user.findFirst({
     where:{...(owner.id?{id:{not:owner.id}}:{}),OR:[
       {verifiedEmail:email.toLowerCase()},
+      {onboardingMobile:{not:null},email:{equals:email,mode:'insensitive'}},
       ...(owner.tenantId===undefined?[]:[{tenantId:owner.tenantId,email:{equals:email,mode:'insensitive' as const}}]),
     ]},
     select:{id:true},
@@ -24,7 +25,7 @@ export async function accountMobileAvailable(tx:Prisma.TransactionClient,mobile:
   const mobileLock='account-mobile:'+mobile;
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${mobileLock}, 0))`;
   return !await tx.user.findFirst({
-    where:{registeredMobile:mobile,...(userId?{id:{not:userId}}:{})},select:{id:true},
+    where:{OR:[{registeredMobile:mobile},{onboardingMobile:mobile}],...(userId?{id:{not:userId}}:{})},select:{id:true},
   });
 }
 

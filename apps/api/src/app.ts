@@ -1,3 +1,4 @@
+import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
 import {CloudStorage} from './cloud-storage';
 import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../packages/plan-access';
 import {pricedPlan,isPlanDowngrade} from '../../../packages/subscription-policy';
@@ -75,10 +76,11 @@ function allowedAppOrigin(origin:string|undefined){
   return configured.includes(origin)||localLanOrigin(origin);
 }
 export class Api {
-  billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
+  roleOnboarding:RoleOnboarding;billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
   whatsapp:WhatsApp;
-  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
+  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
+    this.roleOnboarding=new RoleOnboarding(this.db);this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
   async handle(req:Request,res:Response){
     const parts=req.path.replace(/^\/api\/?/,'').split('/').filter(Boolean),[resource,key,action]=parts;
     const method=req.method;
@@ -120,6 +122,19 @@ export class Api {
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);
     }
     const ctx=await authenticate(this.db,req);
+    const onboarding=roleOnboardingStage(ctx.user);
+    if(onboarding){
+      if(resource==='auth'&&key==='role-onboarding'&&method==='POST')return this.roleOnboarding.handle(ctx,action,req.body);
+      if(resource==='auth'&&key==='me'&&!action&&method==='GET'){
+        const company=ctx.tenantId?await this.db.tenant.findUnique({where:{id:ctx.tenantId},select:{id:true,name:true,code:true,logo:true}}):null;
+        return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,company};
+      }
+      const allowed=resource==='auth'&&!action&&(
+        (key==='logout'&&method==='POST')||
+        (onboarding==='password'&&key==='change-password'&&method==='POST')
+      );
+      if(!allowed)throw new ForbiddenException('Finish setting up your account to open the workspace.');
+    }
     if(resource==='auth'&&key==='whatsapp-notifications'&&!action&&(method==='GET'||method==='PUT'))return whatsappEmailPreference(this.db,ctx,method,req.body);
     if(resource==='devices'&&key==='employee-logins'&&!action&&method==='GET'){
       requirePermission(ctx,'devices','VIEW');
@@ -691,6 +706,7 @@ export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCa
     const header=socket.handshake.headers.cookie??'';const cookies=Object.fromEntries(header.split(';').map(s=>s.trim().split('=')));
     const headers={...socket.handshake.headers,...(process.env.NODE_ENV!=='production'&&socket.handshake.auth?.localSessionToken?{'x-tcw-local-session':String(socket.handshake.auth.localSessionToken)}:{})};
     const ctx=await authenticate(db,{cookies,headers,method:'GET',ip:socket.handshake.address} as Request);
+    if(roleOnboardingStage(ctx.user)){next(new Error('Finish setting up your account.'));return;}
     socket.data.ctx=ctx;next();
   }catch{next(new Error('Authentication required.'));}});
   io.on('connection',socket=>{const ctx:Context=socket.data.ctx;socket.join(ctx.tenantId??'PLATFORM');let timer:ReturnType<typeof setTimeout>|undefined;const scheduleExpiry=()=>{const delay=sessionExpiryTimerDelay(ctx.session.expiresAt);if(delay<=0){socket.disconnect(true);return;}timer=setTimeout(scheduleExpiry,delay);timer.unref();};scheduleExpiry();socket.on('disconnect',()=>{if(timer)clearTimeout(timer)});});

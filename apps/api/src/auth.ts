@@ -1,3 +1,4 @@
+import {roleOnboardingStage} from './role-onboarding';
 import {assertSignupContactAvailability} from './contact-availability';
 import {verifySecondFactor} from './two-factor';
 import { BadRequestException, ForbiddenException, UnauthorizedException, HttpException, ConflictException } from '@nestjs/common';
@@ -15,7 +16,7 @@ import {queueSignupWhatsAppWelcome} from './whatsapp-email-notices';
 const dummyHash=hashPassword('unusable-dummy-password');
 export class AuthService {
   constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
-  publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,permissions:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
+  publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,...(roleOnboardingStage(user)?{roleOnboarding:roleOnboardingStage(user)}:{}),permissions:roleOnboardingStage(user)?[]:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
   private async setSession(user:any,req:Request,res:Response,remember:boolean){
     const raw=token(),csrf=token();
     const expiresAt=new Date(Date.now()+(remember?30:1)*86400000);
@@ -233,7 +234,22 @@ export class AuthService {
   async change(ctx:Context,body:unknown,res:Response){
     const input=z.object({currentPassword:z.string().max(128),password}).strict().parse(body);
     if(!await verifyPassword(input.currentPassword,ctx.user.passwordHash))throw new BadRequestException('Current password is incorrect.');
+    const onboarding=roleOnboardingStage(ctx.user);
+    if(onboarding==='contacts')throw new ForbiddenException('Verify your email and WhatsApp number first.');
+    if(onboarding&&input.currentPassword===input.password)throw new BadRequestException('Choose a new password different from the current password.');
     const passwordHash=await hashPassword(input.password);
+    if(onboarding){
+      await this.db.$transaction(async tx=>{
+        const updated=await tx.user.updateMany({
+          where:{id:ctx.user.id,passwordHash:ctx.user.passwordHash,onboardingMobile:ctx.user.onboardingMobile,registeredMobile:ctx.user.onboardingMobile,verifiedEmail:ctx.user.email},
+          data:{passwordHash,onboardingMobile:null,mustChangePassword:false},
+        });
+        if(updated.count!==1)throw new ConflictException('Account details changed. Sign in again.');
+        await tx.session.deleteMany({where:{userId:ctx.user.id}});
+        await tx.auditLog.create({data:{tenantId:ctx.tenantId,actorId:ctx.user.id,action:'FIRST_PASSWORD_SET',entity:'auth',entityId:ctx.user.id}});
+      });
+      return this.clearPasswordChangeSession(ctx,res);
+    }
     if(ctx.user.role.code==='EMPLOYEE'){
       const updated=await this.db.$transaction(async tx=>{
         const user=await tx.user.update({where:{id:ctx.user.id},data:{passwordHash,mustChangePassword:false},include:{role:true}});
@@ -244,6 +260,12 @@ export class AuthService {
       return {message:'Password changed. Continue to your workspace.',user:this.publicUser(updated)};
     }
     await this.db.$transaction([this.db.user.update({where:{id:ctx.user.id},data:{passwordHash,mustChangePassword:false}}),this.db.session.deleteMany({where:{userId:ctx.user.id}})]);
-    const names=ctx.user.role.scope==='PLATFORM'?[sessionCookieName('PLATFORM'),'tcw_admin_session','peopleos_session']:[sessionCookieName('TENANT'),'tcw_hr_session','peopleos_session'];for(const name of names)res.clearCookie(name,{path:'/'});return {message:'Password changed. Please sign in again.'};
+    return this.clearPasswordChangeSession(ctx,res);
+  }
+
+  private clearPasswordChangeSession(ctx:Context,res:Response){
+    const names=ctx.user.role.scope==='PLATFORM'?[sessionCookieName('PLATFORM'),'tcw_admin_session','peopleos_session']:[sessionCookieName('TENANT'),'tcw_hr_session','peopleos_session'];
+    for(const name of names)res.clearCookie(name,{path:'/'});
+    return {message:'Password changed. Please sign in again.'};
   }
 }

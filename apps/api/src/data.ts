@@ -1,5 +1,6 @@
-import {accountEmailAvailable,assertAccountEmailAvailable,assertSignupContactAvailability} from './contact-availability';
+import {accountEmailAvailable,accountMobileAvailable,assertAccountEmailAvailable,assertSignupContactAvailability} from './contact-availability';
 import {signupPhone} from './signup-verification';
+import {confirmUserCreator} from './role-onboarding';
 import {effectiveCompanyLogo} from '../../../packages/branding';
 import {isPlanDowngrade} from '../../../packages/subscription-policy';
 import {recordSubscriptionInvoice} from './subscription-invoices';
@@ -460,36 +461,43 @@ export class DataService {
   async users(ctx:Context,method:string,body?:unknown,recordId?:string){
     const tid=tenant(ctx);requirePermission(ctx,'users',method==='GET'?'VIEW':'MANAGE');
     if(method==='GET')return {items:await this.db.user.findMany({where:{tenantId:tid,role:{code:{notIn:['EMPLOYEE','MANAGER','TEAM_LEADER']}}},select:{id:true,name:true,email:true,loginId:true,active:true,employeeId:true,role:{select:{code:true,name:true}},createdAt:true}})};
-    const input=z.object({name:z.string().min(1).max(200),email:z.email().transform(v=>v.toLowerCase()).optional(),loginId:z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9._-]+$/).optional(),password:password.optional(),role:z.string(),employeeId:id.nullable().optional(),active:z.boolean().default(true)}).strict().parse(body);
+    const input=z.object({name:z.string().min(1).max(200),email:z.email().transform(v=>v.toLowerCase()).optional(),loginId:z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9._-]+$/).optional(),currentPassword:z.string().min(1).max(128).optional(),mobile:signupPhone.optional(),role:z.string(),employeeId:id.nullable().optional(),active:z.boolean().default(true)}).strict().parse(body);
     const role=await this.db.role.findUnique({where:{code:input.role}});
     if(!role||role.scope!=='TENANT')throw new BadRequestException('Invalid company role.');
     if(['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(input.role))throw new BadRequestException('Employee access is managed from People → Employee App Access.');
     if(input.employeeId)throw new BadRequestException('Linked employee accounts are managed from People → Employee App Access.');
     if(recordId===ctx.user.id&&(!input.active||input.role!=='COMPANY_OWNER'))throw new BadRequestException('You cannot remove your own owner access.');
+    if(!recordId){
+      if(!input.currentPassword)throw new BadRequestException('Enter your current password.');
+      if(!input.mobile)throw new BadRequestException('Enter the new user’s WhatsApp number with country code.');
+      await confirmUserCreator(this.db,ctx,input.currentPassword);
+    }else if(input.mobile||input.currentPassword){
+      throw new BadRequestException('The user can update their contacts from My profile.');
+    }
+    const temporaryPassword=recordId?null:temporaryPassword8();
+    const passwordHash=temporaryPassword?await hashPassword(temporaryPassword):null;
     return this.db.$transaction(async tx=>{
       const before=recordId?await tx.user.findFirst({where:{id:id.parse(recordId),tenantId:tid},include:{role:{select:{code:true}}}}):null;
       if(recordId&&!before)throw new NotFoundException();
       if(before&&input.email&&before.email.toLowerCase()!==input.email)
         throw new BadRequestException('The account owner must verify a new email address in My profile.');
-      if(before&&input.password)
-        throw new BadRequestException('Use My security or the password reset link to change this password.');
       const email=before?.email??input.email;
       if(!email)throw new BadRequestException('Email address is required to create an account.');
-      if(!before)await assertAccountEmailAvailable(tx,email,{tenantId:tid});
-      const generatedPassword=!before&&!input.password?temporaryPassword8():null;
-      const initialPassword=input.password??generatedPassword??undefined;
-      const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
-      const data={tenantId:tid,name:input.name,loginId:resolvedLoginId,roleId:role.id,employeeId:input.employeeId,active:input.active,...(initialPassword?{passwordHash:await hashPassword(initialPassword),mustChangePassword:!before}:{})};
-      const after=before?await tx.user.update({where:{id:before.id},data}):await tx.user.create({data:{...data,email,passwordHash:data.passwordHash!}});
-      if(before)await tx.session.deleteMany({where:{userId:before.id}});
-      if(!before&&initialPassword){
-        const company=await tx.tenant.findUnique({where:{id:tid}});
-        const employee=input.employeeId?await tx.employee.findFirst({where:{id:input.employeeId,tenantId:tid},select:{phone:true}}):null;
-        const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000').toString();
-        await tx.outbox.create({data:{tenantId:tid,kind:'EMAIL',payload:{type:'HR_USER_LOGIN',to:email,subject:`Welcome to ${company?.name??'TCW HR Software'} — your login details`,name:input.name,company:company?.name??'your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:initialPassword,loginUrl,installUrl:new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString(),text:`Welcome to ${company?.name??'TCW HR Software'}, ${input.name}. Your HR account is ready. Company Code: ${company?.code??''}. Login ID: ${resolvedLoginId}. Temporary Password: ${initialPassword}. Desktop: ${loginUrl}. Install app: ${new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString()}. You will be asked to change the password after first sign in.`}}});
-        if(employee?.phone)await tx.outbox.create({data:{tenantId:tid,kind:'SMS',payload:{to:employee.phone,template:'USER_LOGIN',company:company?.name??'Your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:initialPassword,loginUrl,text:`TCW HR login: Company ${company?.code??''}, User ${resolvedLoginId}, Temp Password ${initialPassword}. Login ${loginUrl}. Change password after first sign in.`}}});
+      if(!before){
+        await assertAccountEmailAvailable(tx,email,{tenantId:tid});
+        if(!await accountMobileAvailable(tx,input.mobile!))throw new ConflictException('Another account already uses this mobile number.');
       }
-      await audit(tx,ctx,'USER_UPDATED','users',after.id,before,after);const{passwordHash,...safe}=after;return {...safe,...(!before&&generatedPassword?{temporaryPassword:generatedPassword}:{})};
+      const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
+      const data={tenantId:tid,name:input.name,loginId:resolvedLoginId,roleId:role.id,employeeId:input.employeeId,active:input.active};
+      const after=before?await tx.user.update({where:{id:before.id},data}):await tx.user.create({data:{...data,email,passwordHash:passwordHash!,mustChangePassword:true,onboardingMobile:input.mobile}});
+      if(before)await tx.session.deleteMany({where:{userId:before.id}});
+      if(temporaryPassword){
+        const company=await tx.tenant.findUnique({where:{id:tid}});
+        const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000').toString();
+        await tx.outbox.create({data:{tenantId:tid,kind:'EMAIL',payload:{type:'HR_USER_LOGIN',to:email,subject:`Welcome to ${company?.name??'TCW HR Software'} — your login details`,name:input.name,company:company?.name??'your company',companyCode:company?.code??'',loginId:resolvedLoginId,tempPassword:temporaryPassword,loginUrl,installUrl:new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString(),text:`Welcome to ${company?.name??'TCW HR Software'}, ${input.name}. Your HR account is ready. Company Code: ${company?.code??''}. Login ID: ${resolvedLoginId}. Temporary Password: ${temporaryPassword}. Desktop: ${loginUrl}. Install app: ${new URL('/login?install=1',process.env.WEB_URL??'https://hr.techcyberwarrior.in').toString()}. At first sign-in, verify your email and WhatsApp number and create a new password.`}}});
+      }
+      await audit(tx,ctx,before?'USER_UPDATED':'USER_CREATED','users',after.id,undefined,{role:input.role});
+      return {id:after.id,name:after.name,email:after.email,loginId:after.loginId,active:after.active};
     });
   }
   async platformResource(ctx:Context,type:string,method:string,recordId?:string,body?:unknown,query:any={}){

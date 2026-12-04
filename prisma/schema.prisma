@@ -51,6 +51,7 @@ model User {
   mustChangePassword Boolean   @default(false)
   dateOfBirth        DateTime? @db.Date @map("date_of_birth")
   verifiedEmail      String?   @map("verified_email")
+  onboardingMobile   String?   @map("onboarding_mobile")
   registeredMobile   String?   @map("registered_mobile")
   whatsappNotificationPhone String? @map("whatsapp_notification_phone")
   whatsappNotificationConsentAt DateTime? @map("whatsapp_notification_consent_at")
@@ -64,6 +65,7 @@ model User {
   @@index([email])
   @@index([verifiedEmail])
   @@index([registeredMobile])
+  @@index([onboardingMobile])
   @@index([loginId])
   @@map("users")
 }
