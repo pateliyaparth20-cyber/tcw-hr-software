@@ -26,7 +26,8 @@
  grid-template-columns:auto minmax(0,1fr) auto;
  align-items:center;
  gap:6px;
- inline-size:min(100%,420px);
+ inline-size:100%;
+ max-inline-size:420px;
  min-inline-size:0;
  min-block-size:30px;
  padding-inline:9px 3px;
@@ -88,15 +89,15 @@
  margin-block-start:4px;
 }
 @media(max-width:760px) {
- .topbar:has(>.plan-expiry-notice) {
+ html body .tenant-shell.navigation-design .topbar:has(>.plan-expiry-notice) {
   display:grid!important;
   grid-template-columns:minmax(0,1fr) auto;
-  grid-template-rows:58px auto;
+  grid-template-rows:54px auto;
   height:auto!important;
   min-height:0!important;
   row-gap:0!important;
   padding-bottom:6px!important;
  }
- .topbar:has(>.plan-expiry-notice)>.header-right {grid-column:2;grid-row:1}
- .topbar>.plan-expiry-notice {grid-column:1/-1;grid-row:2;justify-self:center}
+ html body .tenant-shell.navigation-design .topbar:has(>.plan-expiry-notice)>.header-right {grid-column:2;grid-row:1}
+ html body .tenant-shell.navigation-design .topbar>.plan-expiry-notice {grid-column:1/-1;grid-row:2;justify-self:center}
 }
