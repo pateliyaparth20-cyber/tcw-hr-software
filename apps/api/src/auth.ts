@@ -1,3 +1,5 @@
+import {planAllowsResource} from '../../../packages/plan-access';
+import type {Tenant} from '@prisma/client';
 import {FieldValidationError} from '../../../packages/validation/field-errors';
 import {roleOnboardingStage} from './role-onboarding';
 import {assertSignupContactAvailability} from './contact-availability';
@@ -18,7 +20,7 @@ const dummyHash=hashPassword('unusable-dummy-password');
 export class AuthService {
   constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
   publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,...(roleOnboardingStage(user)?{roleOnboarding:roleOnboardingStage(user)}:{}),permissions:roleOnboardingStage(user)?[]:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
-  private async setSession(user:any,req:Request,res:Response,remember:boolean){
+  private async setSession(user:any,req:Request,res:Response,remember:boolean,company:Tenant|null){
     const raw=token(),csrf=token();
     const expiresAt=new Date(Date.now()+(remember?30:1)*86400000);
     await this.db.session.create({data:{tenantId:user.tenantId,userId:user.id,tokenHash:digest(raw),csrf,expiresAt,userAgent:String(req.headers['user-agent']??'').slice(0,300),ip:req.ip??''}});
@@ -30,7 +32,10 @@ export class AuthService {
     res.cookie(cookieName,raw,{...cookieOptions,...(remember?{expires:expiresAt}:{})});
     const legacyNames=user.role.scope==='PLATFORM'?['peopleos_session','tcw_admin_session']:['peopleos_session','tcw_hr_session'];
     for(const legacy of legacyNames)res.clearCookie(legacy,{path:'/'});
-    return {user:this.publicUser(user),csrf,...(process.env.NODE_ENV==='production'?{}:{localSessionToken:raw})};
+    const identity=this.publicUser(user);
+    if(company)identity.permissions=identity.permissions.filter((permission:string)=>planAllowsResource(company.plan,permission.split(':')[0]));
+    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo}:company;
+    return {user:identity,csrf,company:workspace,sessionExpiresAt:expiresAt.toISOString(),...(process.env.NODE_ENV==='production'?{}:{localSessionToken:raw})};
   }
   async startProxy(ctx:Context,body:unknown){
     platform(ctx);requirePermission(ctx,'tenants','VIEW');
@@ -106,7 +111,7 @@ export class AuthService {
     if(security?.enabled){if(!input.twoFactorCode)return {twoFactorRequired:true};await verifySecondFactor(this.db,user.id,input.twoFactorCode);}
     await this.db.loginAttempt.deleteMany({where:{key}});
     await this.db.auditLog.create({data:{tenantId:user.tenantId,actorId:user.id,action:'LOGIN_SUCCEEDED',entity:'auth',ip:req.ip}});
-    return this.setSession(user,req,res,input.remember);
+    return this.setSession(user,req,res,input.remember,company);
   }
   async signup(body:unknown,req:Request,res:Response){
     if(process.env.PUBLIC_SIGNUP_ENABLED==='false')throw new ForbiddenException('Public signup is currently disabled. Contact TCW HR Software sales.');
