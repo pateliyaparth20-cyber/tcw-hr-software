@@ -1,3 +1,4 @@
+import {assertSignupContactAvailability} from './contact-availability';
 import {createHmac,randomInt,randomUUID} from 'node:crypto';
 import {BadRequestException,ForbiddenException,HttpException,ServiceUnavailableException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
@@ -47,6 +48,7 @@ export class SignupVerification {
     if(process.env.PUBLIC_SIGNUP_ENABLED==='false')throw new ForbiddenException('Public signup is currently disabled.');
     const template=otpTemplate();
     const {ownerEmail,phone}=challenge.parse(body);
+    await this.db.$transaction(tx=>assertSignupContactAvailability(tx,ownerEmail,phone));
     const emailHash=hash('email:'+ownerEmail),phoneHash=hash('phone:'+phone),sourceHash=hash('source:'+ip);
     const id=randomUUID(),emailCode=code();
     let whatsappCode=code();

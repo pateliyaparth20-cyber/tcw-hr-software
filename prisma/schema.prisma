@@ -49,6 +49,7 @@ model User {
   employeeId         String?   @db.Uuid
   active             Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
+  dateOfBirth        DateTime? @db.Date @map("date_of_birth")
   verifiedEmail      String?   @map("verified_email")
   registeredMobile   String?   @map("registered_mobile")
   whatsappNotificationPhone String? @map("whatsapp_notification_phone")
@@ -61,6 +62,8 @@ model User {
   @@unique([tenantId, email])
   @@unique([tenantId, loginId])
   @@index([email])
+  @@index([verifiedEmail])
+  @@index([registeredMobile])
   @@index([loginId])
   @@map("users")
 }

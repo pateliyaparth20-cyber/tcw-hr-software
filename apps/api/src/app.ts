@@ -238,18 +238,19 @@ export class Api {
           }
         }
         const employee=ctx.user.employeeId?await this.db.employee.findFirst({where:{id:ctx.user.employeeId,tenantId:ctx.tenantId??undefined,deletedAt:null},select:{id:true,employeeCode:true,firstName:true,lastName:true,email:true,phone:true,photo:true,departmentId:true,branchId:true,shiftId:true,designation:true,employmentType:true,status:true,joiningDate:true,personal:true}}):null;
+        const profileDetails={...this.auth.publicUser(profileUser),dateOfBirth:ctx.session.proxyParentSessionId?null:profileUser.dateOfBirth?.toISOString().slice(0,10)??null};
         if(employee&&ctx.tenantId){
           const [department,branch,shift]=await Promise.all([
             employee.departmentId?this.db.department.findFirst({where:{id:employee.departmentId,tenantId:ctx.tenantId},select:{name:true}}):null,
             employee.branchId?this.db.branch.findFirst({where:{id:employee.branchId,tenantId:ctx.tenantId},select:{name:true,location:true,city:true}}):null,
             employee.shiftId?this.db.shift.findFirst({where:{id:employee.shiftId,tenantId:ctx.tenantId},select:{name:true}}):null
           ]);
-          return {user:this.auth.publicUser(profileUser),employee:{...employee,departmentName:department?.name??'',branchName:branch?.name??'',branchLocation:branch?.location??'',branchCity:branch?.city??'',shiftName:shift?.name??''}};
+          return {user:profileDetails,employee:{...employee,departmentName:department?.name??'',branchName:branch?.name??'',branchLocation:branch?.location??'',branchCity:branch?.city??'',shiftName:shift?.name??''}};
         }
-        return {user:this.auth.publicUser(profileUser),employee};
+        return {user:profileDetails,employee};
       }
       if(key==='profile'&&method==='PATCH'){
-        const input=z.object({name:z.string().trim().min(1).max(120),email:z.string().trim().email().max(200).optional(),avatar:z.string().max(8_000_000).nullable().optional()}).strict().parse(body);
+        const input=z.object({name:z.string().trim().min(1).max(120),email:z.string().trim().email().max(200).optional(),avatar:z.string().max(8_000_000).nullable().optional(),dateOfBirth:z.iso.date().refine(value=>value<=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'}),'Enter a date of birth that is today or earlier.').nullable().optional()}).strict().parse(body);
         if(input.avatar){
           if(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.avatar))throw new BadRequestException('Use a PNG or JPEG profile photo up to 5 MB.');
           const raw=Buffer.from(input.avatar.split(',')[1],'base64');
@@ -258,12 +259,12 @@ export class Api {
           if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG profile photo up to 5 MB.');
         }
         const before=await this.db.user.findUniqueOrThrow({where:{id:ctx.user.id}});
-        const {email,...details}=input;
+        const {email,dateOfBirth,...details}=input;
         if(email&&email.toLowerCase()!==before.email.toLowerCase())
           throw new BadRequestException('Verify your email address from My profile before changing it.');
-        const after=await this.db.user.update({where:{id:ctx.user.id},data:details});
-        await audit(this.db,ctx,'ACCOUNT_PROFILE_UPDATED','users',after.id,before,after);
-        return {user:this.auth.publicUser({...after,role:ctx.user.role} as any)};
+        const after=await this.db.user.update({where:{id:ctx.user.id},data:{...details,...(dateOfBirth===undefined?{}:{dateOfBirth:dateOfBirth?new Date(dateOfBirth):null})}});
+        await audit(this.db,ctx,'ACCOUNT_PROFILE_UPDATED','users',after.id,undefined,{dateOfBirthChanged:+(before.dateOfBirth??0)!==+(after.dateOfBirth??0)});
+        return {user:{...this.auth.publicUser({...after,role:ctx.user.role}),dateOfBirth:after.dateOfBirth?.toISOString().slice(0,10)??null}};
       }
       if(key==='logout'&&method==='POST')return this.auth.logout(ctx,res);
       if(key==='change-password'&&method==='POST')return this.auth.change(ctx,body,res);

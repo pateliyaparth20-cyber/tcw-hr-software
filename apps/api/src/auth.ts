@@ -1,3 +1,4 @@
+import {assertSignupContactAvailability} from './contact-availability';
 import {verifySecondFactor} from './two-factor';
 import { BadRequestException, ForbiddenException, UnauthorizedException, HttpException, ConflictException } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -111,6 +112,7 @@ export class AuthService {
     const verificationRequired=signupVerificationStatus().required;
     if(verificationRequired&&!input.verification)throw new BadRequestException('Verify your email and WhatsApp number before creating the workspace.');
     const normalizedPhone=input.verification?signupPhone.parse(input.phone):input.phone;
+    const accountMobile=signupPhone.safeParse(normalizedPhone);
     const verifiedId=input.verification?await this.signupVerification.verify(input.verification,input.ownerEmail,normalizedPhone):null;
     const whatsappPhone=input.whatsappConsent&&verifiedId?normalizedPhone:null;
     const throttleKey=digest(`public-signup:${req.ip??'unknown'}`),recent=await this.db.loginAttempt.findUnique({where:{key:throttleKey}});
@@ -122,6 +124,7 @@ export class AuthService {
     const trialDays=Math.max(1,Math.min(30,Number(process.env.TRIAL_DAYS??3)||3)),trialEndsAt=new Date(Date.now()+trialDays*86400000),temporaryPassword=temporaryPassword8(),passwordHash=await hashPassword(temporaryPassword);
     const whatsappNotificationConsentAt=whatsappPhone?new Date():null;
     const created=await this.db.$transaction(async tx=>{
+      await assertSignupContactAvailability(tx,input.ownerEmail,accountMobile.success?accountMobile.data:null);
       if(verifiedId)await this.signupVerification.consume(tx,verifiedId);
       const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,...(verifiedId?{signupContactsVerifiedAt:new Date().toISOString()}:{}),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
       const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);

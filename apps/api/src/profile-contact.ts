@@ -1,3 +1,4 @@
+import {accountMobileAvailable,assertAccountEmailAvailable} from './contact-availability';
 import {randomUUID} from 'node:crypto';
 import {BadRequestException,ConflictException,ForbiddenException,HttpException,ServiceUnavailableException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
@@ -29,11 +30,11 @@ function binding(user:CurrentContact,input:Contact){
 }
 
 async function assertAvailable(tx:Prisma.TransactionClient,ctx:Context,input:Contact){
-  if(input.channel!=='email')return;
-  const emailLock=`profile-email:${ctx.tenantId}:${input.destination}`;
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${emailLock}, 0))`;
-  const duplicate=await tx.user.findFirst({where:{tenantId:ctx.tenantId,email:{equals:input.destination,mode:'insensitive'},id:{not:ctx.user.id}},select:{id:true}});
-  if(duplicate)throw new ConflictException('Another account already uses this email address.');
+  if(input.channel==='email'){
+    await assertAccountEmailAvailable(tx,input.destination,{id:ctx.user.id,tenantId:ctx.tenantId});
+  }else if(!await accountMobileAvailable(tx,input.destination,ctx.user.id)){
+    throw new ConflictException('Another account already uses this mobile number.');
+  }
 }
 
 export class ProfileContacts {

@@ -57,6 +57,10 @@ test('HR contact changes require a provider OTP bound to the signed-in account a
       const tenantId=scope==='PLATFORM'?null:company.id;
       const other=await db.user.create({data:{tenantId,email:`${code.toLowerCase()}@example.test`,name:code,roleId:otherRole.id,passwordHash:user.passwordHash},include:{role:true}});
       const otherContext={...ctx,tenantId,user:other};
+      const duplicateUser=await db.user.create({data:{tenantId,email:`duplicate-${code.toLowerCase()}@example.test`,name:code,roleId:otherRole.id,passwordHash:user.passwordHash},include:{role:true}});
+      const duplicateContext={...otherContext,user:duplicateUser};
+      await assert.rejects(service.issue(duplicateContext,{...email,destination:email.destination.toUpperCase(),currentPassword}),/already uses this email/);
+      await assert.rejects(service.issue(duplicateContext,{...phone,destination:'+91 90000 00011',currentPassword}),/already uses this mobile/);
       const destination=`new-${code.toLowerCase()}@example.test`;
       let codeSent='';
       const otherService=new ProfileContacts(db,whatsapp,async payload=>{assert.equal(payload.to,destination);codeSent=payload.code;});

@@ -14,6 +14,25 @@ test('plan modules are enforced on fresh API authentication and unlock only afte
  async function call(path:string,method='GET',body?:any){const r=await fetch(base+path,{method,headers:{Origin:'http://localhost:3000','X-PeopleOS-Portal':'TENANT',...(cookie?{Cookie:cookie,'X-CSRF-Token':csrf}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};}
  try{
   const login=await fetch(base+'auth/login',{method:'POST',headers:{Origin:'http://localhost:3000','Content-Type':'application/json'},body:JSON.stringify({email:'plan-owner@example.test',password:'Synthetic-owner-password',companyCode:'PLAN-ACCESS'})});assert.equal(login.status,200);cookie=login.headers.get('set-cookie')!.split(';')[0];csrf=(await login.json() as any).csrf;
+  const profile=await call('auth/profile');
+  assert.equal(profile.data.user.dateOfBirth,null);
+  const name=profile.data.user.name;
+  assert.equal((await call('auth/profile','PATCH',{name,dateOfBirth:'2000-02-30'})).status,400);
+  assert.equal((await call('auth/profile','PATCH',{name,dateOfBirth:'2999-01-01'})).status,400);
+  assert.equal((await call('auth/profile','PATCH',{name,dateOfBirth:'2000-02-29'})).data.user.dateOfBirth,'2000-02-29');
+  assert.equal((await call('auth/profile')).data.user.dateOfBirth,'2000-02-29');
+  assert.equal((await call('auth/profile','PATCH',{name})).data.user.dateOfBirth,'2000-02-29');
+  assert.equal((await call('auth/profile','PATCH',{name,dateOfBirth:null})).data.user.dateOfBirth,null);
+  for(const [plan,payroll,courses] of [['STARTER',403,403],['GROWTH',200,403],['ENTERPRISE',200,200]] as const){
+   await db.tenant.update({where:{id:company.id},data:{plan,status:'TRIAL'}});
+   assert.equal((await call('auth/me')).data.company.plan,plan);
+   assert.equal((await call('payroll')).status,payroll);
+   assert.equal((await call('payroll-settings-directory')).status,payroll);
+   assert.equal((await call('jobs')).status,payroll);
+   assert.equal((await call('courses')).status,courses);
+   assert.equal((await call('attendance')).status,200);
+  }
+  await db.tenant.update({where:{id:company.id},data:{plan:'GROWTH',status:'ACTIVE'}});
   const growth=await call('auth/me');assert.ok(growth.data.user.permissions.includes('payroll:VIEW'));assert.ok(!growth.data.user.permissions.includes('assets:VIEW'));assert.ok(!growth.data.user.permissions.includes('performance:VIEW'));
   for(const route of ['assets','goals','courses','expenses','travel','documents','exit','reports/employees','field-work','agent/status']){const denied=await call(route);assert.equal(denied.status,403,route+JSON.stringify(denied.data));assert.match(denied.data.message,/not included/);}
   for(const route of ['employees','attendance','leave','payroll','jobs'])assert.equal((await call(route)).status,200,route);

@@ -14,6 +14,7 @@ test('HR operations work through authenticated APIs with tenant isolation',async
   const previousKey=process.env.CONFIG_ENCRYPTION_KEY;process.env.CONFIG_ENCRYPTION_KEY='synthetic-test-key-for-authenticator-32chars';
   const fixture=await embeddedDatabase(),db=fixture.db;
   await seed(db,{adminEmail:'ops-admin@example.test',adminPassword:'SyntheticAdmin!2026',ownerEmail:'ops-owner@example.test',ownerPassword:'SyntheticOwner!2026',companyCode:'OPS'});
+  await db.tenant.update({where:{code:'OPS'},data:{plan:'ENTERPRISE'}});
   const {app,io}=await createApp(db);await app.listen(0,'127.0.0.1');const base=`http://127.0.0.1:${app.getHttpServer().address().port}/api/`;
   type Auth={cookie:string;csrf:string};
   async function call(path:string,method='GET',body?:any,auth?:Auth){const response=await fetch(base+path,{method,headers:{Origin:'http://localhost:3000','X-PeopleOS-Portal':'TENANT',...(body!==undefined?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.csrf}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});const text=await response.text();let data:any;try{data=JSON.parse(text)}catch{data=text}return {status:response.status,data,response};}

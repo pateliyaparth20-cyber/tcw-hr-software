@@ -1,3 +1,5 @@
+import {accountEmailAvailable,assertAccountEmailAvailable,assertSignupContactAvailability} from './contact-availability';
+import {signupPhone} from './signup-verification';
 import {effectiveCompanyLogo} from '../../../packages/branding';
 import {isPlanDowngrade} from '../../../packages/subscription-policy';
 import {recordSubscriptionInvoice} from './subscription-invoices';
@@ -254,8 +256,8 @@ export class DataService {
       let appAccessNote:string|undefined;
       if(!before&&String(after.email??'').trim()){
         const email=String(after.email).trim().toLowerCase();
-        const existingLogin=await tx.user.findFirst({where:{tenantId:tid,email}});
-        if(existingLogin)appAccessNote='Employee profile created, but automatic app login was skipped because this email already belongs to another company account.';
+        const available=await accountEmailAvailable(tx,email,{tenantId:tid});
+        if(!available)appAccessNote='Employee profile created. App access requires a different email address.';
         else{
         const role=await tx.role.findUnique({where:{code:'EMPLOYEE'}});
         if(!role||role.scope!=='TENANT')throw new BadRequestException('Employee role is not configured.');
@@ -436,6 +438,7 @@ export class DataService {
       if(input.operation==='CREATE'){
         const role=await tx.role.findUnique({where:{code:'EMPLOYEE'}});if(!role||role.scope!=='TENANT')throw new BadRequestException('Employee role is not configured.');
         const duplicateEmail=await tx.user.findFirst({where:{tenantId:tid,email:employee.email.toLowerCase()}});if(duplicateEmail?.employeeId===employee.id)throw new ConflictException('Employee App access already exists for this employee.');if(duplicateEmail)throw new ConflictException('This email already belongs to another login inside this company. Use a different employee email.');
+        await assertAccountEmailAvailable(tx,employee.email.toLowerCase(),{tenantId:tid});
         const loginId=await allocateShortLoginId(tx as unknown as Database,tid);
         user=await tx.user.create({data:{tenantId:tid,name:`${employee.firstName} ${employee.lastName}`.trim(),email:employee.email.toLowerCase(),loginId,roleId:role.id,employeeId:employee.id,active:true,passwordHash:await hashPassword(newPassword!),mustChangePassword:true},include:{role:true}});
         await audit(tx,ctx,'EMPLOYEE_APP_ACCESS_CREATED','users',user.id,undefined,{employeeId:employee.id,employeeCode:employee.employeeCode,email:user.email});
@@ -472,6 +475,7 @@ export class DataService {
         throw new BadRequestException('Use My security or the password reset link to change this password.');
       const email=before?.email??input.email;
       if(!email)throw new BadRequestException('Email address is required to create an account.');
+      if(!before)await assertAccountEmailAvailable(tx,email,{tenantId:tid});
       const generatedPassword=!before&&!input.password?temporaryPassword8():null;
       const initialPassword=input.password??generatedPassword??undefined;
       const resolvedLoginId=before?(input.loginId?.toUpperCase()??before.loginId):(input.loginId?.toUpperCase()??await allocateShortLoginId(tx as unknown as Database,tid));
@@ -543,6 +547,8 @@ export class DataService {
         const company=await tx.tenant.create({data:{name:input.name,code,plan:input.plan,employeeLimit:input.employeeLimit,status:'TRIAL',expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'ADMIN_CREATED',ownerPhone:input.ownerPhone}}});
         const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);
         const role=await tx.role.findUniqueOrThrow({where:{code:'COMPANY_OWNER'}});
+        const mobile=signupPhone.safeParse(input.ownerPhone);
+        await assertSignupContactAvailability(tx,input.ownerEmail,mobile.success?mobile.data:null);
         const owner=await tx.user.create({data:{tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:true}});
         await tx.lead.create({data:{company:input.name,contactName:input.ownerName,email:input.ownerEmail,phone:input.ownerPhone,stage:'DEMO',value:0,nextFollowup:trialEndsAt,notes:`Admin-created ${trialDays}-day trial · ${code}`}});
         await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});

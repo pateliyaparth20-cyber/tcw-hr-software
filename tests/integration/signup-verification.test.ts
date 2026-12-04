@@ -52,6 +52,8 @@ test('public signup requires two distinct, single-use codes bound to the origina
     assert.equal(await db.outbox.count(),0);
     const created=await auth.signup({...signup,verification:details},req,res);
     assert.equal(created.email,signup.ownerEmail);
+    await assert.rejects(verification.issue({ownerEmail:signup.ownerEmail,phone:'+919000000002',allowWhatsAppCode:true},req.ip!),/available for a new account/);
+    await assert.rejects(verification.issue({ownerEmail:'another@example.test',phone:signup.phone,allowWhatsAppCode:true},req.ip!),/available for a new account/);
     assert.equal(await db.tenant.count(),1);
     assert.equal(await db.outbox.count({where:{kind:'EMAIL'}}),1);
     const notice=await db.outbox.findFirstOrThrow({where:{kind:'WHATSAPP_EMAIL_NOTICE'}});
