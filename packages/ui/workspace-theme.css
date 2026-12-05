@@ -505,3 +505,45 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
 @media(max-width:760px) {
  .navigation-design {--workspace-header-padding:12px}
 }
+
+/* Search and status stay on the same row in Live Workforce. */
+.workforce-v2-panel>.workforce-filters {
+ display:grid;
+ grid-template-columns:minmax(0,34rem) clamp(6.5rem,22%,10rem);
+ align-items:center;
+ justify-content:start;
+ gap:8px;
+}
+.workforce-v2-panel>.workforce-filters>.search-field,
+.workforce-v2-panel>.workforce-filters>.workforce-status-filter {
+ box-sizing:border-box;
+ min-inline-size:0;
+ max-inline-size:none;
+ inline-size:100%;
+ block-size:44px;
+ border:1px solid var(--workspace-control-border,#ded9e9);
+ border-radius:var(--workspace-control-radius,10px);
+ background:#fff;
+}
+.workforce-filters>.search-field {
+ padding-inline:10px;
+ gap:7px;
+}
+.workforce-filters>.search-field>svg {flex:none}
+.workforce-filters>.search-field>input {
+ min-inline-size:0;
+ font-size:.875rem;
+}
+.workforce-filters>.workforce-status-filter {
+ padding-inline:9px 5px;
+ font-size:.875rem;
+}
+.workforce-filters>.search-field:focus-within,
+.workforce-filters>.workforce-status-filter:focus-visible {
+ border-color:var(--workspace-accent,#6739c6);
+ box-shadow:0 0 0 2px #6739c626;
+}
+@media(max-width:460px) {
+ .workforce-v2-panel>.workforce-filters {padding-inline:10px}
+ .workforce-filters>.search-field>input {font-size:16px}
+}
