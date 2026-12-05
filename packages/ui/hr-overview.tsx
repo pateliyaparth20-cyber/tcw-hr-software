@@ -2,12 +2,11 @@
 import React,{useEffect,useId,useState} from 'react';
 import Link from 'next/link';
 import {Users,UserCheck,CalendarDays,Wallet,Plus,Download,ArrowUpRight,ArrowRight,X,Check,LayoutDashboard,ChartNoAxesCombined,Sparkles,Loader2,Search} from 'lucide-react';
-import {Avatar,Modal,api,currencyValue,displayDate} from './core';
+import {Avatar,Modal,api,currencyValue,displayDate,type Session} from './core';
 import {Row,readable} from './config';
 import {attendanceTrendData} from './dashboard-chart';
 import {overviewSnapshot,overviewDistribution} from './overview-data';
 import './hr-overview.css';
-import {AIOrb} from './ai-orb';
 
 type Series=ReturnType<typeof attendanceTrendData>;
 function Trend({series}:{series:Series}){
@@ -21,10 +20,53 @@ function ActiveDays({series}:{series:Series}){
 function AttendanceGauge({rate,present,total}:{rate:number;present:number;total:number}){
  return <section className="ov-panel an-gauge-card"><div className="an-card-head"><h2>Attendance rate</h2></div><svg className="an-gauge" viewBox="0 0 260 166" role="img" aria-label={`${rate}% attendance; ${present} of ${total} employees present`}>{Array.from({length:40},(_,i)=>{const angle=(180+i*180/39)*Math.PI/180,x=130+105*Math.cos(angle),y=127+105*Math.sin(angle),x2=130+87*Math.cos(angle),y2=127+87*Math.sin(angle);return <line key={i} x1={x} y1={y} x2={x2} y2={y2} stroke={i/40*100<rate?'#62c88c':'#e7eaee'} strokeWidth="7" className="an-gauge-tick" style={{animationDelay:i*12+'ms'}}/>})}<text x="130" y="100" textAnchor="middle" fill="#182338" fontSize="36" fontWeight="700">{rate}%</text><text x="130" y="123" textAnchor="middle" fill="#919cad" fontSize="11">{present} of {total} present today</text></svg><Link className="an-detail-link" href="/attendance">Show details <ArrowUpRight size={13}/></Link></section>;
 }
-function Assistant({session}:{session:any}){
- const [question,setQuestion]=useState(''),[answer,setAnswer]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function ask(e:React.FormEvent){e.preventDefault();if(question.trim().length<3||busy)return;setBusy(true);setError('');try{const result=await api('ai','POST',{question:question.trim()},session.csrf);setAnswer(result.answer??'No response was returned.')}catch(e:any){setError(e.message)}finally{setBusy(false)}}
- return <section className="ov-panel an-assistant"><div className="an-card-head"><h2>HR Assistant</h2><Sparkles size={15}/></div><AIOrb active={busy} surface/>{answer&&<p className="an-ai-answer" aria-live="polite">{answer}</p>}{error&&<p className="an-ai-error" role="alert">{error}</p>}<form onSubmit={ask}><Sparkles size={14}/><input aria-label="Ask HR assistant" value={question} maxLength={1000} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about your workforce…"/><button aria-label="Send assistant question" disabled={busy||question.trim().length<3}>{busy?<Loader2 size={14} className="spin"/>:<ArrowRight size={15}/>}</button></form></section>;
+function Assistant({session}:{session:Session}){
+ const titleId=useId();
+ const [question,setQuestion]=useState('');
+ const [reply,setReply]=useState<{question:string;text:string}|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+
+ async function ask(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const prompt=question.trim();
+  if(prompt.length<3||busy)return;
+  setBusy(true);
+  setError('');
+  setReply(null);
+
+  try{
+   const result=await api('ai','POST',{question:prompt},session.csrf);
+   setReply({question:prompt,text:result.answer??'No response was returned.'});
+   setQuestion('');
+  }catch(cause){
+   setError(cause instanceof Error?cause.message:'Could not get an answer. Try again.');
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ return <section className="ov-panel an-assistant" aria-labelledby={titleId}>
+  <header className="an-assistant-head">
+   <span className="an-assistant-icon"><Sparkles size={19} aria-hidden="true"/></span>
+   <h2 id={titleId}>HR Assistant</h2>
+   <Link href="/ai">Open chat <ArrowUpRight size={14} aria-hidden="true"/></Link>
+  </header>
+  <div className="an-assistant-result" aria-live="polite">
+   {busy&&<p className="an-assistant-busy"><Loader2 size={15} className="spin" aria-hidden="true"/>Getting an answer…</p>}
+   {reply&&<div className="an-ai-answer" tabIndex={0}>
+    <p className="an-ai-question">{reply.question}</p>
+    <p>{reply.text}</p>
+   </div>}
+  </div>
+  {error&&<p className="an-ai-error" role="alert">{error}</p>}
+  <form onSubmit={ask}>
+   <input aria-label="Ask HR assistant" value={question} maxLength={1000} readOnly={busy} onChange={event=>setQuestion(event.target.value)} placeholder="Ask about your workforce…"/>
+   <button type="submit" aria-label="Send assistant question" disabled={busy||question.trim().length<3}>
+    <ArrowRight size={19} aria-hidden="true"/>
+   </button>
+  </form>
+ </section>;
 }
 const widgetDefinitions=[{id:'trend',name:'Attendance overview',detail:'Present employees and employment breakdown',permission:'attendance'},{id:'days',name:'Most active day',detail:'Daily present employee counts',permission:'attendance'},{id:'rate',name:'Attendance rate',detail:'Today’s verified attendance snapshot',permission:'attendance'},{id:'leave',name:'Leave requests',detail:'Review current leave requests',permission:'leave'},{id:'assistant',name:'HR Assistant',detail:'Ask about the HR facts available to your role',permission:'ai'},{id:'events',name:'Upcoming events',detail:'Your company calendar at a glance',permission:'calendar'},{id:'shortcuts',name:'Quick actions',detail:'People, attendance, payroll and reports',permission:'dashboard'}];
 const initialWidgets=['trend','days','rate','leave','assistant'];
