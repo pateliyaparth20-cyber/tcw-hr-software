@@ -23,7 +23,16 @@ test('expired subscriptions retain core HR while restricting paid operations',as
   const employee=await db.employee.create({data:{tenantId:company.id,employeeCode:'EX01',firstName:'Expiry',lastName:'Test',email:'expiry@example.test',joiningDate:new Date('2025-01-01'),shiftId:shift.id}});
   const role=await db.role.findUniqueOrThrow({where:{code:'EMPLOYEE'}});
   await db.user.create({data:{tenantId:company.id,name:'Expiry employee',email:'expiry-login@example.test',passwordHash:await hashPassword('Strong-employee-test-password'),employeeId:employee.id,roleId:role.id}});
+  const employeeSignIn=()=>call('auth/login','POST',{email:'expiry-login@example.test',password:'Strong-employee-test-password',companyCode:'BILLING-ACCESS'});
+  await db.tenant.update({where:{id:company.id},data:{plan:'ENTERPRISE',status:'ACTIVE',expiresAt:new Date(Date.now()+86400000)}});
+  const signedEmployee=await employeeSignIn();
+  assert.equal(signedEmployee.r.status,200,JSON.stringify(signedEmployee.data));
+  const activeEmployee={cookie:signedEmployee.r.headers.get('set-cookie')!.split(';')[0],csrf:signedEmployee.data.csrf};
   await db.tenant.update({where:{id:company.id},data:{plan:'ENTERPRISE',status:'ACTIVE',expiresAt:new Date(Date.now()-60000)}});
+  const ownerSession={cookie,csrf};cookie=activeEmployee.cookie;csrf=activeEmployee.csrf;
+  const unsyncedExpiry=await call('auth/me');assert.equal(unsyncedExpiry.r.status,403);assert.equal(unsyncedExpiry.data.code,'EMPLOYEE_PLAN_EXPIRED');
+  ({cookie,csrf}=ownerSession);
+
   await syncCompanyAccess(db,company.id);
   await t.test('existing sessions survive expiry and new sign-ins succeed',async()=>{assert.equal((await call('auth/me')).r.status,200);assert.equal((await db.tenant.findUniqueOrThrow({where:{id:company.id}})).status,'EXPIRED');await login();});
   await t.test('profiles and attendance remain usable with normal validation and CSRF',async()=>{
@@ -33,9 +42,17 @@ test('expired subscriptions retain core HR while restricting paid operations',as
    const refreshed=await refreshTenantCurrentNoPunchAttendance(db,company.id,new Date(),0);assert.equal(refreshed.skipped,false);
    const saved=csrf;csrf='';assert.equal((await call('attendance','POST',{})).r.status,403);csrf=saved;
   });
-  await t.test('employee sign-in, own profile and biometric setup stay available after expiry',async()=>{
-   const owner={cookie,csrf};const signed=await call('auth/login','POST',{email:'expiry-login@example.test',password:'Strong-employee-test-password',companyCode:'BILLING-ACCESS'});assert.equal(signed.r.status,200,JSON.stringify(signed.data));cookie=signed.r.headers.get('set-cookie')!.split(';')[0];csrf=signed.data.csrf;
-   try{assert.equal((await call('employees/'+employee.id)).r.status,200);assert.equal((await call('attendance/face-profile')).r.status,200);assert.equal((await call('attendance')).r.status,200);assert.equal((await call('payroll','POST',{})).r.status,403);}finally{cookie=owner.cookie;csrf=owner.csrf;}
+  await t.test('employee sessions and new sign-ins are blocked after plan expiry',async()=>{
+   const owner={cookie,csrf};cookie=activeEmployee.cookie;csrf=activeEmployee.csrf;
+   try{
+    for(const [path,method] of [['auth/me','GET'],['dashboard','GET'],['employees/'+employee.id,'GET'],['attendance/face-profile','GET'],['attendance','GET'],['attendance','POST']] as const){
+     const result=await call(path,method,method==='POST'?{}:undefined);
+     assert.equal(result.r.status,403,path);assert.equal(result.data.code,'EMPLOYEE_PLAN_EXPIRED');
+    }
+    const signed=await employeeSignIn();
+    assert.equal(signed.r.status,403);assert.equal(signed.data.code,'EMPLOYEE_PLAN_EXPIRED');
+    assert.equal(signed.r.headers.has('set-cookie'),false);
+   }finally{cookie=owner.cookie;csrf=owner.csrf;}
   });
   await t.test('paid actions and export alternatives are denied before any mutation',async()=>{
    for(const [path,method] of [['employees','POST'],['employees/import/commit','POST'],['payroll','POST'],['payroll/'+randomUUID()+'/calculate','POST'],['salary-contracts','POST'],['reports/employees','GET'],['reports/attendance?preview=true','GET'],['statutory-ids/template','GET']] as const){const result=await call(path,method,method==='POST'?{}:undefined);assert.equal(result.r.status,403,path+': '+JSON.stringify(result.data));assert.match(result.data.message,/plan has ended/);}
@@ -46,6 +63,10 @@ test('expired subscriptions retain core HR while restricting paid operations',as
   });
   await t.test('renewal restores feature access; manual suspensions remain blocked',async()=>{
    await db.tenant.update({where:{id:company.id},data:{status:'ACTIVE',expiresAt:new Date(Date.now()+86400000)}});
+   const owner={cookie,csrf};cookie=activeEmployee.cookie;csrf=activeEmployee.csrf;
+   assert.equal((await call('auth/me')).r.status,200);assert.equal((await employeeSignIn()).r.status,200);
+   ({cookie,csrf}=owner);
+
    const created=await call('employees','POST',{employeeCode:'EX02',firstName:'Renewed',lastName:'Test',email:'renewed@example.test',phone:'9876543210',joiningDate:'2025-01-01',monthlySalary:0});assert.equal(created.r.status,200,JSON.stringify(created.data));
    await db.tenant.update({where:{id:company.id},data:{status:'SUSPENDED',profile:{suspensionReason:'BILLING'}}});assert.equal((await call('employees')).r.status,200);assert.equal((await call('payroll','POST',{})).r.status,403);assert.equal(coreCompanyAccess({status:'SUSPENDED',profile:{suspensionReason:'BILLING'}}),true);
    await db.tenant.update({where:{id:company.id},data:{profile:{suspensionReason:'MANUAL'}}});assert.equal((await call('employees')).r.status,403);assert.equal((await call('auth/login','POST',{email:'billing-owner@example.test',password:'Strong-owner-test-password',companyCode:'BILLING-ACCESS'})).r.status,403);

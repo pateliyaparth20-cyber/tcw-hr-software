@@ -4,7 +4,7 @@ import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
 import {CloudStorage} from './cloud-storage';
 import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../packages/plan-access';
 import {pricedPlan,isPlanDowngrade} from '../../../packages/subscription-policy';
-import {billingLimited,billingRouteBlocked} from '../../../packages/billing-access';
+import {billingLimited,billingRouteBlocked,employeePlanExpiredCode} from '../../../packages/billing-access';
 import {workspaceWeather} from './workspace-weather';
 import {DEFAULT_PRODUCT_LOGO,effectiveCompanyLogo} from '../../../packages/branding';
 import {publicLoading,loadingSettings} from './loading-branding';
@@ -54,7 +54,7 @@ import {FieldWork} from './field-work';
 import {PeopleOperations} from './people-operations';
 import {approvalPolicies} from './approvals';
 import {employeeImport,importColumns} from './employee-import';
-import {authenticate,audit,employeeScope,platform,requirePermission,tenant,Context} from './context';
+import {authenticate,audit,employeeScope,platform,requirePermission,tenant,Context,EmployeePlanExpiredException} from './context';
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:10*1024*1024,files:1,fields:5}}).single('file');
 function localLanOrigin(origin:string){
   if(process.env.NODE_ENV==='production')return false;
@@ -123,12 +123,12 @@ export class Api {
       if(key==='reset-password'&&action==='claim'&&method==='POST')return this.auth.claimReset(req.body,req,res);
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);
     }
-    const ctx=await authenticate(this.db,req);
+    const ctx=await authenticate(this.db,req,{allowExpiredEmployee:resource==='auth'&&key==='logout'&&method==='POST'});
     const onboarding=roleOnboardingStage(ctx.user);
     if(onboarding){
       if(resource==='auth'&&key==='role-onboarding'&&method==='POST')return this.roleOnboarding.handle(ctx,action,req.body);
       if(resource==='auth'&&key==='me'&&!action&&method==='GET'){
-        const company=ctx.tenantId?await this.db.tenant.findUnique({where:{id:ctx.tenantId},select:{id:true,name:true,code:true,logo:true}}):null;
+        const company=ctx.tenantId?await this.db.tenant.findUnique({where:{id:ctx.tenantId},select:{id:true,name:true,code:true,logo:true,status:true,expiresAt:true}}):null;
         return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,company};
       }
       const allowed=resource==='auth'&&!action&&(
@@ -657,7 +657,7 @@ class RootController {
       else if(e.code==='LIMIT_FILE_SIZE'){status=400;message='Maximum file size is 10 MB.';}
       else if(e.message?.startsWith('Payroll cannot')||e.message==='Deductions exceed pay'){status=400;message=e.message;}
       if(status===500)console.error('Request failed',process.env.NODE_ENV==='test'?e.message:(e.code??e.name));
-      res.status(status).json({message,...(fields?{fields}:{})});
+      res.status(status).json({message,...(fields?{fields}:{}),...(e instanceof EmployeePlanExpiredException?{code:employeePlanExpiredCode}:{})});
     }
   }
 }

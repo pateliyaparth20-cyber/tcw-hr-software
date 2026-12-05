@@ -11,7 +11,8 @@ import {allocateShortLoginId,temporaryPassword8} from './identifiers';
 import type { Database } from '../../../packages/database';
 import { digest, hashPassword, token, verifyPassword } from '../../../packages/auth';
 import { loginSchema, password } from '../../../packages/validation';
-import {sessionCookieName,platform,requirePermission} from './context';
+import {sessionCookieName,platform,requirePermission,EmployeePlanExpiredException} from './context';
+import {employeePlanExpired} from '../../../packages/billing-access';
 import type { Context } from './context';
 import {syncCompanyAccess} from './billing';
 import {SignupVerification,signupCodes,signupEmail,signupPhone,signupVerificationStatus} from './signup-verification';
@@ -34,7 +35,7 @@ export class AuthService {
     for(const legacy of legacyNames)res.clearCookie(legacy,{path:'/'});
     const identity=this.publicUser(user);
     if(company)identity.permissions=identity.permissions.filter((permission:string)=>planAllowsResource(company.plan,permission.split(':')[0]));
-    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo}:company;
+    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo,status:company.status,expiresAt:company.expiresAt}:company;
     return {user:identity,csrf,company:workspace,sessionExpiresAt:expiresAt.toISOString(),...(process.env.NODE_ENV==='production'?{}:{localSessionToken:raw})};
   }
   async startProxy(ctx:Context,body:unknown){
@@ -107,6 +108,7 @@ export class AuthService {
         await this.db.auditLog.create({data:{tenantId:user.tenantId,actorId:user.id,action:'LEGACY_SIGNUP_ROLE_MIGRATED',entity:'users',entityId:user.id,before:{role:beforeRole},after:{role:'HR_ADMIN'},ip:req.ip}});
       }
     }
+    if(employeePlanExpired(user.role.code,company))throw new EmployeePlanExpiredException();
     const security=await this.db.userSecurity.findUnique({where:{userId:user.id},select:{enabled:true}});
     if(security?.enabled){if(!input.twoFactorCode)return {twoFactorRequired:true};await verifySecondFactor(this.db,user.id,input.twoFactorCode);}
     await this.db.loginAttempt.deleteMany({where:{key}});

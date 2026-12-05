@@ -4,6 +4,10 @@ import type { Database } from '../../../packages/database';
 import { hasPermission, restrictedRoles } from '../../../packages/permissions';
 import { digest, safeEqual } from '../../../packages/auth';
 import {planAllowsResource,planAccessMessage} from '../../../packages/plan-access';
+import {employeePlanExpired,employeePlanExpiredMessage} from '../../../packages/billing-access';
+export class EmployeePlanExpiredException extends ForbiddenException {
+ constructor(){super(employeePlanExpiredMessage);}
+}
 export interface Context {user:any;session:any;tenantId:string|null;ip:string;planName?:string;}
 export type PortalScope='TENANT'|'PLATFORM';
 export const sessionCookieName=(scope:PortalScope)=>scope==='PLATFORM'?'tcw_admin_session_v2':'tcw_hr_session_v2';
@@ -24,7 +28,7 @@ export function requirePermission(ctx:Context,resource:string,action:string) {
 }
 export function tenant(ctx:Context) {if(!ctx.tenantId||ctx.user.role.scope!=='TENANT') throw new ForbiddenException('A company account is required.');return ctx.tenantId;}
 export function platform(ctx:Context) {if(ctx.user.role.scope!=='PLATFORM')throw new ForbiddenException('A platform account is required.');}
-export async function authenticate(db:Database,req:Request):Promise<Context>{
+export async function authenticate(db:Database,req:Request,{allowExpiredEmployee=false}={}):Promise<Context>{
   const scope=requestPortalScope(req);
   const names=scope?[sessionCookieName(scope),scope==='PLATFORM'?'tcw_admin_session':'tcw_hr_session','peopleos_session']:[sessionCookieName('TENANT'),sessionCookieName('PLATFORM'),'tcw_hr_session','tcw_admin_session','peopleos_session'];
   let session:any=null;
@@ -71,6 +75,7 @@ export async function authenticate(db:Database,req:Request):Promise<Context>{
   if(session.user.tenantId){
     const company=await db.tenant.findUnique({where:{id:session.user.tenantId}});
     planName=company?.plan;
+    if(!allowExpiredEmployee&&employeePlanExpired(session.user.role.code,company,now.getTime()))throw new EmployeePlanExpiredException();
     if(!company||company.status==='ARCHIVED')throw new ForbiddenException('This company account is unavailable.');
     if(company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING')throw new ForbiddenException('This company is suspended. Contact your software administrator.');
     if(session.user.role?.code==='COMPANY_OWNER'){
