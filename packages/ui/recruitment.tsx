@@ -230,7 +230,7 @@ export function RecruitmentDashboard(){
      </section>
      <section className="recruit-v3-notes"><small>RECRUITER NOTES</small><p>{selected.notes||'No recruiter notes added yet.'}</p></section>
      <section className="recruit-v3-next">
-      <span className="recruit-v3-next-icon"><CalendarDays size={17}/></span><div><small>Next Action</small><strong>{nextAction}</strong><p>{selected.interviewAt?'Interview: '+new Date(selected.interviewAt).toLocaleString('en-IN'):'Keep the candidate moving through the pipeline.'}</p></div>
+      <span className="recruit-v3-next-icon"><CalendarDays size={17}/></span><div><small>Next Action</small><strong>{nextAction}</strong>{selected.interviewAt&&<p>{'Interview: '+new Date(selected.interviewAt).toLocaleString('en-IN')}</p>}</div>
      </section>
      {canEdit&&<button className="btn primary recruit-v3-wide-action" onClick={()=>setCandidateEdit(selected)}>{pipelineForStage(String(selected.stage)).key==='INTERVIEW'?'Schedule / Update Interview':'Update Candidate'} <ArrowUpRight size={16}/></button>}
     </>}
