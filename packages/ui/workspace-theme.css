@@ -57,7 +57,7 @@
 .navigation-design :is(.page-stage,.employee-page-stage) :is(
  .panel,.ov-panel,.record-card,.employee-home-card,.employee-home-quick>a,
  .pd-card,.rc-card,.pc-plan-card,.ps-card,.trial-card,.pipeline-card,
- .timeoff-v3-stat,.pd-stats>article,
+ .timeoff-v3-stat,
  .shift-design-stats>article,.platform-mobile-stats>a,.mobile-quick-action
 ) {
  min-inline-size:0;
@@ -75,7 +75,7 @@
 }
 
 .navigation-design :is(.page-stage,.employee-page-stage) :is(
- .timeoff-v3-stat>div,.pd-stats>article,.shift-design-stats>article>div,
+ .timeoff-v3-stat>div,.shift-design-stats>article>div,
  .platform-mobile-stats>a
  )>strong {
  font-variant-numeric:tabular-nums;
