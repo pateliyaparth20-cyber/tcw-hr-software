@@ -73,7 +73,10 @@ html body :is(.navigation-design,dialog) :is(
  .attendance-v2-tabs,.attendance-v4-tabs,.leave-v2-tabs,.performance-tabs,
  .py-status-tabs,.workforce-v2-tabs,.ma-tabs,.pc-tabs,.co-payment-tabs,[role="tablist"]
 )>:is(button,a,[role="tab"]):is(.active,.selected,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]) {
+ border:0!important;
  color:#5b21b6!important;
+ background:transparent!important;
+ box-shadow:none!important;
  font-weight:700!important;
 }
 
