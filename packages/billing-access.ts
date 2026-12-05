@@ -20,3 +20,10 @@ export function billingRouteBlocked(resource:string,key:string|undefined,action:
  if(resource==='payroll'&&action==='payment-challan')return true;
  return ['csv','xlsx','pdf'].includes(String(query.format??'').toLowerCase())||key==='export'||action==='export';
 }
+
+export const employeePlanExpiredCode='EMPLOYEE_PLAN_EXPIRED';
+export const employeePlanExpiredMessage='Your company plan has ended. Contact your HR team to restore Employee Portal access.';
+
+export function employeePlanExpired(role:string,company:{status?:string;expiresAt?:string|Date|null}|null|undefined,now=Date.now()):boolean{
+ return role==='EMPLOYEE'&&!!company&&(company.status==='EXPIRED'||!!company.expiresAt&&new Date(company.expiresAt).getTime()<=now);
+}

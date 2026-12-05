@@ -7,7 +7,7 @@ import {CloudDriveComingSoon} from './cloud-drive';
 import {NavigationDock,useNavigationAppearance} from './workspace-navigation';
 import {QuickActions} from './quick-actions';
 import {LoadingBoundary,WorkspaceLoading} from './loading-boundary';
-import {billingLimited} from '../billing-access';
+import {billingLimited,employeePlanExpired,employeePlanExpiredCode,employeePlanExpiredMessage} from '../billing-access';
 import {planAllowsResource,planAccessMessage} from '../plan-access';
 import {SalesPipeline} from './sales-pipeline';
 import {SubscriptionPlans} from './subscription-plans';
@@ -67,6 +67,34 @@ export function Portal({session,page}:{session:Session;page:string}){
 export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';page:string}){
  const router=useRouter();
  const[session,setSession]=useState<Session|null>(null),[error,setError]=useState(''),[checking,setChecking]=useState(true),[attempt,setAttempt]=useState(0);
+ const employeeLocked=useRef(false);
+ useEffect(()=>{
+  const lock=()=>{
+   employeeLocked.current=true;
+   setSession(null);
+   setChecking(false);
+   setError(employeePlanExpiredMessage);
+  };
+  window.addEventListener('tcw-employee-plan-expired',lock);
+  return()=>window.removeEventListener('tcw-employee-plan-expired',lock);
+ },[]);
+ const employeeExpiry=session?.user.role==='EMPLOYEE'&&session.company?.expiresAt;
+ useEffect(()=>{
+  if(!employeeExpiry)return;
+  const deadline=new Date(employeeExpiry).getTime();
+  if(!Number.isFinite(deadline))return;
+  let timer:ReturnType<typeof setTimeout>;
+  const check=()=>{
+   const remaining=deadline-Date.now();
+   if(remaining>0){timer=setTimeout(check,Math.min(remaining,2_147_483_647));return;}
+   employeeLocked.current=true;
+   setSession(null);
+   setChecking(true);
+   setAttempt(value=>value+1);
+  };
+  check();
+  return()=>clearTimeout(timer);
+ },[employeeExpiry]);
  useEffect(()=>{const refresh=()=>setAttempt(n=>n+1);const events=['tcw-subscription-updated','tcw-profile-updated','focus'];events.forEach(event=>window.addEventListener(event,refresh));return()=>events.forEach(event=>window.removeEventListener(event,refresh))},[]);
  useEffect(()=>{let active=true;let slowTimer:ReturnType<typeof setTimeout>|undefined;
   const activeKey=`tcw_active_window_${scope.toLowerCase()}`,rememberKey=`tcw_remember_${scope.toLowerCase()}`;
@@ -74,7 +102,8 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   try{windowActive=window.sessionStorage.getItem(activeKey)==='1';remembered=!!window.localStorage.getItem(rememberKey)}catch{}
   if(!windowActive&&!remembered&&!isLocalBrowser()&&new URLSearchParams(window.location.search).get('proxy')!=='1'){clearLocalSessionState();setSession(null);setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
   const fresh=takeFreshLoginSession(scope);
-  const cached=fresh??getLocalSessionSnapshot(scope);
+  const snapshot=fresh??getLocalSessionSnapshot(scope);
+  const cached=!employeeLocked.current&&snapshot&&!employeePlanExpired(snapshot.user.role,snapshot.company)?snapshot:null;
   const localToken=getLocalSessionToken();
   if(cached&&scope==='TENANT'&&isHrPortalHost()&&cached.user?.role==='EMPLOYEE'){
     const companyCode=String(cached.company?.code??''),user=String(cached.user?.loginId??cached.user?.email??'');
@@ -90,7 +119,7 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
   }
   if(cached&&isEmployeeNativeApp()&&cached.user?.role!=='EMPLOYEE'){clearLocalSessionState();setSession(null);setChecking(false);setError('TCW Employee APK is only for Employee accounts. Use the TCW HR Software app for HR/Admin access.');return()=>{active=false};}
   if(cached){setSession(cached);setChecking(false)}
-  if(fresh)return()=>{active=false};
+  if(fresh&&cached)return()=>{active=false};
   if(!cached&&isLocalBrowser()&&!localToken&&new URLSearchParams(window.location.search).get('proxy')!=='1'){setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return()=>{active=false};}
   setError('');
   if(!cached){setChecking(true);const local=isLocalBrowser();slowTimer=setTimeout(()=>{if(active){setChecking(false);setError(local?'The local test server did not answer. Keep npm run demo running on the PC, then try again.':'The secure server is taking longer than expected. Please try again.')}},local?7000:18000)}
@@ -116,10 +145,13 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
     if(isEmployeeNativeApp()&&r.user?.role!=='EMPLOYEE'){try{await api('auth/logout','POST',{},r.csrf)}catch{}clearLocalSessionState();setSession(null);setError('TCW Employee APK is only for Employee accounts. Use the TCW HR Software app for HR/Admin access.');setChecking(false);return;}
     try{window.localStorage.setItem('tcw_portal_scope',String(r.user?.scope??''));window.sessionStorage.setItem(`tcw_active_window_${String(r.user?.scope??scope).toLowerCase()}`,'1')}catch{}
     if(r.proxy&&new URLSearchParams(window.location.search).has('proxy'))window.history.replaceState(null,'',window.location.pathname);
-    setSession(r);setError('');setChecking(false);
+    employeeLocked.current=false;setSession(r);setError('');setChecking(false);
    }catch(e:any){
     if(!active)return;
     const status=Number(e?.status??0);
+    if(e?.code===employeePlanExpiredCode){
+     employeeLocked.current=true;setSession(null);setError(employeePlanExpiredMessage);setChecking(false);return;
+    }
     if(cached&&![401,403].includes(status)){setChecking(false);return;}
     if(status===401){clearLocalSessionState();setSession(null);setError('');setChecking(false);router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search));return;}if(status===403){setSession(null);setError('Your access could not be verified. Please sign in again.');setChecking(false);return;}
     if(!cached){setError(e?.message??'Your session could not be verified.');setChecking(false)}
@@ -128,7 +160,7 @@ export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';pa
  },[scope,attempt,router]);
  if(session)return <Portal session={session} page={page}/>;
  if(!error)return checking?<WorkspaceLoading full/>:null;
- return <div className="auth-session-loader"><div className="auth-session-loader-card"><span className="auth-session-logo"><BrandLogo/></span>{checking&&!error&&<span className="auth-spinner"/>}<strong>{error?'Unable to open workspace':'Opening your workspace'}</strong><small>{error||'Checking your secure session…'}</small>{error&&<div className="auth-session-actions"><button className="btn secondary" onClick={()=>{setError('');setChecking(true);setAttempt(v=>v+1)}}>Try again</button><button className="btn primary" onClick={()=>{clearLocalSessionState();router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search))}}>Sign in again</button></div>}</div></div>;
+ return <div className="auth-session-loader"><div className="auth-session-loader-card"><span className="auth-session-logo"><BrandLogo/></span>{checking&&!error&&<span className="auth-spinner"/>}<strong>{error===employeePlanExpiredMessage?'Company plan expired':error?'Unable to open workspace':'Opening your workspace'}</strong><small>{error||'Checking your secure session…'}</small>{error&&<div className="auth-session-actions"><button className="btn secondary" onClick={()=>{setError('');setChecking(true);setAttempt(v=>v+1)}}>Try again</button><button className="btn primary" onClick={()=>{clearLocalSessionState();router.replace(workspaceSignInPath(scope,window.location.pathname+window.location.search))}}>Sign in again</button></div>}</div></div>;
 }
 function FirstPasswordChange(){
  const{session}=useApp();const branding=useData('company/branding',session.user.scope==='TENANT'&&!session.user.roleOnboarding);
@@ -243,7 +275,6 @@ function Shell({page}:{page:string}){
     <Link href="/dashboard" className="employee-app-brand" onClick={()=>setMobile(false)}><span><LogoImage src={companyLogo} alt={(workspaceBrand.name??'Company')+' logo'} onError={e=>{e.currentTarget.src=TCW_PRODUCT_LOGO}}/></span><div><strong>{workspaceBrand.name??session.company?.name??'TCW Employee'}</strong><small>Employee</small></div></Link>
     <nav className="employee-desktop-nav" aria-label="Employee navigation">{primaryKeys.map(key=>{const item=flat.find(([k])=>k===key);if(!item)return null;const Icon=icons[key]??LayoutDashboard;return <Link key={key} href={'/'+key} className={page===key?'active':''}><Icon size={17}/>{item[1]}</Link>})}</nav>
     <div className="employee-app-header-actions"><div className="notification-control" onPointerEnter={e=>{if(e.pointerType==='mouse')openNotificationPopover()}} onPointerLeave={e=>{if(e.pointerType==='mouse')setNoticeOpen(false)}}><button type="button" className="employee-header-icon" aria-label={unreadNotices>0?unreadBadge+" unread notifications":"Notifications"} aria-expanded={noticeOpen} onClick={toggleNotificationPopover}><Bell size={20}/>{unreadNotices>0&&<i className="notification-count-badge">{unreadBadge}</i>}</button>{notificationMenu}</div><div className="employee-profile-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setProfileMenuOpen(false)}}><button type="button" ref={profileMenuTrigger} className="employee-header-avatar" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={()=>setProfileMenuOpen(v=>!v)}><Avatar name={session.user.name} src={session.user.avatar}/><ChevronDown size={14}/></button>{profileMenuOpen&&<div className="employee-profile-popover" role="menu"><div className="employee-profile-popover-user"><strong>{session.user.name}</strong><small>{session.user.roleName||'Employee'}</small></div><Link href="/profile" role="menuitem" onClick={()=>setProfileMenuOpen(false)}><UserCircle size={17}/>View Profile</Link><button type="button" role="menuitem" onClick={()=>{setProfileMenuOpen(false);setLogoutConfirm(true)}}><LogOut size={17}/>Log out</button></div>}</div></div>
-    <PlanExpiryNotice/>
    </header>
    <EmployeeFieldTracker/><main className="employee-app-main"><WorkspaceNotices/><div key={page} className="employee-page-stage"><LoadingBoundary>{isAllowed?content:<Empty title="Access restricted" description="This section is not available for your Employee account."/>}</LoadingBoundary></div></main>
    <NavigationDock items={flat} keys={['dashboard','attendance','leave']} page={page} icons={icons} menuOpen={mobile} onMenu={()=>setMobile(v=>!v)} onNavigate={()=>setMobile(false)} onQuick={()=>{setMobile(false);setQuickOpen(true)}}/>{quickMenu}{notificationPopup}
