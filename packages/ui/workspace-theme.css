@@ -9,6 +9,7 @@
  --workspace-control-radius:10px;
  --workspace-control-border:#ded9e9;
  --workspace-accent:#6739c6;
+ --workspace-header-padding:18px clamp(14px,2vw,24px);
  --workspace-heading-size:clamp(1.6rem,2.1vw,2.05rem);
 }
 
@@ -205,4 +206,199 @@
   border-radius:8px;
  }
  .navigation-design :is(.page-stage,.employee-page-stage) .btn:not(.small) {min-block-size:44px}
+}
+
+/* Page and module surfaces. Legacy module themes declare some of these
+   properties as important, so scope the shared overrides to workspace UI. */
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .page-title,.attendance-v2-hero,.attendance-v4-hero,.calendar-v2-hero,.workforce-v2-hero,
+ .pd-hero,.employee-directory-hero,.org-hero,.organization-v2-hero,.rc-hero,
+ .sw-heading,.security-heading,.platform-hero,.employee-home-hero,
+ .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero
+) {
+ min-width:0;
+ min-height:0!important;
+ margin-inline:0!important;
+ padding:var(--workspace-header-padding)!important;
+ border:1px solid var(--workspace-panel-border)!important;
+ border-radius:var(--workspace-panel-radius)!important;
+ background:var(--workspace-header-surface)!important;
+ box-shadow:none!important;
+ color:var(--workspace-heading-ink)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title {
+ display:flex!important;
+ align-items:center!important;
+ justify-content:space-between;
+ flex-wrap:wrap;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title::before {display:none}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .page-title,.attendance-v2-hero,.attendance-v4-hero,.calendar-v2-hero,.workforce-v2-hero,
+ .pd-hero,.employee-directory-hero,.org-hero,.organization-v2-hero,.rc-hero,
+ .sw-heading,.security-heading,.platform-hero,.employee-home-hero,
+ .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero
+) h1 {
+ margin-block:0!important;
+ font-size:var(--workspace-heading-size)!important;
+ font-weight:750!important;
+ line-height:1.14!important;
+ color:var(--workspace-heading-ink)!important;
+ letter-spacing:-.035em!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .field-hero,.device-v3-head,.support-v4-hero,.workforce-v2-hero,
+ .employee-home-hero,.pd-hero,.org-hero,.attendance-v2-hero,.platform-hero
+) :is(p,.device-v3-eyebrow,.org-eyebrow,.pd-eyebrow,.hero-kicker,.field-hero-note small,.workforce-v2-live small) {
+ color:var(--workspace-secondary-ink)!important;
+ overflow-wrap:anywhere;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.field-hero-note,.workforce-v2-live,.attendance-v2-hero-status,.platform-hero-pulse) {
+ background:#f5effd!important;
+ border:1px solid var(--workspace-panel-border)!important;
+ border-radius:var(--workspace-control-radius)!important;
+ color:var(--workspace-heading-ink)!important;
+}
+
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.employee-home-person>div,.employee-home-clock-weather,.platform-hero-pulse,
+ .attendance-v2-hero-status,.sw-heading>div,.security-heading)
+ :is(span,small,strong,em):not(.badge,.pulse-dot) {
+ color:var(--workspace-secondary-ink)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .security-page {
+ width:100%;
+ max-width:none;
+ margin-inline:0;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .security-card {
+ padding:clamp(13px,2vw,19px)!important;
+ border-radius:var(--workspace-panel-radius)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .security-card .record-form {
+ margin-block-start:10px;
+}
+
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .stats>.stat,.support-v5-overview>button,.dw-stats>article,.field-stats>article,.workforce-status-card
+) {
+ background:linear-gradient(145deg,var(--metric-wash,#fbf8ff),#fff 65%)!important;
+ border:1px solid var(--workspace-panel-border)!important;
+ border-radius:var(--workspace-panel-radius)!important;
+ box-shadow:var(--workspace-panel-shadow)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.stats>.stat,.field-stats>article)::after {display:none}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(2) {--metric-wash:#f3fcf7}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(3) {--metric-wash:#fffbf3}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(4) {--metric-wash:#f5f8ff}
+
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.table-scroll,.device-v3-list,.support-v4-layout) {min-inline-size:0}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.table-scroll,.table-wrap) {max-inline-size:100%;overflow-x:auto}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .table-scroll thead th {
+ background:#f8f5fc;
+ color:#51466a;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.toolbar,.support-toolbar,.device-v3-tabs,.tabs) {
+ min-inline-size:0;
+ gap:8px;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.tabs,.device-v3-tabs)>button {
+ border-radius:var(--workspace-control-radius);
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.tabs,.device-v3-tabs)>button:is(.active,[aria-selected=true]) {
+ background:#f1eaff!important;
+ color:var(--workspace-accent)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.support-search,.device-v3-search,.field-employee-search) {
+ min-block-size:44px!important;
+ min-inline-size:0;
+ border-radius:var(--workspace-control-radius)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.support-search,.device-v3-search,.field-employee-search)>input {
+ min-width:0;
+ padding-block:8px;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ .empty:not(.error-state) {
+ min-height:0!important;
+ padding:clamp(24px,4vw,48px) 14px!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .empty:not(.error-state) h3 {
+ color:var(--workspace-heading-ink);
+ font-size:1rem;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .empty:not(.error-state) p {
+ color:var(--workspace-secondary-ink);
+}
+
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ .btn.primary:not(.danger,.success,.warning) {
+ background:var(--workspace-accent)!important;
+ border-color:var(--workspace-accent)!important;
+ color:#fff!important;
+ box-shadow:0 3px 9px #6739c626!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ .btn.primary:not(.danger,.success,.warning):hover {
+ background:#572cae!important;
+ border-color:#572cae!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.btn,.icon-button) {
+ border-radius:var(--workspace-control-radius)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) dialog.modal:not(.widget-gallery-dialog)[open] {
+ max-inline-size:calc(100vw - 24px);
+ border:1px solid var(--workspace-panel-border)!important;
+ border-radius:var(--workspace-panel-radius)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ dialog.modal:not(.widget-gallery-dialog)>.modal-head {
+ background:var(--workspace-header-surface)!important;
+ border-bottom:1px solid var(--workspace-panel-border);
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ dialog.modal:not(.widget-gallery-dialog)>.modal-head :is(h2,h3) {
+ color:var(--workspace-heading-ink)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .record-form .field,.device-v3-field,.support-form-section
+)>:is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea) {
+ border-color:var(--workspace-control-border);
+ border-radius:var(--workspace-control-radius)!important;
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage)
+ :is(.form-footer,.support-form-footer,.device-v3-footer) {
+ gap:8px;
+ flex-wrap:wrap;
+ border-color:var(--workspace-panel-border);
+}
+@media(max-width:760px) {
+ .navigation-design {--workspace-header-padding:12px}
+ html body .navigation-design :is(.page-stage,.employee-page-stage)
+  :is(.support-v5-overview,.dw-stats,.field-stats) {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage)
+  :is(.support-v5-overview>button,.dw-stats>article,.field-stats>article) {
+  min-width:0;
+  padding:9px!important;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage)
+  :is(.support-v5-overview>button,.dw-stats>article)>div {min-width:0;overflow-wrap:anywhere}
+ html body .navigation-design :is(.page-stage,.employee-page-stage)
+  :is(.support-v5-overview>button>span,.dw-stats>article>span) {flex:none;width:30px;height:30px;padding:6px}
+ html body .navigation-design :is(.page-stage,.employee-page-stage)
+  .support-v5-overview>button>svg {display:none}
 }
