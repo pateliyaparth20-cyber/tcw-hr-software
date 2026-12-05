@@ -65,24 +65,6 @@ export function PwaClient(){
   useEffect(()=>{
     window.__tcwSystemNotify=tcwSystemNotify;
     window.__tcwEnableNotifications=enableNotifications;
-    let pullStart=0,pullDistance=0,pullActive=false;
-    const refreshBadge=document.createElement('div');refreshBadge.className='tcw-pull-refresh';refreshBadge.innerHTML='<span aria-hidden="true"></span>';refreshBadge.setAttribute('aria-label','Refresh');document.body.appendChild(refreshBadge);
-    const blocksPullRefresh=(target:EventTarget|null)=>{
-      const start=target instanceof Element?target:null;
-      if(!start)return false;
-      if(start.closest('input,textarea,select,button,a,[role="button"],dialog,.modal,.tcw-agent-panel,.sidebar,.table-scroll,.chat-messages,.meghna-history-list'))return true;
-      let node:HTMLElement|null=start instanceof HTMLElement?start:start.parentElement as HTMLElement|null;
-      while(node&&node!==document.body){
-        const style=getComputedStyle(node);
-        if(/auto|scroll/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2)return true;
-        node=node.parentElement;
-      }
-      return false;
-    };
-    const onTouchStart=(e:TouchEvent)=>{if(window.scrollY<=0&&e.touches.length===1&&!blocksPullRefresh(e.target)){pullStart=e.touches[0].clientY;pullDistance=0;pullActive=true}else pullActive=false};
-    const onTouchMove=(e:TouchEvent)=>{if(!pullActive)return;pullDistance=Math.max(0,e.touches[0].clientY-pullStart);if(pullDistance>18){refreshBadge.classList.add('show');refreshBadge.classList.toggle('ready',pullDistance>86)}};
-    const onTouchEnd=()=>{if(pullActive&&pullDistance>86)window.location.reload();pullActive=false;pullDistance=0;refreshBadge.classList.remove('show','ready')};
-    document.addEventListener('touchstart',onTouchStart,{passive:true});document.addEventListener('touchmove',onTouchMove,{passive:true});document.addEventListener('touchend',onTouchEnd,{passive:true});
     let cancelled=false;
     const versionTimer=0;
     const isiOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -132,7 +114,7 @@ export function PwaClient(){
       cancelled=true;
       document.removeEventListener('pointerdown',askOnFirstInteraction,true);
       delete window.__tcwSystemNotify;
-      delete window.__tcwEnableNotifications;document.removeEventListener('touchstart',onTouchStart);document.removeEventListener('touchmove',onTouchMove);document.removeEventListener('touchend',onTouchEnd);refreshBadge.remove();
+      delete window.__tcwEnableNotifications;
       window.removeEventListener('beforeinstallprompt',onPrompt as EventListener);
       window.removeEventListener('appinstalled',onInstalled);
       if(iosGuideTimer)clearTimeout(iosGuideTimer);if(versionTimer)window.clearInterval(versionTimer);iosGuide?.remove();

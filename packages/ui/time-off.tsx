@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-import {CalendarDays,Clock3,CheckCircle2,XCircle,Download,Plus,Search,MoreHorizontal,X,Check,ChevronLeft,ChevronRight,Settings2,RefreshCw,Plane} from 'lucide-react';
+import {CalendarDays,Clock3,CheckCircle2,XCircle,Download,Plus,Search,MoreHorizontal,X,Check,ChevronLeft,ChevronRight,Settings2,Plane} from 'lucide-react';
 import './time-off-design.css';
 import {modules,Row,readable} from './config';
 import {useApp,useData,Avatar,Badge,Modal,RecordForm,Loading,Failure,Empty,displayDate} from './core';
@@ -162,7 +162,7 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
       <div>
         <span className="timeoff-v4-eyebrow"><Plane size={15}/>TEAM · TIME OFF</span><h1>Time Off</h1>
       </div>
-      <div className="timeoff-v3-head-actions"><button className="btn secondary timeoff-v3-button" disabled={requests.isFetching} onClick={()=>{void requests.refetch();if(selected)void balanceQuery.refetch()}}><RefreshCw size={16}/>Refresh</button>
+      <div className="timeoff-v3-head-actions">
         {onOpenPolicies&&can('leave','MANAGE')&&<button className="btn secondary timeoff-v3-button" onClick={onOpenPolicies}><Settings2 size={18}/>Leave Policies</button>}
         {can('leave','EXPORT')&&can('reports','EXPORT')&&<a className="btn secondary timeoff-v3-button" href="/api/reports/leave?format=xlsx"><Download size={18}/>Export</a>}
         {can('leave','CREATE')&&<button className="btn primary timeoff-v3-button" onClick={openRequest}><Plus size={20}/>Request Time Off</button>}

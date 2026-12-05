@@ -2,7 +2,7 @@
 import React,{useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
-import {Users,UserCheck,Building2,CalendarDays,Plus,Search,LayoutGrid,List,RefreshCw,ChevronLeft,ChevronRight,Pencil,Trash2,Smartphone,Mail,MapPin,Clock3,ArrowUpRight,Upload,ShieldCheck,Wallet,X,Eye} from 'lucide-react';
+import {Users,UserCheck,Building2,CalendarDays,Plus,Search,LayoutGrid,List,ChevronLeft,ChevronRight,Pencil,Trash2,Smartphone,Mail,MapPin,Clock3,ArrowUpRight,Upload,ShieldCheck,Wallet,X,Eye} from 'lucide-react';
 import {modules,type Row} from './config';
 import {useApp,useData,Modal,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,currencyValue,displayDate} from './core';
 import {EmployeeImportModal} from './hr-operations';
@@ -43,7 +43,7 @@ export function PeopleDirectory(){
  const person=(p:Row)=><div className="pd-person"><Avatar name={fullName(p)} src={p.photo}/><button type="button" className="pd-person-link" onClick={()=>setProfile(p)} aria-label={'View profile of '+fullName(p)}><strong>{fullName(p)}</strong><span>{p.employeeCode}</span></button></div>;
  const change=(fn:(v:string)=>void)=>(e:React.ChangeEvent<HTMLSelectElement>)=>{fn(e.target.value);setPage(1)};
  return <div className="people-workspace">
-  <header className="pd-hero"><div><h1>People</h1><span className="pd-company"><Building2 size={14}/>{session.company?.name??'Your company'}</span></div><div className="pd-hero-actions">{add}<button type="button" className="btn secondary" disabled={data.isFetching} onClick={()=>data.refetch()}><RefreshCw size={16} className={data.isFetching?'spin':''}/>Refresh people</button></div></header>
+  <header className="pd-hero"><div><h1>People</h1><span className="pd-company"><Building2 size={14}/>{session.company?.name??'Your company'}</span></div><div className="pd-hero-actions">{add}</div></header>
   <section className="dashboard-metrics" aria-label="People overview">
    {[
     {label:'Total people',value:summary?.total,icon:Users},

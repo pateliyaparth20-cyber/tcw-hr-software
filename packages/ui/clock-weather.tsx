@@ -101,7 +101,7 @@ export function ClockWeather(){
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known data · ':''}Updated {updated?`${updated.time} ${updated.period}`:'—'}</small>
     {locationMessage&&<small role="status">{locationMessage}</small>}
-    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Refresh location weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather&&location.status!=='current'?'Use my location':'Refresh'}</button>
+    {deviceWeather&&location.status!=='current'&&<button type="button" onClick={refresh} disabled={q.isFetching}>Use my location</button>}
    </>:weather?.status==='LOCATION_REQUIRED'?<>
     <CloudSun size={24}/><span>{deviceWeather?'Location needed for weather':'Weather needs a location'}</span>
     <small>{locationMessage|| (deviceWeather?'Allow phone location to see nearby weather.':'Set a company city to show local weather.')}</small>
@@ -109,7 +109,7 @@ export function ClockWeather(){
    </>:<>
     <CloudSun size={24}/><span>{q.isLoading?'Loading weather…':'Weather unavailable'}</span>
     <small role={q.error?'alert':'status'}>{locationMessage|| (q.error instanceof Error?q.error.message:'Weather data could not be loaded yet.')}</small>
-    <button type="button" onClick={refresh} disabled={q.isFetching} aria-label="Retry weather"><RefreshCw size={13} className={q.isFetching?'spin':''}/>{deviceWeather?'Retry location':'Refresh'}</button>
+    {deviceWeather&&<button type="button" onClick={refresh} disabled={q.isFetching}>Retry location</button>}
    </>}
   </div>
  </div>;
