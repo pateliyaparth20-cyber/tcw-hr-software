@@ -14,7 +14,7 @@ async function activateDevice(){
 }
 export function SoftwareUpdatePage(){
  const {session,notify}=useApp(),q=useData('releases/status',true,10000),s=q.data;
- const [checking,setChecking]=useState(false),[saving,setSaving]=useState(false),[openedVersion,setOpenedVersion]=useState(''),[target,setTarget]=useState('');
+ const [saving,setSaving]=useState(false),[openedVersion,setOpenedVersion]=useState(''),[target,setTarget]=useState('');
  const [progress,setProgress]=useState<DownloadProgress|null>(null),[phase,setPhase]=useState<'idle'|'download'|'install'>('idle'),[error,setError]=useState('');
  const controller=useRef<AbortController|null>(null),inflight=useRef(false);
  const available=!!s?.available,requested=!!s?.updateRequested,refreshNeeded=!!openedVersion&&!!s?.currentVersion&&openedVersion!==s.currentVersion;
@@ -31,7 +31,6 @@ export function SoftwareUpdatePage(){
  }
  // Only a device that explicitly chose Update may finish and open the new version.
  useEffect(()=>{if(target&&s?.currentVersion===target&&openedVersion&&openedVersion!==target&&!inflight.current&&!error)void install(target)},[target,s?.currentVersion,openedVersion,error]);
- async function check(){setChecking(true);try{const r=await q.refetch();if(r.error)throw r.error;if(r.data?.checkUnavailable){notify('Could not verify the latest update. Check again shortly.',true);return;}if(!target)notify(openedVersion&&r.data?.currentVersion&&openedVersion!==r.data.currentVersion?'A new version is ready for this device. Choose Update.':r.data?.available?'A software update is available.':'Your software is up to date.')}catch(e:any){notify(e.message??'Could not check for updates.',true)}finally{setChecking(false)}}
  async function update(){if(saving)return;setError('');if(deviceReady){remember(s.currentVersion);void install(s.currentVersion);return;}if(!startRelease||!s?.candidate)return;setSaving(true);try{const version=s.candidate.version;await api('releases/update','POST',{version},session.csrf);remember(version);await q.refetch();notify('Update started. Keep this page open; app files download when the servers are ready.')}catch(e:any){setError(e.message??'Could not start the update. Try again.')}finally{setSaving(false)}}
  const deploying=s?.deployment?.stage==='deploying',verifying=s?.deployment?.stage==='verifying',retrying=s?.deployment?.stage==='retrying';
  const active=phase!=='idle',title=active?phase==='download'?'Downloading your software update':'Opening your updated software':!s?.enabled?'Manual updates need setup':deviceReady?'Your software update is live':s?.checkUnavailable?'Update check is temporarily unavailable':available?requested?'Your software update is starting':'A software update is available':'Your software is up to date';
@@ -47,7 +46,7 @@ export function SoftwareUpdatePage(){
    {!available&&!refreshNeeded&&!active&&<div className="update-empty"><ShieldCheck size={34}/><strong>{s?.checkUnavailable?'Check again shortly':'Everything is current'}</strong><p>{s?.checkUnavailable?'Your current version remains available.':'New releases are applied only after an authorized administrator chooses Update.'}</p></div>}
    {error&&<div className="update-error" role="alert">{error}</div>}
    {!s?.canUpdate&&available&&!requested&&<div className="update-safe-note"><Building2 size={16}/>Your HR/Admin can start software updates.</div>}
-   <div className="update-actions">{!active&&!s?.checkUnavailable&&(deviceReady||startRelease)&&<button className="btn primary" disabled={saving||checking} onClick={update}>{saving?'Starting update…':'Update'}<Download size={16}/></button>}{!active&&<button className="btn secondary" disabled={checking||saving} onClick={check}><RefreshCw size={16}/>{checking?'Checking…':'Check for updates'}</button>}{phase==='download'&&<button className="btn secondary" onClick={()=>controller.current?.abort()}>Pause download</button>}</div>
+   <div className="update-actions">{!active&&!s?.checkUnavailable&&(deviceReady||startRelease)&&<button className="btn primary" disabled={saving} onClick={update}>{saving?'Starting update…':'Update'}<Download size={16}/></button>}{phase==='download'&&<button className="btn secondary" onClick={()=>controller.current?.abort()}>Pause download</button>}</div>
   </section></div>
  </>}</div>;
 }

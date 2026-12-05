@@ -1,6 +1,6 @@
 'use client';
 import React,{useState,useEffect} from 'react';
-import {Target,Plus,Search,RefreshCw,CheckCircle2,Clock3,TrendingUp,CalendarDays,Pencil,Trash2,ChevronLeft,ChevronRight,ArrowUpRight} from 'lucide-react';
+import {Target,Plus,Search,CheckCircle2,Clock3,TrendingUp,CalendarDays,Pencil,Trash2,ChevronLeft,ChevronRight,ArrowUpRight} from 'lucide-react';
 import {useApp,useData,Avatar,Badge,Modal,RecordForm,Confirm,Loading,Failure,Empty,displayDate} from './core';
 import {modules,Row} from './config';
 import './performance.css';
@@ -24,7 +24,7 @@ export function PerformanceDashboard(){
  const change=(fn:()=>void)=>{fn();setPage(1)};
  const add=()=>setEdit(null);
  return <div className="performance-workspace">
-  <header className="performance-hero"><div><h1>Performance</h1></div><div className="performance-hero-actions"><button className="btn secondary" disabled={goals.isFetching} onClick={()=>void goals.refetch()}><RefreshCw size={16}/>Refresh</button>{canCreate&&<button className="btn primary" onClick={add}><Plus size={18}/>Create goal</button>}</div></header>
+  <header className="performance-hero"><div><h1>Performance</h1></div><div className="performance-hero-actions">{canCreate&&<button className="btn primary" onClick={add}><Plus size={18}/>Create goal</button>}</div></header>
   <div className="dashboard-metrics">
    {[
     {label:'Total goals',value:summary?.total,icon:Target},
