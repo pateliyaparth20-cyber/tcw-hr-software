@@ -45,14 +45,14 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  gap:18px 24px;
  margin-bottom:14px;
  padding:18px clamp(14px,2vw,24px);
- border:1px solid #e7e4ef;
- border-radius:16px;
- background:linear-gradient(110deg,#f9f5ff,#fff 55%);
+ border:1px solid var(--workspace-panel-border,#e7e4ef);
+ border-radius:var(--workspace-panel-radius,15px);
+ background:var(--workspace-header-surface,linear-gradient(110deg,#f9f5ff,#fff 55%));
 }
 .an-page-intro {min-inline-size:0}
 .analytics-overview .an-page-intro h1 {
- color:#201935;
- font-size:clamp(1.65rem,2.1vw,2.05rem);
+ color:var(--workspace-heading-ink,#201935);
+ font-size:var(--workspace-heading-size,clamp(1.6rem,2.1vw,2.05rem));
  font-weight:750;
  letter-spacing:-.035em;
  line-height:1.12;
@@ -79,8 +79,8 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  gap:9px;
  min-block-size:44px;
  padding:5px 10px;
- border:1px solid #e7e4ef;
- border-radius:10px;
+ border:1px solid var(--workspace-panel-border,#e7e4ef);
+ border-radius:var(--workspace-control-radius,10px);
  background:#f9f7fc;
  color:#40354f;
 }
@@ -107,8 +107,8 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  gap:6px;
  min-block-size:44px;
  padding:6px 11px;
- border:1px solid #ded9e9;
- border-radius:10px;
+ border:1px solid var(--workspace-control-border,#ded9e9);
+ border-radius:var(--workspace-control-radius,10px);
  background:#fff;
  color:#40354f;
  font-size:.75rem;
@@ -116,10 +116,8 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  white-space:nowrap;
 }
 .an-actions svg {flex:none}
-.an-actions .an-refresh {inline-size:44px;padding:0}
-.an-actions .an-export {border-color:#6739c6;background:#6739c6;color:#fff}
-.an-actions :is(button,a):focus-visible {outline:2px solid #6739c6;outline-offset:2px}
-.an-actions button:disabled {opacity:.55;cursor:wait}
+.an-actions .an-export {border-color:var(--workspace-accent,#6739c6);background:var(--workspace-accent,#6739c6);color:#fff}
+.an-actions :is(button,a):focus-visible {outline:2px solid var(--workspace-accent,#6739c6);outline-offset:2px}
 @media(hover:hover) {
  .an-actions :is(button,a):hover {box-shadow:0 0 0 2px #7445c82b}
 }
@@ -127,7 +125,7 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  .analytics-overview .an-page-head {gap:12px;padding:13px 12px}
  .an-toolbar {width:100%;justify-content:flex-start}
  .an-period,.an-actions {width:100%}
- .an-actions :is(button,a):not(.an-refresh) {flex:1;min-inline-size:0}
+ .an-actions :is(button,a) {flex:1;min-inline-size:0}
 }
 
 /* Dashboard summary cards */
@@ -147,10 +145,10 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  min-inline-size:0;
  min-block-size:110px;
  padding:13px 15px 12px;
- border:1px solid #e7e4ef;
- border-radius:15px;
+ border:1px solid var(--workspace-panel-border,#e7e4ef);
+ border-radius:var(--workspace-panel-radius,15px);
  background:linear-gradient(145deg,var(--metric-wash),#fff 65%);
- box-shadow:0 3px 10px #251b4210;
+ box-shadow:var(--workspace-panel-shadow,0 3px 10px #251b4210);
 }
 .analytics-overview .ov-metric:nth-child(2) {
  --metric-ink:#087457;
@@ -198,7 +196,7 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  width:34px;
  height:34px;
  padding:8px;
- border-radius:10px;
+ border-radius:var(--workspace-control-radius,10px);
  color:var(--metric-ink);
  background:var(--metric-tint);
 }
@@ -210,7 +208,7 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  font-weight:720;
  line-height:1.15;
  letter-spacing:-.025em;
- color:#201935;
+ color:var(--workspace-heading-ink,#201935);
  font-variant-numeric:tabular-nums;
  overflow-wrap:anywhere;
 }

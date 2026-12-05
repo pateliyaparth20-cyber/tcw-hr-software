@@ -1,7 +1,7 @@
 'use client';
 import React,{useEffect,useId,useState} from 'react';
 import Link from 'next/link';
-import {Users,UserCheck,CalendarDays,Wallet,RefreshCw,Plus,Download,ArrowUpRight,ArrowRight,X,Check,LayoutDashboard,ChartNoAxesCombined,Sparkles,Loader2,Search} from 'lucide-react';
+import {Users,UserCheck,CalendarDays,Wallet,Plus,Download,ArrowUpRight,ArrowRight,X,Check,LayoutDashboard,ChartNoAxesCombined,Sparkles,Loader2,Search} from 'lucide-react';
 import {Avatar,Modal,api,currencyValue,displayDate} from './core';
 import {Row,readable} from './config';
 import {attendanceTrendData} from './dashboard-chart';
@@ -28,8 +28,8 @@ function Assistant({session}:{session:any}){
 }
 const widgetDefinitions=[{id:'trend',name:'Attendance overview',detail:'Present employees and employment breakdown',permission:'attendance'},{id:'days',name:'Most active day',detail:'Daily present employee counts',permission:'attendance'},{id:'rate',name:'Attendance rate',detail:'Today’s verified attendance snapshot',permission:'attendance'},{id:'leave',name:'Leave requests',detail:'Review current leave requests',permission:'leave'},{id:'assistant',name:'HR Assistant',detail:'Ask about the HR facts available to your role',permission:'ai'},{id:'events',name:'Upcoming events',detail:'Your company calendar at a glance',permission:'calendar'},{id:'shortcuts',name:'Quick actions',detail:'People, attendance, payroll and reports',permission:'dashboard'}];
 const initialWidgets=['trend','days','rate','leave','assistant'];
-export function HROverview({session,data,events,currency,can,greeting,onRefresh}:{session:any;data:Row;events:Row[];currency:string;can:(resource:string,action?:string)=>boolean;greeting:string;onRefresh:()=>Promise<any>}){
- const [refreshing,setRefreshing]=useState(false),[customizing,setCustomizing]=useState(false),[widgets,setWidgets]=useState<string[]>(initialWidgets),[loaded,setLoaded]=useState(false);
+export function HROverview({session,data,events,currency,can,greeting}:{session:any;data:Row;events:Row[];currency:string;can:(resource:string,action?:string)=>boolean;greeting:string}){
+ const [customizing,setCustomizing]=useState(false),[widgets,setWidgets]=useState<string[]>(initialWidgets),[loaded,setLoaded]=useState(false);
  const [widgetSearch,setWidgetSearch]=useState(''),[widgetFilter,setWidgetFilter]=useState('all');
  const storageKey='tcw-dashboard-widgets-v2:'+String(data.company?.id??session.company?.id??'')+':'+session.user.id;
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(storageKey)??'null');if(Array.isArray(saved))setWidgets(saved.filter(v=>widgetDefinitions.some(w=>w.id===v)))}catch{}setLoaded(true)},[storageKey]);
@@ -40,7 +40,6 @@ export function HROverview({session,data,events,currency,can,greeting,onRefresh}
  const series=attendanceTrendData([...unique.values()].map(r=>({date:String(r.date),status:String(r.status)})),timezone),show=(id:string)=>widgets.includes(id)&&can(widgetDefinitions.find(w=>w.id===id)?.permission??'dashboard');
  const groups=[{name:'Active',count:s.people.filter(p=>p.status==='ACTIVE').length,color:'blue'},{name:'Probation',count:s.people.filter(p=>p.status==='PROBATION').length,color:'green'},{name:'Other statuses',count:s.people.filter(p=>!['ACTIVE','PROBATION'].includes(p.status)).length,color:'orange'}];
  const upcoming=events.filter(e=>String(e.endDate??e.date).slice(0,10)>=today).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3);
- async function refresh(){setRefreshing(true);try{await onRefresh()}finally{setRefreshing(false)}}
  const metrics=[
   {label:'Total employees',value:s.people.length,href:can('employees')?'/employees':null,icon:<Users size={17} aria-hidden="true"/>},
   {label:'Present today',value:attendanceAccess?s.present:'—',href:attendanceAccess?'/attendance':null,icon:<UserCheck size={17} aria-hidden="true"/>},
@@ -60,7 +59,6 @@ export function HROverview({session,data,events,currency,can,greeting,onRefresh}
      <div><small>Last 7 days</small><span>{displayDate(series.days[0])} – {displayDate(series.days[6])}</span></div>
     </div>
     <div className="an-actions">
-     <button type="button" className="an-refresh" aria-label="Refresh dashboard" title="Refresh dashboard" onClick={refresh} disabled={refreshing}><RefreshCw size={17} aria-hidden="true" className={refreshing?'spin':''}/></button>
      <button type="button" onClick={()=>setCustomizing(true)}><LayoutDashboard size={16} aria-hidden="true"/>Add widget</button>
      {can('reports','EXPORT')&&<Link className="an-export" href="/reports"><Download size={16} aria-hidden="true"/>Export</Link>}
     </div>
