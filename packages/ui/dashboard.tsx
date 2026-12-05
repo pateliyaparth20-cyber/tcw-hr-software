@@ -171,6 +171,6 @@ export function Dashboard(){
   </>;
  }
  if(session.user.role==='EMPLOYEE')return <EmployeeDashboard session={session} currency={currency} d={d} calendarEvents={calendarQ.data?.items} onRefresh={()=>q.refetch()}/>;
- return <HROverview session={session} data={d} events={calendarQ.data?.items??d.events??[]} currency={currency} can={can} greeting={dashboardGreeting} onRefresh={async()=>{await Promise.all([q.refetch(),...(can('calendar')?[calendarQ.refetch()]:[])])}}/>;
+ return <HROverview session={session} data={d} events={calendarQ.data?.items??d.events??[]} currency={currency} can={can} greeting={dashboardGreeting}/>;
 }
 function Activity({rows}:{rows:Row[]}){return <section className="panel activity-panel"><div className="panel-heading"><h2>Recent activity</h2><span className="muted">Latest recorded changes</span></div>{rows.length?<div className="activity-list">{rows.slice(0,6).map(r=><div key={r.id}><span className="activity-marker"/><div><strong>{readable(r.action.toLowerCase())}</strong><small>{readable(r.entity)} · {new Date(r.createdAt).toLocaleString('en-IN')}</small></div></div>)}</div>:<p>No recent activity.</p>}</section>}
