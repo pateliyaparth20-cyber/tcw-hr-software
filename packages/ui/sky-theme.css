@@ -37,7 +37,6 @@ html body .app-shell .sidebar .nav-item.selected :is(svg,span){color:#5b21b6!imp
 
 /* Lavender surfaces remain distinct beside white content. */
 html body :is(.org-hero,.hr-overview .ov-welcome){background:linear-gradient(110deg,#ddd6fe,#c4b5fd 70%,#7c3aed);border-color:#c4b5fd}
-html body .hr-overview .ov-metric{background:linear-gradient(140deg,#ede9fe,#f5f3ff);border-color:#d2b7f4}
 html body .org-navigation button.active{background:#ddd6fe;box-shadow:inset 0 0 0 1px #c4b5fd}
 
 /* Composite search/filter controls have one border and one focus indicator. */
