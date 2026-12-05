@@ -45,7 +45,7 @@
  .navigation-design[data-nav-collapsed=true] .employee-desktop-account{justify-content:center}
 }
 @media(min-width:951px){
- .navigation-design[data-nav-collapsed=true] .sidebar :is(.brand>span:last-child,.nav-group-label,.nav-item>span:not(.concept-more-dots),.concept-more>.nav-item>svg,.sidebar-profile-link>span:not(.avatar),.account>.icon-button,.nav-collapse-control span){display:none!important}
+ .navigation-design[data-nav-collapsed=true] .sidebar :is(.brand>span:last-child,.nav-group-label,.nav-item>span,.concept-more-chevron,.sidebar-profile-link>span:not(.avatar),.account>.icon-button,.nav-collapse-control span){display:none!important}
  .navigation-design[data-nav-collapsed=true] .sidebar>.brand{padding:18px 10px!important;justify-content:center}
  .navigation-design[data-nav-collapsed=true] .sidebar>nav{padding:16px 12px!important}
  .navigation-design[data-nav-collapsed=true] .sidebar .nav-group{margin:0 0 18px!important}
@@ -149,7 +149,7 @@ html body .app-shell.navigation-design .sidebar .nav-item.selected :is(svg,span)
  .navigation-design.app-shell>.sidebar{transition:width .22s ease!important}
  .navigation-design[data-nav-collapsed=true][data-nav-hovered=true].app-shell>.sidebar{width:254px!important}
  .navigation-design[data-nav-collapsed=true][data-nav-hovered=true].app-shell>.main-shell{margin-left:254px!important;width:calc(100% - 254px)!important}
- .navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar :is(.brand>span:last-child,.nav-group-label,.nav-item>span:not(.concept-more-dots),.sidebar-profile-link>span:not(.avatar),.account>.icon-button){display:flex!important}
+ .navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar :is(.brand>span:last-child,.nav-group-label,.nav-item>span,.concept-more-chevron,.sidebar-profile-link>span:not(.avatar),.account>.icon-button){display:flex!important}
  .navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar .nav-group-label{display:block!important}
  .navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>.brand{padding:18px 22px!important;justify-content:flex-start}
  .navigation-design[data-nav-collapsed=true][data-nav-hovered=true] .sidebar>nav{padding:20px 14px!important}
@@ -247,3 +247,5 @@ html body .app-shell.navigation-design .sidebar .nav-item.selected :is(svg,span)
  .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link{justify-content:center;padding-inline:0}
  .navigation-design[data-nav-collapsed=true]:not([data-nav-hovered=true]) .employee-desktop-settings .concept-settings-link span{display:none}
 }
+
+.navigation-design .concept-more>.nav-item>.concept-more-chevron{width:14px!important;height:14px!important}

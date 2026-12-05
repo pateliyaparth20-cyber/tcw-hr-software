@@ -505,3 +505,23 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
 @media(max-width:760px) {
  .navigation-design {--workspace-header-padding:12px}
 }
+
+/* Let attendance status labels fit narrow columns without being abbreviated. */
+.attendance-split-table .attendance-frozen-table td .badge,
+.attendance-view-top-summary strong>.badge {
+ display:inline-block;
+ box-sizing:border-box;
+ max-width:100%!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere;
+ overflow:visible!important;
+ text-overflow:clip!important;
+ text-align:center;
+ line-height:1.2;
+}
+.attendance-status-trigger>span {
+ min-width:0;
+ white-space:normal;
+ line-height:1.2;
+ text-overflow:clip;
+}
