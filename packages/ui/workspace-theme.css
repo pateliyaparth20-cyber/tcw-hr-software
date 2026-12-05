@@ -57,8 +57,8 @@
 .navigation-design :is(.page-stage,.employee-page-stage) :is(
  .panel,.ov-panel,.record-card,.employee-home-card,.employee-home-quick>a,
  .pd-card,.rc-card,.pc-plan-card,.ps-card,.trial-card,.pipeline-card,
- .timeoff-v3-stat,.workforce-status-cards>*,.pd-stats>article,
- .shift-design-stats>article,.performance-stat,.platform-mobile-stats>a,.mobile-quick-action
+ .timeoff-v3-stat,.pd-stats>article,
+ .shift-design-stats>article,.platform-mobile-stats>a,.mobile-quick-action
 ) {
  min-inline-size:0;
  border-color:var(--workspace-panel-border);
@@ -75,8 +75,8 @@
 }
 
 .navigation-design :is(.page-stage,.employee-page-stage) :is(
- .timeoff-v3-stat>div,.workforce-status-copy,.pd-stats>article,.shift-design-stats>article>div,
- .performance-stat>div,.platform-mobile-stats>a
+ .timeoff-v3-stat>div,.pd-stats>article,.shift-design-stats>article>div,
+ .platform-mobile-stats>a
  )>strong {
  font-variant-numeric:tabular-nums;
  letter-spacing:-.025em;
@@ -153,6 +153,51 @@
  font-variant-numeric:tabular-nums;
  overflow-wrap:anywhere;
 }
+
+.dashboard-metrics-five {grid-template-columns:repeat(5,minmax(0,1fr))}
+.dashboard-metrics>button.dashboard-metric {
+ cursor:pointer;
+ font:inherit;
+ text-align:start;
+}
+.dashboard-metrics>button.dashboard-metric:hover {border-color:var(--metric-ink)}
+.dashboard-metrics>button.dashboard-metric:focus-visible {
+ outline:2px solid var(--metric-ink);
+ outline-offset:2px;
+}
+.attendance-hero-actions {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:10px;
+}
+.navigation-design :is(.page-stage,.employee-page-stage) .module-status-filter {
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ min-block-size:42px;
+ min-inline-size:0;
+ padding-inline:10px;
+ border:1px solid var(--workspace-control-border);
+ border-radius:var(--workspace-control-radius)!important;
+ background:#fff;
+}
+.navigation-design :is(.page-stage,.employee-page-stage) .module-status-filter>svg {flex:none}
+.navigation-design :is(.page-stage,.employee-page-stage) .module-status-filter>select {
+ align-self:stretch;
+ min-inline-size:0;
+ min-block-size:40px;
+ padding-inline:0;
+ font-size:.875rem;
+}
+.navigation-design :is(.page-stage,.employee-page-stage) .module-status-filter:focus-within {
+ border-color:var(--workspace-accent);
+ box-shadow:0 0 0 2px #6739c626;
+}
+@media (761px <= width <= 1050px) {
+ .dashboard-metrics-five {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
 @media(max-width:760px) {
  .dashboard-metrics {
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -370,21 +415,14 @@ html body .navigation-design :is(.page-stage,.employee-page-stage) .security-car
 }
 
 html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
- .stats>.stat,.support-v5-overview>button,.dw-stats>article,.field-stats>article,.workforce-status-card
+ .stats>.stat
 ) {
  background:linear-gradient(145deg,var(--metric-wash,#fbf8ff),#fff 65%)!important;
  border:1px solid var(--workspace-panel-border)!important;
  border-radius:var(--workspace-panel-radius)!important;
  box-shadow:var(--workspace-panel-shadow)!important;
 }
-html body .navigation-design :is(.page-stage,.employee-page-stage)
- :is(.stats>.stat,.field-stats>article)::after {display:none}
-html body .navigation-design :is(.page-stage,.employee-page-stage)
- :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(2) {--metric-wash:#f3fcf7}
-html body .navigation-design :is(.page-stage,.employee-page-stage)
- :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(3) {--metric-wash:#fffbf3}
-html body .navigation-design :is(.page-stage,.employee-page-stage)
- :is(.support-v5-overview,.dw-stats,.field-stats)>:nth-child(4) {--metric-wash:#f5f8ff}
+html body .navigation-design :is(.page-stage,.employee-page-stage) .stats>.stat::after {display:none}
 
 html body .navigation-design :is(.page-stage,.employee-page-stage)
  :is(.table-scroll,.device-v3-list,.support-v4-layout) {min-inline-size:0}
@@ -466,20 +504,4 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
 }
 @media(max-width:760px) {
  .navigation-design {--workspace-header-padding:12px}
- html body .navigation-design :is(.page-stage,.employee-page-stage)
-  :is(.support-v5-overview,.dw-stats,.field-stats) {
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
- }
- html body .navigation-design :is(.page-stage,.employee-page-stage)
-  :is(.support-v5-overview>button,.dw-stats>article,.field-stats>article) {
-  min-width:0;
-  padding:9px!important;
- }
- html body .navigation-design :is(.page-stage,.employee-page-stage)
-  :is(.support-v5-overview>button,.dw-stats>article)>div {min-width:0;overflow-wrap:anywhere}
- html body .navigation-design :is(.page-stage,.employee-page-stage)
-  :is(.support-v5-overview>button>span,.dw-stats>article>span) {flex:none;width:30px;height:30px;padding:6px}
- html body .navigation-design :is(.page-stage,.employee-page-stage)
-  .support-v5-overview>button>svg {display:none}
 }

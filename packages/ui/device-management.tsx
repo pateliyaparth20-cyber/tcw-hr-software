@@ -59,7 +59,14 @@ export function DeviceManagement(){
 
  return <div className="device-v3 device-workspace">
   <header className="device-v3-head"><div><span className="device-v3-eyebrow"><Signal size={15}/> CONNECTED WORKFORCE</span><h1>Every punch. Connected.</h1></div><div className="device-v3-head-actions">{canCreate&&<button className="btn secondary" onClick={()=>setCatalog(true)}><Monitor size={17}/>Attendance Sources</button>}{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Device</button>}</div></header>
-  <div className="dw-stats">{[[Monitor,'Attendance sources',rows.length,'Registered devices and apps'],[Wifi,'Online / ready',online,'Sources currently marked available'],[WifiOff,'Needs attention',offline,'Offline or awaiting connection'],[Smartphone,'Employee phone logins',phoneLogins.length,'Active signed-in phones']].map(([Icon,label,value,note]:any)=><article key={label}><span><Icon size={21}/></span><div><small>{label}</small><strong>{value}</strong><em>{note}</em></div></article>)}</div>
+  <div className="dashboard-metrics">
+   {[
+    {icon:Monitor,label:'Attendance sources',value:rows.length},
+    {icon:Wifi,label:'Online / ready',value:online},
+    {icon:WifiOff,label:'Needs attention',value:offline},
+    {icon:Smartphone,label:'Employee phone logins',value:phoneLogins.length},
+   ].map(card=><article className="dashboard-metric" key={card.label}><div><span>{card.label}</span><card.icon size={20}/></div><strong>{card.value}</strong></article>)}
+  </div>
   <section className="dw-phone-logins">
    <header><div><span className="device-v3-eyebrow"><Smartphone size={15}/> EMPLOYEE PHONE ACCESS</span><h2>Signed-in employee phones</h2><p>Active phone sessions detected for employee accounts. Phone model and operating details come from the device browser.</p></div><button className="btn secondary" onClick={()=>phoneLoginsQuery.refetch()}><RefreshCw size={16}/>Refresh</button></header>
    {phoneLoginsQuery.error?<div className="dw-phone-state">{String(phoneLoginsQuery.error)}</div>:phoneLoginsQuery.isLoading?<div className="dw-phone-state">Loading phone sign-ins…</div>:phoneLogins.length===0?<div className="dw-phone-state">No active employee phone sign-ins found.</div>:<div className="dw-phone-grid">{phoneLogins.map((login)=>{const info=phoneDetails(login.userAgent);return <article key={login.id}><div className="dw-phone-title"><span><Smartphone size={18}/></span><div><strong>{info.device}</strong><small>{login.employeeName} · {login.employeeCode}</small></div></div><dl><div><dt>Employee phone</dt><dd>{login.phone||'Not added'}</dd></div><div><dt>OS / browser</dt><dd>{info.os} · {info.browser}</dd></div><div><dt>IP address</dt><dd>{login.ip||'Unavailable'}</dd></div><div><dt>Signed in</dt><dd>{displayDate(login.createdAt)}</dd></div><div><dt>Session expires</dt><dd>{displayDate(login.expiresAt)}</dd></div></dl><details><summary>Full device details</summary><code>{login.userAgent||'Device details unavailable'}</code></details></article>})}</div>}
