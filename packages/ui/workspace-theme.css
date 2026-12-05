@@ -520,7 +520,7 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
  min-inline-size:0;
  max-inline-size:none;
  inline-size:100%;
- block-size:44px;
+ block-size:46px;
  border:1px solid var(--workspace-control-border,#ded9e9);
  border-radius:var(--workspace-control-radius,10px);
  background:#fff;
