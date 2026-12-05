@@ -38,14 +38,13 @@
 .plan-expiry-track>span {display:inline-block}
 @supports(width:1cqw) {
  @media(prefers-reduced-motion:no-preference) {
-  .plan-expiry-track>span {animation:plan-expiry-scroll 4.8s linear}
+  .plan-expiry-track>span {
+   white-space:nowrap;
+   animation:plan-expiry-scroll 14s linear infinite;
+  }
   @keyframes plan-expiry-scroll {
-   0% {transform:translateX(calc(50cqw + 50%))}
-   20%,68% {transform:translateX(0)}
-   86% {transform:translateX(calc(-50cqw - 50%));opacity:1}
-   87% {transform:translateX(calc(-50cqw - 50%));opacity:0}
-   88% {transform:translateX(0);opacity:0}
-   100% {transform:translateX(0);opacity:1}
+   from {transform:translateX(calc(50cqw + 50%))}
+   to {transform:translateX(calc(-50cqw - 50%))}
   }
  }
 }
