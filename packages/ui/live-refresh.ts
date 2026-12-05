@@ -1,7 +1,7 @@
 export type LiveRefreshInterval = number | false;
 
 const FAST_ROOTS=new Set([
-  'dashboard','attendance','workforce','devices','notifications','leave','calendar','support'
+  'dashboard','attendance','workforce','devices','notifications','leave','calendar','support','field-work','payout-reconciliation','releases'
 ]);
 const NORMAL_ROOTS=new Set([
   'employees','shifts','payroll','expenses','travel','assets','goals','courses','recruitment',

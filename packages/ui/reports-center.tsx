@@ -28,13 +28,13 @@ export function ReportsPage(){
  const access=useData('reports/access');
  if(access.isLoading)return <div className="rc"><ReportHeader/><Loading/></div>;
  if(access.error)return <div className="rc"><ReportHeader/><Failure error={access.error} retry={()=>access.refetch()}/></div>;
- if(!access.data?.available)return <ReportsMaintenance recheck={()=>access.refetch()} checking={access.isFetching}/>;
+ if(!access.data?.available)return <ReportsMaintenance/>;
  return <AvailableReportsPage/>;
 }
-function ReportsMaintenance({recheck,checking}:{recheck:()=>unknown;checking:boolean}){return <div className="rc"><ReportHeader maintenance/>
+function ReportsMaintenance(){return <div className="rc"><ReportHeader maintenance/>
  <section className="reports-maintenance" aria-labelledby="reports-maintenance-title">
   <div className="reports-maintenance-backdrop" aria-hidden="true"><div className="rc-hero"><div><span className="rc-eyebrow">YOUR REPORT LIBRARY</span><h2>Turn HR records into useful insights.</h2></div><BarChart3 size={58}/></div><div className="rc-cards">{reports.slice(0,6).map(r=><article className="rc-card" key={r.name}><span className="rc-card-icon"><r.icon size={23}/></span><small>{r.category}</small><h3>{r.label}</h3><div className="reports-maintenance-lines"><i/><i/><i/></div><div className="reports-maintenance-formats"><span>Preview</span><span>PDF</span><span>Excel</span></div></article>)}</div></div>
-  <div className="reports-maintenance-overlay"><div className="reports-maintenance-message" role="status"><span className="reports-maintenance-icon"><LockKeyhole size={32}/></span><span className="reports-maintenance-label">REPORT CENTER</span><h2 id="reports-maintenance-title">Under Maintenance</h2><p>We’re improving your reports experience. Previews and downloads are temporarily unavailable.</p><div className="rc-maintenance-steps"><span><Check size={15}/>Your HR records stay available in their modules</span><span><ShieldCheck size={15}/>Report access is controlled securely</span></div><div className="rc-maintenance-actions"><Link href="/dashboard" className="btn primary">Back to dashboard<ArrowUpRight size={16}/></Link><button type="button" className="btn secondary" disabled={checking} onClick={recheck}><RefreshCw size={16}/>{checking?'Checking…':'Check availability'}</button></div></div></div>
+  <div className="reports-maintenance-overlay"><div className="reports-maintenance-message" role="status"><span className="reports-maintenance-icon"><LockKeyhole size={32}/></span><span className="reports-maintenance-label">REPORT CENTER</span><h2 id="reports-maintenance-title">Under Maintenance</h2><p>We’re improving your reports experience. Previews and downloads are temporarily unavailable.</p><div className="rc-maintenance-steps"><span><Check size={15}/>Your HR records stay available in their modules</span><span><ShieldCheck size={15}/>Report access is controlled securely</span></div><div className="rc-maintenance-actions"><Link href="/dashboard" className="btn primary">Back to dashboard<ArrowUpRight size={16}/></Link></div></div></div>
  </section></div>}
 function AvailableReportsPage(){
  const{can,notify}=useApp();const[search,setSearch]=useState(''),[category,setCategory]=useState('All reports'),[dates,setDates]=useState(()=>range(30)),[departmentId,setDepartmentId]=useState(''),[branchId,setBranchId]=useState(''),[preview,setPreview]=useState<string|null>(null),[busy,setBusy]=useState<string|null>(null);
@@ -47,7 +47,7 @@ function AvailableReportsPage(){
  const active=allowed.find(r=>r.name===preview);
  const incompatible=active?.name==='candidates'&&!!branchId;
  const filters=new URLSearchParams({...dates,...(departmentId?{departmentId}:{}),...(branchId?{branchId}:{})});
- const q=useData(active?`reports/${active.name}?preview=true&${filters}`:'',!!active&&validDates&&!incompatible,false);
+ const q=useData(active?`reports/${active.name}?preview=true&${filters}`:'',!!active&&validDates&&!incompatible,30000);
  async function download(name:string,format:Format){
   if(busy||!validDates||(name==='candidates'&&branchId))return;
   setBusy(`${name}:${format}`);const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),60000);

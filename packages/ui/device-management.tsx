@@ -28,7 +28,7 @@ function DeviceField({label,children,required=false,className=''}:{label:string;
 export function DeviceManagement(){
  const {can,mutate,notify}=useApp();
  const query=useData('devices?pageSize=500',true,10000);
- const phoneLoginsQuery=useData('devices/employee-logins',true,15000);
+ const phoneLoginsQuery=useData('devices/employee-logins');
  const branches=useData('branches?pageSize=500',can('organization'));
  const rows:Row[]=query.data?.items??[],branchRows:Row[]=branches.data?.items??[];  const phoneLogins:PhoneLogin[]=(phoneLoginsQuery.data?.items??[]).filter((s:PhoneLogin)=>phoneDetails(s.userAgent).mobile);
  const canCreate=can('devices','CREATE'),canEdit=can('devices','EDIT'),canDelete=can('devices','DELETE'),canManage=can('devices','MANAGE');
@@ -55,7 +55,7 @@ export function DeviceManagement(){
  const choosePreset=(preset:Row)=>{setCatalog(false);setCreating(true);setSelectedId('');const next={...emptyDraft(),name:String(preset.name??''),vendor:String(preset.vendor??'GENERIC'),model:String(preset.model??''),serialNumber:String(preset.serialNumber??''),connectionMode:String(preset.connectionMode??'NATIVE_PUSH'),host:String(preset.host??''),port:Number(preset.port??5005),timezone:String(preset.timezone??'Asia/Kolkata'),branchId:''};setDraft(next);setBaseDraft(next)};
 
  if(query.isLoading)return <Loading/>;
- if(query.error)return <Failure error={query.error} retry={()=>query.refetch()}/>;
+ if(query.error&&!query.data)return <Failure error={query.error} retry={()=>query.refetch()}/>;
 
  return <div className="device-v3 device-workspace">
   <header className="device-v3-head"><div><h1>Devices</h1></div><div className="device-v3-head-actions">{canCreate&&<button className="btn secondary" onClick={()=>setCatalog(true)}><Monitor size={17}/>Attendance Sources</button>}{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Device</button>}</div></header>
@@ -67,13 +67,9 @@ export function DeviceManagement(){
     {icon:Smartphone,label:'Employee phone logins',value:phoneLogins.length},
    ].map(card=><article className="dashboard-metric" key={card.label}><div><span>{card.label}</span><card.icon size={20}/></div><strong>{card.value}</strong></article>)}
   </div>
-  <section className="dw-phone-logins">
-   <header><div><h2>Signed-in employee phones</h2></div><button className="btn secondary" onClick={()=>phoneLoginsQuery.refetch()}><RefreshCw size={16}/>Refresh</button></header>
-   {phoneLoginsQuery.error?<div className="dw-phone-state">{String(phoneLoginsQuery.error)}</div>:phoneLoginsQuery.isLoading?<div className="dw-phone-state">Loading phone sign-ins…</div>:phoneLogins.length===0?<div className="dw-phone-state">No active employee phone sign-ins found.</div>:<div className="dw-phone-grid">{phoneLogins.map((login)=>{const info=phoneDetails(login.userAgent);return <article key={login.id}><div className="dw-phone-title"><span><Smartphone size={18}/></span><div><strong>{info.device}</strong><small>{login.employeeName} · {login.employeeCode}</small></div></div><dl><div><dt>Employee phone</dt><dd>{login.phone||'Not added'}</dd></div><div><dt>OS / browser</dt><dd>{info.os} · {info.browser}</dd></div><div><dt>IP address</dt><dd>{login.ip||'Unavailable'}</dd></div><div><dt>Signed in</dt><dd>{displayDate(login.createdAt)}</dd></div><div><dt>Session expires</dt><dd>{displayDate(login.expiresAt)}</dd></div></dl><details><summary>Full device details</summary><code>{login.userAgent||'Device details unavailable'}</code></details></article>})}</div>}
-  </section>
   <div className="device-v3-layout">
    <aside className="device-v3-list-panel">
-    <div className="device-v3-list-head"><div><h2>All Devices</h2><span>{rows.length}</span></div><button className="icon-button" aria-label="Refresh devices" title="Refresh devices" onClick={()=>query.refetch()}><RefreshCw size={17}/></button></div>
+    <div className="device-v3-list-head"><div><h2>All Devices</h2><span>{rows.length}</span></div></div>
     <div className="device-v3-tabs"><button className={filter==='ALL'?'active':''} onClick={()=>setFilter('ALL')}>All <span>{rows.length}</span></button><button className={filter==='ONLINE'?'active':''} onClick={()=>setFilter('ONLINE')}><i className="online"/>Online <span>{online}</span></button><button className={filter==='OFFLINE'?'active':''} onClick={()=>setFilter('OFFLINE')}><i className="offline"/>Offline <span>{offline}</span></button><button className={filter==='INACTIVE'?'active':''} onClick={()=>setFilter('INACTIVE')}><i className="inactive"/>Inactive <span>{inactive}</span></button></div>
     <label className="device-v3-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search devices" placeholder="Search name, serial or host"/><Filter size={16}/></label>
     <div className="dw-filters"><select aria-label="Device source type" value={typeFilter} onChange={e=>{setTypeFilter(e.target.value);setPage(1)}}><option value="">All source types</option><option>Biometric Device</option><option>Mobile App</option></select><select aria-label="Device branch" value={branchFilter} onChange={e=>{setBranchFilter(e.target.value);setPage(1)}}><option value="">All branches</option>{branchRows.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
@@ -109,6 +105,28 @@ export function DeviceManagement(){
     <footer className="device-v3-footer"><div>{selected&&canDelete&&<button className="btn danger" onClick={()=>setRemove(selected)}><Trash2 size={17}/>Delete Device</button>}</div><div>{(creating||dirty)&&<button className="btn secondary" onClick={()=>{if(selected){setDraft(baseDraft)}else{setCreating(false);if(rows[0])applyOpen(rows[0])}}}>Cancel</button>}{(selected?canEdit:canCreate)&&<button className="btn primary" disabled={saving||(!mobile&&(!Number.isInteger(draft.port)||draft.port<1||draft.port>65535))||!draft.name.trim()||(!mobile&&!draft.serialNumber.trim())} onClick={save}>{saving?'Saving…':!selected?'Create Device':'Update Device'}</button>}</div></footer>
    </main>
   </div>
+  <section className="dw-phone-logins" aria-label="Signed-in employee phones">
+   <header>
+    <div className="dw-phone-heading"><span><Smartphone size={19} aria-hidden="true"/></span><h2>Signed-in employee phones</h2></div>
+    {phoneLoginsQuery.data&&<span className="dw-phone-count">{phoneLogins.length} active</span>}
+   </header>
+   {phoneLoginsQuery.error&&<div className="dw-phone-state" role="status">{phoneLoginsQuery.data?'Showing the last known sessions. Reconnecting…':phoneLoginsQuery.error.message}</div>}
+   {phoneLoginsQuery.isLoading?<div className="dw-phone-state" role="status">Loading phone sign-ins…</div>:phoneLoginsQuery.data&&(phoneLogins.length===0?<div className="dw-phone-state">No active employee phone sign-ins.</div>:<div className="dw-phone-grid">
+    {phoneLogins.map(login=>{
+     const info=phoneDetails(login.userAgent);
+     return <article key={login.id}>
+      <div className="dw-phone-title"><span><Smartphone size={17} aria-hidden="true"/></span><div><strong>{login.employeeName}</strong><small>{login.employeeCode} · {info.device}</small></div></div>
+      <dl>
+       <div><dt>Device software</dt><dd>{info.os} · {info.browser}</dd></div>
+       <div><dt>Employee phone</dt><dd>{login.phone||'Not added'}</dd></div>
+       <div><dt>Signed in</dt><dd>{displayDate(login.createdAt)}</dd></div>
+       <div><dt>Session expires</dt><dd>{displayDate(login.expiresAt)}</dd></div>
+      </dl>
+      <details><summary>Device details</summary><dl><div><dt>IP address</dt><dd>{login.ip||'Unavailable'}</dd></div></dl><code>{login.userAgent||'Device details unavailable'}</code></details>
+     </article>;
+    })}
+   </div>)}
+  </section>
   {catalog&&<AttendanceMachineCatalogModal search={catalogSearch} setSearch={setCatalogSearch} onClose={()=>setCatalog(false)} onSelect={choosePreset}/>}
   {nativeSetup&&<DeviceNativeSetupModal device={nativeSetup} onClose={()=>setNativeSetup(null)}/>}
   {punches&&<DevicePunchModal device={punches} onClose={()=>setPunches(null)}/>}

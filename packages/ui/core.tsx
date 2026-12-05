@@ -234,9 +234,19 @@ export function Providers({children,session}:{children:React.ReactNode;session:S
     let refreshTimer:ReturnType<typeof setTimeout>|null=null;
     const localSessionToken=getLocalSessionToken();
     const socket=io({path:'/socket.io',withCredentials:true,...(localSessionToken?{auth:{localSessionToken}}:{})});
+    const changedResources=new Set<string|undefined>();
     const scheduleRefresh=(payload?:{resource?:string})=>{
-      if(refreshTimer)clearTimeout(refreshTimer);
-      refreshTimer=setTimeout(()=>{refreshTimer=null;void client.invalidateQueries({predicate:query=>shouldRefreshForServerChange(String(query.queryKey[0]??''),payload?.resource),refetchType:'active'})},250);
+      changedResources.add(payload?.resource);
+      if(refreshTimer)return;
+      refreshTimer=setTimeout(()=>{
+        refreshTimer=null;
+        const resources=[...changedResources];
+        changedResources.clear();
+        void client.invalidateQueries({
+          predicate:query=>resources.some(resource=>shouldRefreshForServerChange(String(query.queryKey[0]??''),resource)),
+          refetchType:'active',
+        });
+      },250);
     };
     socket.on('changed',scheduleRefresh);
     let connected=false;

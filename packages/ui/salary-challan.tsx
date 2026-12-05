@@ -1,12 +1,12 @@
 'use client';
 import {createPortal} from 'react-dom';
 import './salary-challan.css';
-import {FileDown,Printer,RefreshCw} from 'lucide-react';
+import {FileDown,Printer} from 'lucide-react';
 import {useApp,useData,Modal,Table,Loading,Failure,Badge,currencyValue} from './core';
 import type {Row} from './config';
 
 export function SalaryPaymentChallan({runId,onClose}:{runId:string;onClose:()=>void}){
-  const {can}=useApp(),q=useData(`payroll/${runId}/payment-challan`,true,false);
+  const {can}=useApp(),q=useData(`payroll/${runId}/payment-challan`,true,10000);
   const challan=q.data,currency=challan?.company?.currency??'INR',totals=challan?.totals;
   if(typeof document==='undefined')return null;
   return createPortal(<Modal title="Salary Payment Challan" onClose={onClose} wide>
@@ -20,7 +20,7 @@ export function SalaryPaymentChallan({runId,onClose}:{runId:string;onClose:()=>v
         <p className="form-help">{challan.note}</p>{totals.zeroEmployees>0&&<p>{totals.zeroEmployees} employee(s) have no payment due.</p>}
         <div className="salary-challan-signatures"><span>Prepared by</span><span>Checked by</span><span>Authorized by</span></div>
       </div>
-      <div className="modal-body no-print card-actions"><button className="btn secondary" disabled={q.isFetching} onClick={()=>q.refetch()}><RefreshCw size={16}/>Refresh status</button>{can('payroll','EXPORT')&&<><a className="btn primary" href={`/api/payroll/${runId}/payment-challan?format=pdf`}><FileDown size={16}/>Download challan PDF</a><button className="btn secondary" onClick={()=>window.print()}><Printer size={16}/>Print / Save PDF</button></>}</div>
+      <div className="modal-body no-print card-actions">{can('payroll','EXPORT')&&<><a className="btn primary" href={`/api/payroll/${runId}/payment-challan?format=pdf`}><FileDown size={16}/>Download challan PDF</a><button className="btn secondary" onClick={()=>window.print()}><Printer size={16}/>Print / Save PDF</button></>}</div>
     </>}
   </Modal>,document.body);
 }
