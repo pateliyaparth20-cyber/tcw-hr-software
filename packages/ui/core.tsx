@@ -19,6 +19,7 @@ import {X,LoaderCircle,AlertCircle,Check,Inbox,ChevronRight,Clock3} from 'lucide
 import {Field,Row,readable} from './config';
 import {avatarInitials,avatarPhotoSrc} from './avatar';
 import {liveRefreshInterval,shouldRefreshForServerChange} from './live-refresh';
+import {employeePlanExpiredCode} from '../billing-access';
 import {apiResponseError} from './api-error';
 import {FieldValidationError,type FieldErrors} from '../validation/field-errors';
 import {focusFormError,nativeFieldErrors,visibleFieldErrors,trackNativeValidation,showInlineFormErrors} from './form-validation';
@@ -193,6 +194,9 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
   if(!response.ok){
     const error=await apiResponseError(response,path),message=error.message;
     if(path==='auth/logout')clearLocalSessionState();
+    if(!path.startsWith('auth/')&&'code' in error&&error.code===employeePlanExpiredCode&&typeof window!=='undefined'){
+      window.dispatchEvent(new Event('tcw-employee-plan-expired'));
+    }
     if(response.status===401&&!path.startsWith('auth/')){
       clearLocalSessionState();
       if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('tcw-session-expired',{detail:{message}}));

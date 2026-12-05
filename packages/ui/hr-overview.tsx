@@ -1,7 +1,7 @@
 'use client';
 import React,{useEffect,useId,useState} from 'react';
 import Link from 'next/link';
-import {Users,UserCheck,CalendarDays,Clock3,Wallet,RefreshCw,Plus,Download,ArrowUpRight,ArrowRight,X,Check,LayoutDashboard,ChartNoAxesCombined,Sparkles,Loader2,Search} from 'lucide-react';
+import {Users,UserCheck,CalendarDays,Wallet,RefreshCw,Plus,Download,ArrowUpRight,ArrowRight,X,Check,LayoutDashboard,ChartNoAxesCombined,Sparkles,Loader2,Search} from 'lucide-react';
 import {Avatar,Modal,api,currencyValue,displayDate} from './core';
 import {Row,readable} from './config';
 import {attendanceTrendData} from './dashboard-chart';
@@ -28,7 +28,7 @@ function Assistant({session}:{session:any}){
 }
 const widgetDefinitions=[{id:'trend',name:'Attendance overview',detail:'Present employees and employment breakdown',permission:'attendance'},{id:'days',name:'Most active day',detail:'Daily present employee counts',permission:'attendance'},{id:'rate',name:'Attendance rate',detail:'Today’s verified attendance snapshot',permission:'attendance'},{id:'leave',name:'Leave requests',detail:'Review current leave requests',permission:'leave'},{id:'assistant',name:'HR Assistant',detail:'Ask about the HR facts available to your role',permission:'ai'},{id:'events',name:'Upcoming events',detail:'Your company calendar at a glance',permission:'calendar'},{id:'shortcuts',name:'Quick actions',detail:'People, attendance, payroll and reports',permission:'dashboard'}];
 const initialWidgets=['trend','days','rate','leave','assistant'];
-export function HROverview({session,data,events,currency,can,greeting,clock,onRefresh}:{session:any;data:Row;events:Row[];currency:string;can:(resource:string,action?:string)=>boolean;greeting:string;clock?:React.ReactNode;onRefresh:()=>Promise<any>}){
+export function HROverview({session,data,events,currency,can,greeting,onRefresh}:{session:any;data:Row;events:Row[];currency:string;can:(resource:string,action?:string)=>boolean;greeting:string;onRefresh:()=>Promise<any>}){
  const [refreshing,setRefreshing]=useState(false),[customizing,setCustomizing]=useState(false),[widgets,setWidgets]=useState<string[]>(initialWidgets),[loaded,setLoaded]=useState(false);
  const [widgetSearch,setWidgetSearch]=useState(''),[widgetFilter,setWidgetFilter]=useState('all');
  const storageKey='tcw-dashboard-widgets-v2:'+String(data.company?.id??session.company?.id??'')+':'+session.user.id;
@@ -53,7 +53,6 @@ export function HROverview({session,data,events,currency,can,greeting,clock,onRe
    <div className="an-page-intro">
     <h1>Dashboard</h1>
     <p>{greeting.charAt(0).toUpperCase()+greeting.slice(1).toLowerCase()}, {String(session.user.name??'').trim().split(/\s+/)[0]}.</p>
-    {clock&&<div className="an-clock"><Clock3 size={14} aria-hidden="true"/>{clock}</div>}
    </div>
    <div className="an-toolbar" aria-label="Dashboard controls" role="group">
     <div className="an-period">
