@@ -11,7 +11,7 @@ export function PlanExpiryNotice(){
  const {session}=useApp();
  const {status,plan,expiresAt}=session.company??{};
  const expiry=Date.parse(String(expiresAt??''));
- const eligible=session.user.scope==='TENANT'&&!session.proxy&&!!plan&&
+ const eligible=session.user.scope==='TENANT'&&session.user.role!=='EMPLOYEE'&&!session.proxy&&!!plan&&
   (status==='TRIAL'||status==='ACTIVE')&&Number.isFinite(expiry);
  const [now,setNow]=useState(()=>Date.now());
 

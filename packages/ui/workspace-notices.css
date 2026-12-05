@@ -49,18 +49,6 @@
  }
 }
 .topbar>.plan-expiry-notice {flex:1 1 310px;margin-inline:auto}
-.employee-app-header:has(>.plan-expiry-notice) {
- height:auto!important;
- min-height:76px;
- row-gap:0;
- padding-block:7px!important;
- grid-auto-rows:auto;
-}
-.employee-app-header>.plan-expiry-notice {
- grid-column:1/-1;
- justify-self:center;
- margin-block-start:4px;
-}
 @media(max-width:760px) {
  html body .tenant-shell.navigation-design .topbar:has(>.plan-expiry-notice) {
   display:grid!important;

@@ -58,33 +58,13 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  line-height:1.12;
 }
 .analytics-overview .an-page-intro p {
- margin-top:5px;
- color:#574e68;
- font-size:.88rem;
+ margin-top:7px;
+ color:#594277;
+ font-size:clamp(.9rem,1.35vw,1.05rem);
+ font-weight:600;
+ line-height:1.35;
  overflow-wrap:anywhere;
 }
-.an-clock {
- display:flex;
- align-items:center;
- gap:7px;
- margin-top:8px;
- color:#655083;
-}
-.analytics-overview .an-clock .digital-clock {
- display:flex;
- flex-direction:row;
- align-items:center;
- flex-wrap:wrap;
- gap:4px 8px;
- min-width:0;
- text-align:left;
-}
-.analytics-overview .an-clock .digital-clock :is(span,strong) {
- color:inherit;
- font-size:.75rem;
- line-height:1.2;
-}
-.analytics-overview .an-clock .digital-clock strong {margin:0;font-variant-numeric:tabular-nums}
 .an-toolbar {
  display:flex;
  align-items:center;
