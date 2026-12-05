@@ -509,10 +509,12 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
 /* Search and status stay on the same row in Live Workforce. */
 .workforce-v2-panel>.workforce-filters {
  display:grid;
- grid-template-columns:minmax(0,34rem) clamp(6.5rem,22%,10rem);
+ grid-template-columns:minmax(0,30rem) clamp(6.5rem,22%,10rem);
  align-items:center;
  justify-content:start;
  gap:8px;
+ padding:12px clamp(10px,2vw,16px);
+ border-block-end:1px solid var(--workspace-panel-border,#e7e4ef);
 }
 .workforce-v2-panel>.workforce-filters>.search-field,
 .workforce-v2-panel>.workforce-filters>.workforce-status-filter {
@@ -544,6 +546,5 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
  box-shadow:0 0 0 2px #6739c626;
 }
 @media(max-width:460px) {
- .workforce-v2-panel>.workforce-filters {padding-inline:10px}
  .workforce-filters>.search-field>input {font-size:16px}
 }
