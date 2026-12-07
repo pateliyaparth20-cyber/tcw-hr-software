@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {safeEqual,verifyPassword} from '../../../packages/auth';
 import type {Database} from '../../../packages/database';
 import {sendEmail} from '../../../packages/email';
+import {trackedOtpEmail} from './email-delivery-metrics';
 import type {Context} from './context';
 import {otpTemplate,signupEmail,signupPhone,verificationCode,verificationHash} from './signup-verification';
 import {WhatsApp} from './whatsapp';
@@ -71,8 +72,8 @@ export class ProfileContacts {
       if(template){
         if(!await this.whatsapp.sendSignupCode(input.destination,template,secret))throw new Error('Message not accepted');
       }else{
-        await this.email({type:'CONTACT_VERIFICATION',to:input.destination,subject:'Verify your TCW HR Software email address',
-          code:secret,expiresInMinutes:expiryMinutes,text:`Your TCW HR Software email verification code is ${secret}. It expires in 10 minutes. Do not share it.`},'tcw-profile-contact/'+id);
+        await trackedOtpEmail(this.db,()=>this.email({type:'CONTACT_VERIFICATION',to:input.destination,subject:'Verify your TCW HR Software email address',
+          code:secret,expiresInMinutes:expiryMinutes,text:`Your TCW HR Software email verification code is ${secret}. It expires in 10 minutes. Do not share it.`},'tcw-profile-contact/'+id));
       }
     }catch{
       throw new ServiceUnavailableException(input.channel==='email'?'Could not send an email code. Check the email address and try again.':'Could not send a WhatsApp code. Check the number and try again.');

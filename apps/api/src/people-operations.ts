@@ -3,6 +3,8 @@ import {z} from 'zod';
 import type {Database} from '../../../packages/database';
 import {id,date} from '../../../packages/validation';
 import {restrictedRoles,hasPermission} from '../../../packages/permissions';
+import {localDate} from '../../../packages/attendance-engine';
+import {planAllowsResource} from '../../../packages/plan-access';
 import {toPdf} from '../../../packages/reporting-engine';
 import {audit,assertEmployee,employeeScope,Context,requirePermission,tenant} from './context';
 
@@ -89,6 +91,58 @@ export class PeopleOperations {
     if(kind!=='appointment'&&!exit)throw new ConflictException('Complete offboarding before generating an experience or relieving letter.');
     const name=`${person.firstName} ${person.lastName}`,rows=[{field:'Employee',value:name},{field:'Employee code',value:person.employeeCode},{field:'Designation',value:person.designation},{field:'Joined',value:person.joiningDate.toISOString().slice(0,10)},...(exit?[{field:'Last working date',value:exit.lastWorkingDate.toISOString().slice(0,10)}]:[]),{field:'Issued on',value:new Date().toISOString().slice(0,10)},{field:'Statement',value:kind==='appointment'?`${name} is appointed as ${person.designation||'an employee'} at ${company.name} from the joining date above. Employment terms are recorded in the signed employment agreement.`:kind==='experience'?`${name} worked at ${company.name} in the designation above during the stated period.`:`${name} completed the recorded offboarding process at ${company.name} with the stated last working date.`},{field:'Authorized signature',value:'____________________'},{field:'Company',value:company.name}];
     await audit(this.db,ctx,'EMPLOYEE_LETTER_GENERATED','documents',employeeId,undefined,{kind});return toPdf(rows,`${company.name} - ${kind} letter`);
+  }
+  async pending(ctx:Context){
+    const tenantId=tenant(ctx);
+    requirePermission(ctx,'employees','VIEW');
+    if(ctx.user.role.code==='EMPLOYEE')throw new ForbiddenException();
+    const company=await this.db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{timezone:true,plan:true}});
+    const scope=await employeeScope(this.db,ctx);
+    const scoped={tenantId,...(scope?{employeeId:{in:scope}}:{})};
+    const permits=(resource:string,action='VIEW')=>planAllowsResource(company.plan,resource)&&hasPermission(ctx.user.role.permissions,resource,action);
+    const today=new Date(localDate(new Date(),company.timezone)+'T00:00:00Z');
+    const [punches,leave,tasks,documents]=await Promise.all([
+      permits('attendance')?this.db.attendanceDaily.findMany({
+        where:{...scoped,status:'MISSING_PUNCH',lockedAt:null,date:{gte:new Date(+today-14*86400000),lt:today}},
+        select:{id:true,employeeId:true,date:true},orderBy:{date:'desc'},take:10,
+      }):[],
+      permits('leave','APPROVE')?this.db.leaveRequest.findMany({
+        where:{...scoped,status:'PENDING'},select:{id:true,employeeId:true,startDate:true},orderBy:{startDate:'asc'},take:10,
+      }):[],
+      !scope?this.db.employeeTask.findMany({
+        where:{...scoped,kind:'JOINING',completed:false},select:{id:true,employeeId:true,title:true,dueDate:true},
+        orderBy:[{dueDate:'asc'},{createdAt:'asc'}],take:10,
+      }):[],
+      permits('documents')?this.db.document.findMany({
+        where:{...scoped,expiresAt:{lte:new Date(+today+30*86400000)}},select:{id:true,employeeId:true,title:true,expiresAt:true},
+        orderBy:{expiresAt:'asc'},take:10,
+      }):[],
+    ]);
+    const items=[
+      ...punches.map(row=>({...row,kind:'Attendance',title:'Missing punch',date:row.date,href:'/attendance'})),
+      ...leave.map(row=>({...row,kind:'Time off',title:'Leave approval',date:row.startDate,href:'/leave'})),
+      ...tasks.map(row=>({...row,kind:'Onboarding',date:row.dueDate,href:'/employees'})),
+      ...documents.map(row=>({...row,kind:'Documents',date:row.expiresAt,href:'/documents'})),
+    ];
+    const employeeIds=items.flatMap(row=>row.employeeId?[row.employeeId]:[]);
+    const people=await this.db.employee.findMany({
+      where:{tenantId,id:{in:employeeIds},deletedAt:null},select:{id:true,firstName:true,lastName:true,managerId:true},
+    });
+    const managers=await this.db.employee.findMany({
+      where:{tenantId,id:{in:people.flatMap(row=>row.managerId?[row.managerId]:[])},deletedAt:null},
+      select:{id:true,firstName:true,lastName:true},
+    });
+    const name=(row:{firstName:string;lastName:string})=>[row.firstName,row.lastName].filter(Boolean).join(' ');
+    const peopleById=new Map(people.map(row=>[row.id,row]));
+    const managersById=new Map(managers.map(row=>[row.id,name(row)]));
+    return {items:items.flatMap(row=>{
+      const employee=row.employeeId?peopleById.get(row.employeeId):undefined;
+      if(row.employeeId&&!employee)return [];
+      return [{
+        id:row.id,kind:row.kind,title:row.title,date:row.date,href:row.href,employee:employee?name(employee):null,
+        responsibility:row.kind==='Time off'&&employee?.managerId?managersById.get(employee.managerId)??'HR':'HR',
+      }];
+    })};
   }
   async summary(ctx:Context){
     const tid=tenant(ctx);requirePermission(ctx,'employees','VIEW');if(restrictedRoles.has(ctx.user.role.code))throw new ForbiddenException();

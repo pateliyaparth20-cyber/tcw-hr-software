@@ -47,6 +47,7 @@ import {PayrollPayments} from './payroll-payments';
 import {reportRows} from './report-data';
 import {Releases,ReleaseCandidate,runningRelease,claimReleaseNotice,releaseRecipients} from './releases';
 import {reportsAccess,requireReportsAccess} from './reports-access';
+import {reportPreferences} from './report-preferences';
 import {twoFactor} from './two-factor';
 import {SalaryOperations} from './salary-operations';
 import {salaryPaymentChallan,salaryChallanPdf} from './salary-challan';
@@ -327,6 +328,7 @@ export class Api {
     if(resource==='salary-versions'&&key)return new SalaryOperations(this.db).versions(ctx,key,method,body);
     if(resource==='payroll-loans')return new SalaryOperations(this.db).loans(ctx,method,body,key);
     if(resource==='approval-policies')return approvalPolicies(this.db,ctx,method,body);
+    if(resource==='operations'&&key==='pending'&&method==='GET')return new PeopleOperations(this.db).pending(ctx);
     if(resource==='operations'&&key==='summary'&&method==='GET')return new PeopleOperations(this.db).summary(ctx);
     if(resource==='employees'&&key==='import-template'&&method==='GET'){
       requirePermission(ctx,'employees','IMPORT');const format=z.enum(['csv','xlsx']).parse(String(req.query.format??'xlsx'));
@@ -377,6 +379,7 @@ export class Api {
     if(resource==='devices'&&key&&action==='setup'&&method==='GET')return this.biometric.setup(ctx,id.parse(key));
     if(resource==='documents'){
       if(method==='GET'&&key==='storage')return this.files.status(ctx);
+      if(method==='POST'&&key&&action==='acknowledge')return this.files.acknowledge(ctx,key);
       if(method==='GET'&&!key)return this.files.list(ctx,req.query);
       if(method==='GET'&&key){const result=await this.files.download(ctx,key);res.setHeader('Content-Type',result.row.mimeType);res.setHeader('Content-Disposition',`attachment; filename="${result.row.fileName}"`);res.send(result.bytes);return undefined;}
       if(method==='POST'){await new Promise<void>((resolve,reject)=>upload(req,res,e=>e?reject(e):resolve()));return this.files.upload(ctx,req.file,req.body);}
@@ -588,6 +591,7 @@ export class Api {
       await audit(this.db,ctx,'AGENT_HELP','agent');
       return {answer,model:'Meghna',action:agentAction};
     }
+    if(resource==='reports'&&key==='preferences')return reportPreferences(this.db,ctx,method,action,body);
     if(resource==='reports'&&method==='GET'){
       if(key==='access')return reportsAccess(this.db,ctx);
       return this.report(ctx,key,req,res);

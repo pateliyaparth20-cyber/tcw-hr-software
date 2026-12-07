@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {safeEqual} from '../../../packages/auth';
 import type {Database} from '../../../packages/database';
 import {sendEmail} from '../../../packages/email';
+import {trackedOtpEmail} from './email-delivery-metrics';
 import {WhatsApp} from './whatsapp';
 
 const expiryMinutes=10;
@@ -92,8 +93,8 @@ export class SignupVerification {
     if(active)return active;
 
     const [email,whatsapp]=await Promise.allSettled([
-      this.email({type:accountId?'ROLE_CONTACT_VERIFICATION':'SIGNUP_VERIFICATION',to:ownerEmail,subject:'Verify your email for TCW HR Software',code:emailCode,
-        expiresInMinutes:expiryMinutes,text:`Your TCW HR Software verification code is ${emailCode}. It expires in ${expiryMinutes} minutes. Do not share it. If you did not request this code, ignore this email.`},'tcw-signup/'+id),
+      trackedOtpEmail(this.db,()=>this.email({type:accountId?'ROLE_CONTACT_VERIFICATION':'SIGNUP_VERIFICATION',to:ownerEmail,subject:'Verify your email for TCW HR Software',code:emailCode,
+        expiresInMinutes:expiryMinutes,text:`Your TCW HR Software verification code is ${emailCode}. It expires in ${expiryMinutes} minutes. Do not share it. If you did not request this code, ignore this email.`},'tcw-signup/'+id)),
       this.whatsapp.sendSignupCode(phone,template,whatsappCode),
     ]);
     if(email.status!=='fulfilled'||whatsapp.status!=='fulfilled'||!whatsapp.value)

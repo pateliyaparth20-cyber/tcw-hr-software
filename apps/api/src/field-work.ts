@@ -100,7 +100,7 @@ export class FieldWork {
    }
    if(method==='DELETE'&&action){
     requirePermission(ctx,'workforce','CREATE');const visitId=z.string().uuid().parse(action);
-    return this.db.$transaction(async tx=>{const before=await tx.fieldVisit.findFirst({where:{id:visitId,tenantId:tid}});if(!before)throw new NotFoundException('Scheduled visit not found.');if(!['PLANNED','CANCELLED'].includes(before.status))throw new ConflictException('Only planned or cancelled visits can be deleted. Started, completed and incomplete visits stay in the visit history.');await tx.fieldVisit.delete({where:{id:before.id}});await audit(tx,ctx,'FIELD_VISIT_DELETED','field-visit',before.id,before,{employeeId:before.employeeId,title:before.title});return {ok:true,id:before.id};});
+    return this.db.$transaction(async tx=>{const visitWhere={id:visitId,tenantId:tid,...(scope?{employeeId:{in:scope}}:{})};const before=await tx.fieldVisit.findFirst({where:visitWhere});if(!before)throw new NotFoundException('Scheduled visit not found.');if(!['PLANNED','CANCELLED'].includes(before.status))throw new ConflictException('Only planned or cancelled visits can be deleted. Started, completed and incomplete visits stay in the visit history.');const removed=await tx.fieldVisit.deleteMany({where:{...visitWhere,status:before.status}});if(!removed.count)throw new ConflictException('This visit changed. Try again.');await audit(tx,ctx,'FIELD_VISIT_DELETED','field-visit',before.id,before,{employeeId:before.employeeId,title:before.title});return {ok:true,id:before.id};});
    }
    if(method==='POST'&&!action){
     if(ctx.user.role.code==='EMPLOYEE')throw new ForbiddenException('Customer visits must be assigned by HR or a manager.');

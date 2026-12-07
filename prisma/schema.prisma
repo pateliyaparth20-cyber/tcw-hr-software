@@ -22,6 +22,8 @@ model Tenant {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
+  reportPreferences ReportPreference[]
+
   @@map("tenants")
 }
 
@@ -57,6 +59,7 @@ model User {
   whatsappNotificationConsentAt DateTime? @map("whatsapp_notification_consent_at")
   sessions           Session[]
   contactVerifications ContactVerification[]
+  reportPreferences ReportPreference[]
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
@@ -191,6 +194,14 @@ model Outbox {
 
   @@index([sentAt, createdAt])
   @@map("outbox")
+}
+
+model OtpEmailMetric {
+  day DateTime @id @db.Date
+  accepted Int @default(0)
+  failed Int @default(0)
+
+  @@map("otp_email_metrics")
 }
 
 model Branch {
@@ -974,9 +985,31 @@ model Document {
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
 
+  acknowledgedAt DateTime? @map("acknowledged_at")
+
   @@unique([tenantId, id])
   @@index([tenantId])
   @@map("employee_documents")
+}
+
+model ReportPreference {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId String @map("user_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name String
+  report String
+  filters Json
+  cadence String?
+  nextAt DateTime? @map("next_at")
+  lastFrom DateTime? @db.Date @map("last_from")
+  lastTo DateTime? @db.Date @map("last_to")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, userId])
+  @@index([nextAt])
+  @@map("report_preferences")
 }
 
 model ActivityEvent {

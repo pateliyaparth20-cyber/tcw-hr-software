@@ -4,7 +4,7 @@ import type {Context} from './context';
 
 // Access exceptions identify accounts, never roles. Configuration is server-only.
 export async function reportsAccess(db:Database,ctx:Context){
-  const maintenance=process.env.REPORTS_MAINTENANCE!=='false';
+  const maintenance=process.env.REPORTS_MAINTENANCE==='true';
   if(!maintenance)return {available:true,maintenance:false};
   const userIds=(process.env.REPORTS_PREVIEW_USER_IDS??'').split(',').map(v=>v.trim()).filter(Boolean);
   if(userIds.includes(ctx.user.id))return {available:true,maintenance:true};

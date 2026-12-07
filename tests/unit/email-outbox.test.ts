@@ -35,9 +35,9 @@ test('embedded dispatcher respects locks, retries failures and refuses expired r
       const tx={
         $queryRaw:async()=>[{locked:scenario!=='locked'}],
         passwordReset:{findUnique:async()=>null},
-        outbox:{findUnique:async()=>row,update:async(arg:any)=>{updates.push(arg.data);}},
+        outbox:{findUnique:async()=>row,update:async(arg:any)=>{updates.push(arg.data);},updateMany:async(arg:any)=>{updates.push(arg.data);return {count:1};}},
       };
-      const db={outbox:{findMany:async()=>[{id:row.id}]},$transaction:async(fn:any)=>fn(tx)};
+      const db={outbox:{findMany:async({where}:any)=>where.kind==='EMAIL'?[{id:row.id}]:[]},$transaction:async(fn:any)=>fn(tx)};
       globalThis.fetch=async()=>{sends++;return new Response('{}',{status:scenario==='failure'?503:200});};
       const before=sends,stop=startEmailOutbox(db as any);
       await new Promise(resolve=>setImmediate(resolve));await stop();

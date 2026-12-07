@@ -10,7 +10,7 @@ test('report account exception is tenant scoped and excludes accounts created af
  try{
   for(const key of keys)delete process.env[key];
   // Unconfigured production defaults to maintenance for everyone.
-  assert.deepEqual(await reportsAccess(db,ctx),{available:false,maintenance:true});process.env.REPORTS_MAINTENANCE='true';
+  assert.deepEqual(await reportsAccess(db,ctx),{available:true,maintenance:false});process.env.REPORTS_MAINTENANCE='true';
   assert.equal((await reportsAccess(db,ctx)).available,false);await assert.rejects(requireReportsAccess(db,ctx),/Under Maintenance/);
   process.env.REPORTS_PREVIEW_LOGIN='OWNER@example.test';process.env.REPORTS_PREVIEW_COMPANY_CODE='a';process.env.REPORTS_PREVIEW_CREATED_BEFORE='2026-10-06T00:00:00Z';
   assert.equal((await reportsAccess(db,ctx)).available,true);

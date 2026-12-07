@@ -3,6 +3,7 @@ import {BadGatewayException, BadRequestException, ConflictException, ForbiddenEx
 import {z} from 'zod';
 import type {Database} from '../../../packages/database';
 import {audit, platform, requirePermission, type Context} from './context';
+import {emailDeliveryMetrics} from './email-delivery-metrics';
 import {openPayoutCredentials, sealPayoutCredentials} from './payout-connections';
 
 const settingKey = 'platform-whatsapp';
@@ -134,6 +135,7 @@ export class WhatsApp {
     platform(ctx);
     requirePermission(ctx,'system',method==='GET'?'VIEW':'EDIT');
     if (method==='GET'&&!action) return this.dashboard();
+    if (method==='GET'&&action==='email-delivery') return emailDeliveryMetrics(this.db);
     if (method==='PUT'&&!action) return this.save(ctx,body);
     if (method==='POST'&&action==='refresh') return this.refresh();
     if (method==='POST'&&action==='test') return this.send(ctx,body);
