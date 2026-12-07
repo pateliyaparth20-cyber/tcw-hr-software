@@ -44,7 +44,7 @@ export const navigation=[
 export const employeeNavigation=[
  {group:'My workspace',items:[['dashboard','Home','dashboard'],['attendance','My attendance','attendance'],['leave','Time off','leave'],['payroll','Payslips','payroll'],['calendar','Calendar','calendar']]},
  {group:'My requests',items:[['expenses','Expenses','expenses'],['travel','Travel','travel'],['goals','Performance','performance'],['workforce','Work status','workforce'],['field-work','Field work','workforce']]},
- {group:'My account',items:[['profile','My profile','self'],['security','Security','self']]}
+ {group:'My account',items:[['documents','My documents','documents'],['profile','My profile','self'],['security','Security','self']]}
 ];
 export const adminNavigation=[
  {group:'Platform',items:[['dashboard','Overview','dashboard'],['trials','Trial follow-up','tenants'],['companies','Companies','tenants'],['plans','Plans','plans']]},

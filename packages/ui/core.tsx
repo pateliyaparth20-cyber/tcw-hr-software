@@ -54,6 +54,7 @@ export function notificationTarget(row:Row){
   if(/^\/(?![\/\\])/.test(explicit)&&!/[\\\u0000-\u0020]/.test(explicit))return explicit;
   const text=(String(row.title??'')+' '+String(row.message??'')).toLowerCase();
   const routes:[RegExp,string][]=[
+    [/scheduled report/,'/reports'],
     [/attendance|punch|clock.?in|clock.?out|late|absent/,'/attendance'],
     [/leave|time.?off|holiday/,'/leave'],
     [/payroll|salary|payslip|wage/,'/payroll'],
@@ -220,6 +221,32 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
   }
   return result;
 }
+function LiveDataStatus({client}:{client:QueryClient}){
+  const [status,setStatus]=useState<{offline:boolean;updated:number}|null>(null);
+  useEffect(()=>{
+    const update=()=>{
+      const offline=!navigator.onLine;
+      const queries=client.getQueryCache().findAll({type:'active'}).filter(query=>query.state.dataUpdatedAt>0);
+      const affected=offline?queries:queries.filter(query=>{
+        const error=query.state.error as {status?:number}|null;
+        return !!error&&(error.status==null||error.status>=500);
+      });
+      const updated=affected.length?Math.min(...affected.map(query=>query.state.dataUpdatedAt)):0;
+      const next=offline||affected.length?{offline,updated}:null;
+      setStatus(previous=>previous?.offline===next?.offline&&previous?.updated===next?.updated?previous:next);
+    };
+    const unsubscribe=client.getQueryCache().subscribe(update);
+    window.addEventListener('online',update);
+    window.addEventListener('offline',update);
+    update();
+    return ()=>{unsubscribe();window.removeEventListener('online',update);window.removeEventListener('offline',update);};
+  },[client]);
+  if(!status)return null;
+  const time=status.updated?new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit'}).format(status.updated):'';
+  return <div className="workspace-live-status" role="status">
+    {status.offline?'Offline. Data will update when you reconnect.':'Live updates delayed.'}{time&&<> Last updated {time}.</>}
+  </div>;
+}
 const Context=createContext<any>(null);
 export function useApp(){return useContext(Context) as {session:Session;can:(r:string,a?:string)=>boolean;notify:(v:string,error?:boolean)=>void;mutate:(path:string,method:string,data?:any)=>Promise<any>;currency:string};}
 export function Providers({children,session}:{children:React.ReactNode;session:Session}){
@@ -264,7 +291,7 @@ export function Providers({children,session}:{children:React.ReactNode;session:S
     if(path.startsWith('subscription/gateway-')&&r?.status==='PAID')window.dispatchEvent(new Event('tcw-subscription-updated'));
     notify(message);return r;
   }catch(e:any){if(!(e instanceof FieldValidationError)||!document.activeElement?.closest('.record-form'))notify(e.message,true);throw e;}};
-  return <QueryClientProvider client={client}><Context.Provider value={{session,can:(r:string,a='VIEW')=>(r==='self'||session.user.permissions.includes(`${r}:${a}`))&&(session.user.scope!=='TENANT'||planAllowsResource(session.company?.plan,r))&&!(session.user.scope==='TENANT'&&!session.proxy&&billingLimited(session.company)&&billingPermissionBlocked(r,a)),notify,mutate,currency:session.company?.currency??'INR'}}>{children}{toast&&<div role={toast.error?'alert':'status'} className={'toast '+(toast.error?'error':'')}>{toast.error?<AlertCircle size={19}/>:<Check size={19}/>}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button></div>}</Context.Provider></QueryClientProvider>;
+  return <QueryClientProvider client={client}><Context.Provider value={{session,can:(r:string,a='VIEW')=>(r==='self'||session.user.permissions.includes(`${r}:${a}`))&&(session.user.scope!=='TENANT'||planAllowsResource(session.company?.plan,r))&&!(session.user.scope==='TENANT'&&!session.proxy&&billingLimited(session.company)&&billingPermissionBlocked(r,a)),notify,mutate,currency:session.company?.currency??'INR'}}>{children}{!session.user.roleOnboarding&&<LiveDataStatus client={client}/>}{toast&&<div role={toast.error?'alert':'status'} className={'toast '+(toast.error?'error':'')}>{toast.error?<AlertCircle size={19}/>:<Check size={19}/>}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={()=>setToast(null)}><X size={16}/></button></div>}</Context.Provider></QueryClientProvider>;
 }
 export function useData(path:string,enabled=true,refetchInterval?:number|false){const interval=refetchInterval===undefined?liveRefreshInterval(path):refetchInterval;return useQuery<Row>({queryKey:[path],queryFn:()=>api(path),enabled,refetchInterval:enabled?interval:false,refetchIntervalInBackground:false,refetchOnWindowFocus:true,refetchOnReconnect:true});}
 export function Loading(){return <ScopedLoading/>}
