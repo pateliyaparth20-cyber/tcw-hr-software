@@ -24,7 +24,8 @@ export function ReportPresets({reports,filters,valid,apply,download,busy}:{
     if(!name.trim()||!reportName||!valid)return;
     setSubmitting('save');setError('');
     try{
-      await mutate('reports/preferences','POST',{name,report:reportName,...filters,...(cadence?{cadence}:{})});
+      const {from,to,departmentId,branchId}=filters;
+      await mutate('reports/preferences','POST',{name,report:reportName,from,to,...(departmentId?{departmentId}:{}),...(branchId?{branchId}:{}),...(cadence?{cadence}:{})});
       setName('');
     }catch(failure){setError(failure instanceof Error?failure.message:'Unable to save this report.');}
     finally{setSubmitting('');}
