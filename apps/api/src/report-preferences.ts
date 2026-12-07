@@ -17,7 +17,7 @@ const dateString=z.string().refine(value=>date.safeParse(value).success,'Choose 
 const preference=z.object({
   name:z.string().trim().min(1).max(70),
   report:z.enum(Object.keys(reports) as [keyof typeof reports,...(keyof typeof reports)[]]),
-  from:dateString,to:dateString,departmentId:id.optional(),branchId:id.optional(),
+  from:z.union([dateString,z.literal('')]),to:z.union([dateString,z.literal('')]),departmentId:id.optional(),branchId:id.optional(),
   cadence:z.enum(['DAILY','WEEKLY']).optional(),
 }).strict();
 
@@ -44,7 +44,7 @@ export async function reportPreferences(db:Database,ctx:Context,method:string,ke
   if(method!=='POST'||key)throw new NotFoundException();
   const {name,report,cadence,...filters}=preference.parse(body);
   requirePermission(ctx,reports[report],'EXPORT');
-  if(filters.from>filters.to)throw new BadRequestException('From date must precede To date.');
+  if(filters.from&&filters.to&&filters.from>filters.to)throw new BadRequestException('From date must precede To date.');
   if(report==='candidates'&&filters.branchId)throw new BadRequestException('Clear the branch filter for recruitment reports.');
   const [company,department,branch]=await Promise.all([
     db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{plan:true,timezone:true}}),

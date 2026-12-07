@@ -47,6 +47,7 @@ import {PayrollPayments} from './payroll-payments';
 import {reportRows} from './report-data';
 import {Releases,ReleaseCandidate,runningRelease,claimReleaseNotice,releaseRecipients} from './releases';
 import {reportsAccess,requireReportsAccess} from './reports-access';
+import {presentReport} from './report-presentation';
 import {reportPreferences} from './report-preferences';
 import {twoFactor} from './two-factor';
 import {SalaryOperations} from './salary-operations';
@@ -619,8 +620,19 @@ export class Api {
     else if(type==='salary-payments'){requirePermission(ctx,'payroll','EXPORT');const result=await this.payouts.reconciliation(ctx);rows=result.items.map(p=>({month:p.month,employeeCode:p.employeeCode,employeeName:p.employeeName,amount:(p.amount/100).toFixed(2),provider:p.provider,status:p.status,providerRef:p.providerRef??'',reference:p.reference,utr:p.utr??'',updatedAt:p.updatedAt.toISOString()}));}
     else if(type==='attendance-summary'){requirePermission(ctx,'attendance','EXPORT');const tid=tenant(ctx);const month=z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).parse(String(req.query.month??''));rows=(await (await import('./attendance-automation')).attendanceMonthSummary(this.db,tid,month)).items;}
     else rows=await reportRows(this.db,ctx,type,req.query);
-    if(req.query.preview==='true')return {items:rows.slice(0,500),total:rows.length,limited:rows.length>500};
-    const clean=rows.map(({tenantId,personal,passwordHash,items,...r})=>r),format=z.enum(['csv','xlsx','pdf']).parse(String(req.query.format??'csv').toLowerCase());
+    const company=await this.db.tenant.findUniqueOrThrow({where:{id:tenant(ctx)},select:{currency:true,timezone:true}});
+    if(req.query.preview==='true'){
+      const pageSize=z.coerce.number().int().min(1).max(100).default(25).parse(req.query.pageSize);
+      const requested=z.coerce.number().int().min(1).default(1).parse(req.query.page);
+      const page=Math.min(requested,Math.max(1,Math.ceil(rows.length/pageSize)));
+      const preview=presentReport(type,rows.slice((page-1)*pageSize,page*pageSize),company);
+      if(!preview)return {items:rows.slice(0,500),total:rows.length,limited:rows.length>500};
+      return {...preview,total:rows.length,page,pageSize,timezone:company.timezone};
+    }
+    const presented=presentReport(type,rows,company);
+    const headers=presented?.columns.map(column=>column.label);
+    const clean=presented?presented.items.map(row=>Object.fromEntries(presented.columns.map(column=>[column.label,row[column.key]]))):rows.map(({tenantId,personal,passwordHash,items,...r})=>r);
+    const format=z.enum(['csv','xlsx','pdf']).parse(String(req.query.format??'csv').toLowerCase());
     const reportNames:Record<string,string>={employees:'Employee Directory',attendance:'Attendance Records','attendance-summary':'Attendance Summary',leave:'Time Off & Leave',payroll:'Payroll Runs','payroll-items':'Employee Payroll','bank-payout':'Bank Payout','salary-payments':'Salary Payment Reconciliation',expenses:'Expense Claims',assets:'Asset Inventory',goals:'Performance Goals',candidates:'Recruitment Pipeline'};
     const reportTitle='TCW HR - '+(reportNames[type]??type),stamp=new Date().toISOString().slice(0,10),baseName=('tcw-hr-'+type+'-'+stamp).replace(/[^a-z0-9._-]/gi,'-');
     const sendFile=(bytes:Buffer|string,mime:string,extension:string)=>{
@@ -634,9 +646,9 @@ export class Api {
       res.end(bytes);
       return undefined;
     };
-    if(format==='xlsx')return sendFile(toXlsx(clean,reportTitle),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx');
-    if(format==='pdf')return sendFile(toPdf(clean,reportTitle),'application/pdf','pdf');
-    return sendFile(toCsv(clean),'text/csv; charset=utf-8','csv');
+    if(format==='xlsx')return sendFile(toXlsx(clean,reportTitle,headers),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx');
+    if(format==='pdf')return sendFile(toPdf(clean,reportTitle,{wrapCells:true}),'application/pdf','pdf');
+    return sendFile(toCsv(clean,headers),'text/csv; charset=utf-8','csv');
   }
 }
 @Controller('api')

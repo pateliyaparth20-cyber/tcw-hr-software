@@ -9,7 +9,7 @@ export function toCsv(rows:Record<string,unknown>[], columns?:string[]) {
   const keys=columns??Object.keys(rows[0]??{});
   const cell=(v:unknown)=>{
     let str=scalar(v);
-    if(/^[=+\-@\t\r]/.test(str))str="'"+str;
+    if(typeof v==='string'&&/^(?:[\t\r\n]|\s*[=+\-@])/.test(str))str="'"+str;
     return '"'+str.replaceAll('"','""')+'"';
   };
   return '\uFEFF'+[keys.map(cell).join(','),...rows.map(r=>keys.map(k=>cell(r[k])).join(','))].join('\r\n');
@@ -32,20 +32,27 @@ const zipStore=(files:{name:string,data:string|Buffer}[])=>{
 };
 const colName=(index:number)=>{let n=index+1,out='';while(n){n--;out=String.fromCharCode(65+n%26)+out;n=Math.floor(n/26)}return out;};
 
-export function toXlsx(rows:Record<string,unknown>[],sheetName='TCW HR'){
-  const keys=Object.keys(rows[0]??{});
+export function toXlsx(rows:Record<string,unknown>[],sheetName='TCW HR',columns?:string[]){
+  const keys=columns??Object.keys(rows[0]??{});
   const widths=keys.map(k=>Math.max(12,Math.min(40,Math.max(k.length,...rows.slice(0,200).map(r=>scalar(r[k]).length))+2)));
   const header='<row r="1" ht="22" customHeight="1">'+keys.map((k,ci)=>'<c r="'+colName(ci)+'1" t="inlineStr" s="1"><is><t>'+xmlEscape(k)+'</t></is></c>').join('')+'</row>';
-  const body=rows.map((row,ri)=>'<row r="'+(ri+2)+'">'+keys.map((k,ci)=>{
-    const v=row[k],ref=colName(ci)+(ri+2);
-    if(typeof v==='number'&&Number.isFinite(v))return '<c r="'+ref+'" t="n"><v>'+v+'</v></c>';
-    if(typeof v==='boolean')return '<c r="'+ref+'" t="b"><v>'+(v?1:0)+'</v></c>';
-    return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(v)+'</t></is></c>';
-  }).join('')+'</row>').join('');
-  const cols='<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>';
+  const body=rows.map((row,ri)=>{
+    const rowNumber=ri+2;
+    const lines=columns?Math.max(1,...keys.map((key,i)=>scalar(row[key]).split(/\r?\n/).reduce((count,line)=>count+Math.max(1,Math.ceil(line.length/(widths[i]-2))),0))):1;
+    const height=lines>1?' ht="'+Math.min(400,lines*15)+'" customHeight="1"':'';
+    const cells=keys.map((key,ci)=>{
+      const value=row[key],ref=colName(ci)+rowNumber;
+      if(typeof value==='number'&&Number.isFinite(value))return '<c r="'+ref+'" t="n"><v>'+value+'</v></c>';
+      if(typeof value==='boolean')return '<c r="'+ref+'" t="b"><v>'+(value?1:0)+'</v></c>';
+      const style=columns?' s="2"':'';
+      return '<c r="'+ref+'" t="inlineStr"'+style+'><is><t xml:space="preserve">'+xmlEscape(value)+'</t></is></c>';
+    }).join('');
+    return '<row r="'+rowNumber+'"'+height+'>'+cells+'</row>';
+  }).join('');
+  const cols=widths.length?'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>':'';
   const last=keys.length?colName(keys.length-1):'A',filter=keys.length&&rows.length?'<autoFilter ref="A1:'+last+(rows.length+1)+'"/>':'';
   const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+cols+'<sheetData>'+header+body+'</sheetData>'+filter+'</worksheet>';
-  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2563EB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Aptos"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2563EB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const safeName=xmlEscape(sheetName.replace(/[\[\]:*?\/\\]/g,' ').replace(/^'+|'+$/g,'').trim().slice(0,31)||'TCW HR');
   const files=[
     {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},

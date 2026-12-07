@@ -6,12 +6,12 @@ import {Context,employeeScope,requirePermission,tenant} from './context';
 import {requireReportsAccess} from './reports-access';
 const configurations:Record<string,{model:string;resource:string;fields:string[];date?:string;employee?:boolean}>={
   employees:{model:'employee',resource:'employees',fields:['id','employeeCode','firstName','lastName','email','phone','designation','employmentType','status','joiningDate','departmentId','branchId']},
-  attendance:{model:'attendanceDaily',resource:'attendance',fields:['id','employeeId','date','status','firstIn','lastOut','workMinutes','lateMinutes','overtimeMinutes','payableUnits','dayType','exceptionCode'],date:'date',employee:true},
-  leave:{model:'leaveRequest',resource:'leave',fields:['id','employeeId','startDate','endDate','days','status','reason','reviewNote'],employee:true},
+  attendance:{model:'attendanceDaily',resource:'attendance',fields:['id','employeeId','date','status','firstIn','lastOut','workMinutes','lateMinutes','earlyOutMinutes','overtimeMinutes','payableUnits','dayType','exceptionCode'],date:'date',employee:true},
+  leave:{model:'leaveRequest',resource:'leave',fields:['id','employeeId','leaveTypeId','startDate','endDate','days','paidDays','status','reason','reviewNote'],employee:true},
   expenses:{model:'expenseClaim',resource:'expenses',fields:['id','employeeId','title','category','amount','date','status','notes'],date:'date',employee:true},
   assets:{model:'asset',resource:'assets',fields:['id','name','assetTag','category','employeeId','status','purchaseDate','value'],employee:true},
   goals:{model:'goal',resource:'performance',fields:['id','employeeId','title','target','progress','dueDate','status'],date:'dueDate',employee:true},
-  candidates:{model:'candidate',resource:'recruitment',fields:['id','name','email','jobId','stage','interviewAt','createdAt'],date:'createdAt'},
+  candidates:{model:'candidate',resource:'recruitment',fields:['id','name','email','phone','jobId','stage','interviewAt','createdAt','notes'],date:'createdAt'},
 };
 export async function reportRows(db:Database,ctx:Context,type:string,query:any){
   await requireReportsAccess(db,ctx);
@@ -20,7 +20,19 @@ export async function reportRows(db:Database,ctx:Context,type:string,query:any){
   const departmentId=query.departmentId?id.parse(String(query.departmentId)):null,branchId=query.branchId?id.parse(String(query.branchId)):null,status=query.status?z.string().max(60).parse(String(query.status)):null;
   const scope=await employeeScope(db,ctx),employeeWhere:any={tenantId:tid,...(scope?{id:{in:scope}}:{}),...(departmentId?{departmentId}:{}),...(branchId?{branchId}:{})};
   const people=await db.employee.findMany({where:employeeWhere,select:{id:true,employeeCode:true,firstName:true,lastName:true,departmentId:true,branchId:true}}),ids=people.map(p=>p.id),byId=new Map(people.map(p=>[p.id,p]));
-  const enriched=(rows:any[])=>rows.map(row=>{const p=byId.get(row.employeeId??row.id);return p?{...row,employeeCode:row.employeeCode??p.employeeCode,employeeName:row.employeeName??`${p.firstName} ${p.lastName}`,departmentId:p.departmentId,branchId:p.branchId}:row});
+  const [departments,branches]=people.length||type==='candidates'?await Promise.all([
+    db.department.findMany({where:{tenantId:tid},select:{id:true,name:true}}),
+    db.branch.findMany({where:{tenantId:tid},select:{id:true,name:true}}),
+  ]):[[],[]];
+  const departmentsById=new Map(departments.map(row=>[row.id,row.name]));
+  const branchesById=new Map(branches.map(row=>[row.id,row.name]));
+  const enriched=(rows:any[])=>rows.map(row=>{
+    const person=byId.get(row.employeeId??row.id);
+    if(!person)return row;
+    return {...row,employeeCode:row.employeeCode??person.employeeCode,employeeName:row.employeeName??[person.firstName,person.lastName].filter(Boolean).join(' '),
+      department:person.departmentId?departmentsById.get(person.departmentId):null,
+      branch:person.branchId?branchesById.get(person.branchId):null};
+  });
   if(['payroll','payroll-items'].includes(type)){
     requirePermission(ctx,'payroll','EXPORT');const where:any={tenantId:tid,...(status?{status}:{}),...(from||to?{month:{...(from?{gte:from.toISOString().slice(0,7)}:{}),...(to?{lte:to.toISOString().slice(0,7)}:{})}}:{})};
     const runs=await db.payrollRun.findMany({where,include:{items:true},orderBy:{month:'desc'}});
@@ -37,5 +49,15 @@ export async function reportRows(db:Database,ctx:Context,type:string,query:any){
   if(type==='candidates'&&branchId)throw new BadRequestException('Recruitment does not have branch assignments. Clear the branch filter.');
   if(type==='leave'&&(from||to))Object.assign(where,{...(from?{endDate:{gte:from}}:{}),...(to?{startDate:{lte:to}}:{})});
   else if(cfg.date&&(from||to))where[cfg.date]={...(from?{gte:from}:{}),...(to?{lt:new Date(+to+86400000)}:{})};
-  const select=Object.fromEntries(cfg.fields.map(field=>[field,true]));const rows=await (db as any)[cfg.model].findMany({where,select,orderBy:[{createdAt:'desc'},{id:'desc'}]});return enriched(rows);
+  const select=Object.fromEntries(cfg.fields.map(field=>[field,true]));const rows=await (db as any)[cfg.model].findMany({where,select,orderBy:[{createdAt:'desc'},{id:'desc'}]});if(type==='candidates'&&rows.length){
+    const jobs=await db.job.findMany({where:{tenantId:tid,id:{in:[...new Set<string>(rows.map((row:any)=>row.jobId))]}},select:{id:true,title:true,departmentId:true}});
+    const byJob=new Map(jobs.map(job=>[job.id,job]));
+    return rows.map((row:any)=>{const job=byJob.get(row.jobId);return {...row,job:job?.title,department:job?.departmentId?departmentsById.get(job.departmentId):null};});
+  }
+  if(type==='leave'&&rows.length){
+    const types=await db.leaveType.findMany({where:{tenantId:tid},select:{id:true,name:true}});
+    const byType=new Map(types.map(type=>[type.id,type.name]));
+    return enriched(rows.map((row:any)=>({...row,leaveType:byType.get(row.leaveTypeId)})));
+  }
+  return enriched(rows);
 }
