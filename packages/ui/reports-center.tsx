@@ -174,11 +174,11 @@ function ReportPreview({report,filters,close,actions,message}:{report:Report;fil
     {message&&<p className={message.error?'rc-error':'rc-download-status'} role={message.error?'alert':'status'}>{message.text}</p>}
     {query.isLoading?<Loading/>:query.error?<Failure error={query.error} retry={()=>query.refetch()}/>:
       !rows.length?<Empty title="No records for these filters"/>:
-      <div className="report-dialog-table" role="region" aria-label={report.label+' data'}>
-        <table role="table"><thead role="rowgroup"><tr role="row"><th scope="col">#</th>{columns.map(column=><th scope="col" key={column.key} data-field={column.key}>{column.label}</th>)}</tr></thead>
-          <tbody role="rowgroup">{rows.map((row,index)=><tr role="row" key={(page-1)*pageSize+index}>
-            <td role="cell" data-label="Row" className="report-row-number">{(page-1)*pageSize+index+1}</td>
-            {columns.map(({key,label,kind})=><td role="cell" key={key} data-label={label}><span className={kind==='status'&&row[key]?'report-cell-status':undefined}>
+      <div className="report-dialog-table" role="region" aria-label={report.label+' data'} tabIndex={0}>
+        <table><thead><tr><th scope="col">#</th>{columns.map(column=><th scope="col" key={column.key}>{column.label}</th>)}</tr></thead>
+          <tbody>{rows.map((row,index)=><tr key={(page-1)*pageSize+index}>
+            <td data-label="Row" className="report-row-number">{(page-1)*pageSize+index+1}</td>
+            {columns.map(({key,label,kind})=><td key={key} data-label={label}><span className={kind==='status'&&row[key]?'report-cell-status':undefined}>
               {typeof row[key]==='number'&&kind==='amount'?new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(row[key])):row[key]??'—'}
             </span></td>)}
           </tr>)}</tbody>
