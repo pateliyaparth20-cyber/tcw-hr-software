@@ -1,0 +1,10 @@
+.report-presets-form{display:grid;grid-template-columns:1.25fr 1fr 1fr auto;gap:12px;align-items:end}
+.report-presets-form label{display:grid;gap:6px;font-size:.875rem;font-weight:600;min-width:0}
+.report-presets-form input,.report-presets-form select{width:100%;min-height:42px;border:1px solid var(--border,#e0dce9);border-radius:10px;background:var(--surface,#fff);padding:8px 10px;color:inherit}
+.report-presets>p{margin:12px 0 0;font-size:.875rem;color:var(--muted,#665c76)}
+.report-presets ul{list-style:none;margin:16px 0 0;padding:0}
+.report-presets li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border,#e0dce9);padding:10px 0}
+.report-presets li small{display:block;color:var(--muted,#665c76);margin-top:4px}
+.report-presets-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media(max-width:850px){.report-presets-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:530px){.report-presets-form{grid-template-columns:minmax(0,1fr)}}

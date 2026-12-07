@@ -23,14 +23,15 @@ export function liveRefreshInterval(path:string):LiveRefreshInterval{
 }
 
 const RELATED:Record<string,Set<string>>={
-  attendance:new Set(['attendance','workforce','dashboard','devices']),
-  leave:new Set(['leave','attendance','workforce','dashboard','payroll']),
-  employees:new Set(['employees','attendance','workforce','dashboard','payroll','organization','shifts']),
+  attendance:new Set(['operations','attendance','workforce','dashboard','devices']),
+  leave:new Set(['operations','leave','attendance','workforce','dashboard','payroll']),
+  employees:new Set(['operations','employees','attendance','workforce','dashboard','payroll','organization','shifts']),
   shifts:new Set(['shifts','attendance','workforce','dashboard']),
   devices:new Set(['devices','attendance','workforce','dashboard']),
   calendar:new Set(['calendar','dashboard']),
   notifications:new Set(['notifications','dashboard']),
   payroll:new Set(['payroll','dashboard','reports']),
+  documents:new Set(['operations','documents']),
   expenses:new Set(['expenses','dashboard','payroll']),
   travel:new Set(['travel','dashboard']),
   assets:new Set(['assets','dashboard']),

@@ -1,0 +1,14 @@
+.pending-work{margin-block:clamp(16px,2vw,24px);min-width:0}
+.pending-work>header{display:flex;align-items:center;gap:10px}
+.pending-work h2{margin:0;font-size:1.125rem}
+.pending-work>p{margin:14px 0 0;color:var(--muted,#667085)}
+.pending-work-filters{display:flex;gap:6px;flex-wrap:wrap;margin-block:14px 5px}
+.pending-work-filters button{background:transparent;border:0;border-bottom:2px solid transparent;padding:8px;color:inherit;font:inherit;cursor:pointer}
+.pending-work-filters button[aria-pressed=true]{border-color:var(--primary,#6d37da);color:var(--primary,#6d37da);font-weight:600}
+.pending-work ul{list-style:none;padding:0;margin:0}
+.pending-work li+li{border-top:1px solid var(--border,#e6e3ed)}
+.pending-work li a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25%) auto;align-items:center;gap:12px;padding:10px 2px;text-decoration:none;color:inherit}
+.pending-work li a:hover strong{text-decoration:underline}
+.pending-work li div{display:grid;overflow-wrap:anywhere}
+.pending-work li small,.pending-work li time{color:var(--muted,#667085);font-size:.8rem}
+@media(max-width:480px){.pending-work li a{grid-template-columns:minmax(0,1fr) minmax(0,32%) auto;gap:6px}}

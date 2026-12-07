@@ -3,7 +3,7 @@ import {focusFormError,visibleFieldErrors} from './form-validation';
 import {PasswordField} from './password-field';
 import {RoleOnboarding} from './role-onboarding';
 import {PlanExpiryNotice,WorkspaceNotices} from './workspace-notices';
-import {CloudDriveComingSoon} from './cloud-drive';
+import {CloudDrive,CloudDriveComingSoon} from './cloud-drive';
 import {NavigationDock,useNavigationAppearance} from './workspace-navigation';
 import {QuickActions} from './quick-actions';
 import {LoadingBoundary,WorkspaceLoading} from './loading-boundary';
@@ -238,7 +238,7 @@ function Shell({page}:{page:string}){
  else if(page==='software-update')content=<SoftwareUpdatePage/>;
  else if(page==='users')content=<UsersPage/>;
  else if(page==='security')content=<SecurityPage/>;
- else if(page==='documents')content=<CloudDriveComingSoon/>;
+ else if(page==='documents')content=<CloudDrive/>;
  else if(page==='cloud-drive'&&session.user.scope==='PLATFORM')content=<CloudDriveComingSoon/>;
  else if(page==='reports')content=<ReportsPage/>;
  else if(page==='profile')content=session.user.scope==='PLATFORM'&&can('system','EDIT')?<PlatformProfilePage/>:<MyProfilePage/>;
