@@ -39,7 +39,7 @@ html body dialog.modal.report-dialog[open]>.tcw-modal-content {
 .report-dialog-toolbar .rc-downloads {width:min(100%,340px)}
 .report-dialog>.tcw-modal-content>:is(.rc-error,.rc-download-status) {margin:0 0 12px;text-align:center}
 .report-dialog-table {border:1px solid #e7dfef;border-radius:12px;min-width:0}
-.report-dialog-table table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;color:#231936;font-size:.85rem}
+dialog.report-dialog .report-dialog-table table {width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;color:#231936;font-size:.85rem}
 .report-dialog-table th,.report-dialog-table td {
   padding:11px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid #ece8f1;overflow-wrap:anywhere;white-space:normal
 }
@@ -59,8 +59,9 @@ html body dialog.modal.report-dialog[open]>.tcw-modal-content {
   .report-dialog-table tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;border:1px solid #e7dfef;border-radius:12px;background:#fff}
   .report-dialog-table tr:nth-child(even) {background:#faf8fd}
   .report-dialog-table td {display:grid;align-content:start;justify-items:center;gap:4px;min-width:0;padding:4px;border:0;background:transparent!important}
+  .report-dialog-table td>span {min-width:0;max-width:100%}
   .report-dialog-table td::before {content:attr(data-label);font-weight:650;color:#655a75;font-size:.75rem}
-  .report-dialog-table td.report-row-number {grid-column:1/-1;width:auto;border-bottom:1px solid #e7dfef;padding:0 0 7px;display:flex;justify-content:center;align-items:center;gap:6px}
+  dialog.report-dialog .report-dialog-table td.report-row-number {grid-column:1/-1;width:auto;border-bottom:1px solid #e7dfef;padding:0 0 7px;display:flex;justify-content:center;align-items:center;gap:6px}
 }
 @media(max-width:850px) {.rc-filter-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px) {
