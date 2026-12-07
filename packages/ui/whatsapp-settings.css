@@ -16,3 +16,8 @@
 .whatsapp-table{overflow-x:auto}
 .whatsapp-table table{width:100%;border-collapse:collapse}
 .whatsapp-table :is(th,td){text-align:left;padding:9px;border-bottom:1px solid #eee}
+
+.whatsapp-delivery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0 0}
+.whatsapp-delivery-grid>div{padding:10px;border:1px solid var(--border,#e5dff0);border-radius:10px}
+.whatsapp-delivery-grid dt{font-size:.8rem;color:var(--muted,#665c76)}
+.whatsapp-delivery-grid dd{margin:6px 0 0;text-align:center;font-size:1.25rem;font-weight:650}

@@ -27,6 +27,7 @@ const billingUrl='https://business.facebook.com/latest/billing_hub/accounts/';
 export function WhatsAppSettings() {
   const {session,can} = useApp();
   const query = useData(endpoint,true,30000);
+  const emailDelivery = useData(endpoint+'/email-delivery',true,30000);
   const dashboard = query.data as Dashboard|undefined;
   const settings = dashboard?.settings;
   const [form,setForm] = useState(initial);
@@ -116,6 +117,17 @@ export function WhatsAppSettings() {
       {error&&<p className="ps-error" role="alert">{error}</p>}
       {notice&&<p className="whatsapp-notice" role="status">{notice}</p>}
       {warning&&<p className="whatsapp-warning" role="alert">The number of recipients tracked here has reached {settings.alertPercent}% of the Meta portfolio limit.</p>}
+      <section className="whatsapp-block" aria-label="Email and OTP delivery">
+        <h3>Email and OTP delivery this month</h3>
+        {emailDelivery.isLoading?<p role="status">Loading delivery totals…</p>:emailDelivery.isError&&!emailDelivery.data?<p role="status">Email delivery totals are unavailable.</p>:
+          <dl className="whatsapp-delivery-grid">
+            <div><dt>Email accepted by provider</dt><dd>{emailDelivery.data?.accepted??0}</dd></div>
+            <div><dt>Email queued or retrying</dt><dd>{emailDelivery.data?.pending??0}</dd></div>
+            <div><dt>Email failed or expired</dt><dd>{emailDelivery.data?.failed??0}</dd></div>
+            <div><dt>Email OTP accepted</dt><dd>{emailDelivery.data?.otpAccepted??0}</dd></div>
+            <div><dt>Email OTP failed</dt><dd>{emailDelivery.data?.otpFailed??0}</dd></div>
+          </dl>}
+      </section>
       <form onSubmit={save} className="whatsapp-block" aria-label="WhatsApp connection">
         <h3>Connection and template</h3>
         <fieldset disabled={!writable||!!busy}>
