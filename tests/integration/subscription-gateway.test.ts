@@ -56,6 +56,18 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
    const saved=await gateway.settings(root,'GET',null,{mode:'LIVE'});await gateway.settings(root,'PUT',{mode:'LIVE',enabled:true,autoPayEnabled:false,keyId:saved.keyId,checkoutExperience:'STANDARD',expectedRevision:saved.revision});
    assert.equal((await gateway.checkoutDetails(c.ctx,custom.id)).checkoutExperience,'STANDARD');
   });
+  await t.test('checkout fills company and profile details and keeps saved billing overrides',async()=>{
+   const a=await company();
+   a.ctx.user.registeredMobile='+919876543210';
+   const order=await gateway.checkout(a.ctx,input());
+   const profile={contactPerson:'Billing team',phone:' ',billingEmail:' ',email:'accounts@example.test',address:'12 Market Street',city:'Delhi',postalCode:'110003',country:'India',billingContact:{name:'',phone:'',email:''}};
+   await db.tenant.update({where:{id:a.tenant.id},data:{profile}});
+   const defaults=(await gateway.checkoutDetails(a.ctx,order.id)).customer.billingContact;
+   assert.deepEqual(defaults,{name:'Billing team',phone:'+919876543210',email:'accounts@example.test',address:'12 Market Street, Delhi, 110003, India'});
+   const manual={...defaults,name:'Manual billing contact',phone:'+919999999999',email:'manual@example.test'};
+   await gateway.saveCustomerDetails(a.ctx,manual);
+   assert.deepEqual((await gateway.checkoutDetails(a.ctx,order.id)).customer.billingContact,manual);
+  });
   await t.test('custom quote requests reach sales without changing access, stay tenant-scoped and deduplicate retries',async()=>{
    const a=await company(),b=await company(),body={contactName:'Synthetic Buyer',email:'buyer@example.test',phone:'',employees:240,requirements:'Payroll and attendance integrations for several branches',cycle:'YEARLY'};
    const [first,retry]=await Promise.all([gateway.contactSales(a.ctx,body),gateway.contactSales(a.ctx,body)]);

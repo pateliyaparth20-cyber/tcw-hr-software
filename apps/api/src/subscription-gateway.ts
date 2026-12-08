@@ -136,7 +136,16 @@ export class SubscriptionGateway{
   const row=await this.db.billingCheckout.findFirst({where:{id:checkoutId,tenantId:tid,kind:{in:['ONETIME','AUTOPAY']}}});if(!row)throw new NotFoundException('Payment session not found.');
   const [version,company,charge]=await Promise.all([this.version(row.gatewayRevision),this.db.tenant.findUniqueOrThrow({where:{id:tid}}),this.db.billingCharge.findFirst({where:{checkoutId:row.id,tenantId:tid,mode:row.mode},orderBy:{createdAt:'desc'}})]);
   const verified=!!charge&&['PAID','TEST_PAID'].includes(row.state),invoice=verified&&row.mode==='LIVE'&&charge?.invoiceId?await this.db.invoice.findFirst({where:{id:charge.invoiceId,tenantId:tid},select:{id:true,number:true,total:true,createdAt:true,status:true}}):null;
-  const profile=jsonObject(company.profile),saved=jsonObject(profile.billingContact),billingContact={name:String(saved.name??profile.contactPerson??''),phone:String(saved.phone??profile.phone??''),email:String(saved.email??profile.billingEmail??profile.email??''),address:String(saved.address??[profile.address,profile.city,profile.state,profile.postalCode,profile.country].filter(Boolean).join(', '))},billingDetailsSaved=Object.values(billingContact).every(value=>String(value).trim().length>0);
+  const profile=jsonObject(company.profile),saved=jsonObject(profile.billingContact);
+  const customerProfile=ctx.session.proxyParentSessionId?null:ctx.user;
+  const firstText=(...values:unknown[])=>values.find((value):value is string=>typeof value==='string'&&value.trim().length>0)?.trim()??'';
+  const billingContact={
+   name:firstText(saved.name,profile.contactPerson,customerProfile?.name,company.name),
+   phone:firstText(saved.phone,profile.phone,customerProfile?.registeredMobile),
+   email:firstText(saved.email,profile.billingEmail,profile.email,customerProfile?.email),
+   address:firstText(saved.address,[profile.address,profile.city,profile.state,profile.postalCode,profile.country].map(value=>firstText(value)).filter(Boolean).join(', ')),
+  };
+  const billingDetailsSaved=Object.values(billingContact).every(Boolean);
   const snapshot=jsonObject(row.snapshot),planDetails={features:planModuleFeatures(row.planName),employeeLimit:Number(snapshot.employeeLimit??0),deviceLimit:Number(snapshot.deviceLimit??0)};
   return {...this.checkoutPublic(row,version,true),state:verified?row.state:['PAID','TEST_PAID'].includes(row.state)?'PENDING':row.state,verified,reviewRequired:jsonObject(row.snapshot).reviewRequired===true,createdAt:row.createdAt,customer:{name:company.name,code:company.code,logo:company.logo,billingContact,billingDetailsSaved},planDetails,receipt:verified?{paymentId:charge!.providerPaymentId,amount:charge!.amount,periodStart:charge!.periodStart,periodEnd:charge!.periodEnd,createdAt:charge!.createdAt,invoice}:null};
  }
