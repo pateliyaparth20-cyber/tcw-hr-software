@@ -158,6 +158,7 @@ export function SubscriptionPayment({checkoutId}:{checkoutId:string}){
    </section>
    <div className="tp-included"><CheckCircle2 size={17}/><div><strong>Your workspace, ready for work</strong></div></div>
    <dl className="tp-breakdown"><div><dt>Plan subtotal</dt><dd>{money(row.quote?.recurring?.subtotal??row.subtotal)}</dd></div><div><dt>GST</dt><dd>{money(row.quote?.recurring?.tax??row.tax)}</dd></div>{row.quote?.credit>0&&<div className="tp-credit"><dt>Unused plan credit</dt><dd>−{money(row.quote.credit)}</dd></div>}<div className="tp-total"><dt>{verified?'Amount paid':'Total due today'}</dt><dd>{money(verified?receipt.amount:setupOnly?0:row.amount)}</dd></div></dl>
+   {!verified&&row.quote?.estimatedPeriodStart&&row.quote?.estimatedPeriodEnd&&<dl className="tp-breakdown" aria-label="Expected subscription period"><div><dt>Expected start date</dt><dd>{displayDate(row.quote.estimatedPeriodStart)}</dd></div><div><dt>Expected end date</dt><dd>{displayDate(row.quote.estimatedPeriodEnd)}</dd></div></dl>}
    <div className="tp-renewal"><Clock3 size={16}/><div><strong>{row.cycle==='YEARLY'?'Billed yearly':'Billed monthly'}</strong><p>{row.kind==='AUTOPAY'?'Recurring renewal after you approve the Razorpay mandate.':'Manual renewal. No automatic debits.'}</p></div></div>
    <div className="tp-help"><span>Made for your people.</span></div>
   </aside><main className="tp-main">
