@@ -2,17 +2,20 @@ import {NotFoundException} from '@nestjs/common';
 import {z} from 'zod';
 import type {Database} from '../../../packages/database';
 import {requirePermission,tenant,type Context} from './context';
-import {toPdf} from '../../../packages/reporting-engine';
+import {invoiceLogo,renderSubscriptionInvoice} from './subscription-invoice-pdf';
 import {jsonObject} from './payout-connections';
 
 const money=(n:number)=>'INR '+(n/100).toFixed(2),date=(v:Date|string)=>new Date(v).toISOString().slice(0,10);
 // Called in the same transaction as the uniquely verified live charge. Callback
 // and webhook retries therefore cannot queue a second receipt.
 export async function recordSubscriptionInvoice(tx:any,company:any,invoice:any,checkout:any,start:Date,end:Date){
- const seller=jsonObject((await tx.platformSetting.findUnique({where:{key:'platform-profile'}}))?.value),profile=jsonObject(company.profile);
- const billing=jsonObject(checkout.snapshot);const snapshot={serviceSubtotal:invoice.amount+Number(billing.appliedCreditSubtotal??0),serviceTax:invoice.tax+Number(billing.appliedCreditTax??0),appliedCredit:Number(billing.appliedCredit??0),needsReview:billing.needsReview===true,sellerName:String(seller.legalName||seller.companyName||'Tech Cyber Warrior'),sellerAddress:String(seller.address??''),sellerTaxId:String(seller.taxId??''),buyerName:company.name,buyerCode:company.code,buyerAddress:String(profile.address??''),buyerTaxId:String(profile.gstNumber??profile.gstin??profile.taxId??''),plan:checkout.planName,cycle:checkout.cycle,periodStart:start.toISOString(),periodEnd:end.toISOString(),gstPercent:jsonObject(checkout.snapshot).gstPercent??null};
+ const [sellerRow,brandingRow]=await Promise.all(['platform-profile','branding'].map(key=>tx.platformSetting.findUnique({where:{key}})));
+ const seller=jsonObject(sellerRow?.value),branding=jsonObject(brandingRow?.value),profile=jsonObject(company.profile),contact=jsonObject(profile.billingContact);
+ const logo=await invoiceLogo(branding.logo??seller.logo);
+ const address=(data:any)=>[data.address,data.city,data.state,data.postalCode,data.country].filter(Boolean).join(', ');
+ const owner=await tx.user.findFirst({where:{tenantId:company.id,active:true,role:{code:{in:['COMPANY_OWNER','HR_ADMIN']}}},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{email:true,name:true,registeredMobile:true}});
+ const billing=jsonObject(checkout.snapshot);const snapshot={serviceSubtotal:invoice.amount+Number(billing.appliedCreditSubtotal??0),serviceTax:invoice.tax+Number(billing.appliedCreditTax??0),appliedCredit:Number(billing.appliedCredit??0),needsReview:billing.needsReview===true,sellerName:String(seller.legalName||seller.companyName||'Tech Cyber Warrior'),sellerAddress:address(seller),sellerEmail:String(seller.billingEmail||seller.email||''),sellerTaxId:String(seller.gstNumber||seller.gstin||seller.taxId||''),sellerLogo:logo?.toString('base64')??null,buyerName:company.name,buyerContact:String(contact.name||profile.contactPerson||owner?.name||''),buyerEmail:String(contact.email||profile.billingEmail||profile.email||owner?.email||''),buyerPhone:String(contact.phone||profile.phone||owner?.registeredMobile||''),buyerCode:company.code,buyerAddress:String(contact.address||address(profile)),buyerTaxId:String(profile.gstNumber??profile.gstin??profile.taxId??''),plan:checkout.planName,cycle:checkout.cycle,periodStart:start.toISOString(),periodEnd:end.toISOString(),gstPercent:jsonObject(checkout.snapshot).gstPercent??null};
  await tx.platformSetting.create({data:{key:'subscription-invoice:'+invoice.id,value:snapshot}});
- const owner=await tx.user.findFirst({where:{tenantId:company.id,active:true,role:{code:{in:['COMPANY_OWNER','HR_ADMIN']}}},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{email:true}});
  const email=z.string().email().safeParse(profile.billingEmail||owner?.email);
  if(email.success){
   const url=new URL('/subscription',process.env.PUBLIC_WEB_URL??'https://hr.techcyberwarrior.in');url.searchParams.set('invoice',invoice.id);
@@ -25,15 +28,25 @@ export async function subscriptionInvoice(db:Database,ctx:Context,invoiceId:stri
  const invoice=await db.invoice.findFirst({where:{id,...(ctx.user.role.scope==='PLATFORM'?{}:{tenantId:ctx.tenantId!})}});if(!invoice)throw new NotFoundException('Invoice not found.');
  const company=await db.tenant.findUniqueOrThrow({where:{id:invoice.tenantId}}),saved=await db.platformSetting.findUnique({where:{key:'subscription-invoice:'+id}}),snapshot=jsonObject(saved?.value);
  const charge=await db.billingCharge.findFirst({where:{invoiceId:id,tenantId:invoice.tenantId,mode:'LIVE'}}),checkout=charge?await db.billingCheckout.findUnique({where:{id:charge.checkoutId}}):null;
- const rows=[
-  {Detail:'Invoice number',Value:invoice.number},{Detail:'Invoice date',Value:date(invoice.createdAt)},{Detail:'Status',Value:invoice.status},
-  {Detail:'From',Value:String(snapshot.sellerName??'Tech Cyber Warrior')},{Detail:'Seller address',Value:String(snapshot.sellerAddress??'')},{Detail:'Seller GST / tax ID',Value:String(snapshot.sellerTaxId??'')},
-  {Detail:'Billed to',Value:String(snapshot.buyerName??company.name)},{Detail:'Company code',Value:String(snapshot.buyerCode??company.code)},{Detail:'Billing address',Value:String(snapshot.buyerAddress??'')},{Detail:'Buyer GST / tax ID',Value:String(snapshot.buyerTaxId??'')},
-  {Detail:'Plan',Value:String(snapshot.plan??checkout?.planName??'See invoice reference')},{Detail:'Billing cycle',Value:String(snapshot.cycle??checkout?.cycle??'—')},
-  ...(charge?[{Detail:'Service period',Value:date(snapshot.periodStart??charge.periodStart)+' to '+date(snapshot.periodEnd??charge.periodEnd)},{Detail:'Payment reference',Value:charge.providerPaymentId}]:[]),
-  ...(snapshot.appliedCredit?[{Detail:'Unused paid-time credit applied',Value:money(Number(snapshot.appliedCredit))}]:[]),
-  ...(snapshot.needsReview?[{Detail:'Access',Value:'Payment received; billing review required. Current plan was kept unchanged.'}]:[]),
-  {Detail:'Subtotal after credit',Value:money(invoice.amount)},{Detail:'Tax',Value:money(invoice.tax)},{Detail:'Total',Value:money(invoice.total)},{Detail:'Paid',Value:money(invoice.paidAmount)},{Detail:'Outstanding',Value:money(Math.max(0,invoice.total-invoice.paidAmount))}
+ const logo=typeof snapshot.sellerLogo==='string'?Buffer.from(snapshot.sellerLogo,'base64'):await invoiceLogo(null);
+ const plan=String(snapshot.plan??checkout?.planName??'').toLowerCase().replace(/^./,c=>c.toUpperCase());
+ const cycle=snapshot.cycle??checkout?.cycle;
+ const periodStart=snapshot.periodStart??charge?.periodStart,periodEnd=snapshot.periodEnd??charge?.periodEnd;
+ const display=(v:unknown)=>String(v??'').trim();
+ const lines=(...values:unknown[])=>values.map(display).filter(Boolean);
+ const optional=(label:string,value:unknown)=>value?label+display(value):'';
+ const charges:Array<[string,string]>=[
+  ['Subtotal',money(invoice.amount)],['Tax',money(invoice.tax)],['Total',money(invoice.total)],['Amount paid',money(invoice.paidAmount)],
+  ['Balance due',money(Math.max(0,invoice.total-invoice.paidAmount))],
  ];
- return {bytes:toPdf(rows,'TCW HR · Subscription invoice'),filename:invoice.number.replace(/[^a-zA-Z0-9._-]/g,'-')+'.pdf'};
+ if(Number(snapshot.appliedCredit)>0)charges.unshift(['Credit applied',money(Number(snapshot.appliedCredit))]);
+ const bytes=renderSubscriptionInvoice({
+  number:invoice.number,issued:date(invoice.createdAt),status:invoice.status,
+  product:'TCW HR Software'+(plan?' - '+plan+' plan':' subscription')+(cycle?' ('+(cycle==='YEARLY'?'Yearly':'Monthly')+')':''),
+  period:periodStart&&periodEnd?'Plan starts '+date(periodStart)+'  |  Plan ends '+date(periodEnd):'',
+  seller:lines(snapshot.sellerName??'Tech Cyber Warrior',snapshot.sellerAddress,snapshot.sellerEmail,optional('GST / Tax ID: ',snapshot.sellerTaxId)),
+  buyer:lines(snapshot.buyerName??company.name,snapshot.buyerContact,snapshot.buyerAddress,snapshot.buyerEmail,snapshot.buyerPhone,optional('Company code: ',snapshot.buyerCode??company.code),optional('GST / Tax ID: ',snapshot.buyerTaxId)),
+  charges,paymentReference:charge?.providerPaymentId??'',review:snapshot.needsReview===true,
+ },logo);
+ return {bytes,filename:invoice.number.replace(/[^a-zA-Z0-9._-]/g,'-')+'.pdf'};
 }

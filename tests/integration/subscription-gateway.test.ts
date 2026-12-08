@@ -88,7 +88,7 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
    const order=await gateway.checkout(a.ctx,input());payments.pay_Receipt=captured('pay_Receipt',order.providerRef,order.amount);
    const body={checkoutId:order.id,paymentId:'pay_Receipt',signature:signature(order.providerRef+'|pay_Receipt')};await gateway.verify(a.ctx,body);await gateway.verify(a.ctx,body);
    const invoice=await db.invoice.findFirstOrThrow({where:{tenantId:a.tenant.id}}),outbox=await db.outbox.findMany({where:{tenantId:a.tenant.id,kind:'EMAIL'}});assert.equal(outbox.length,1);assert.equal((outbox[0].payload as any).type,'SUBSCRIPTION_RECEIPT');assert.equal((outbox[0].payload as any).to,'receipt-owner@example.test');
-   const pdf=await subscriptionInvoice(db,a.ctx,invoice.id);assert.ok(pdf.bytes.toString().startsWith('%PDF-'));assert.ok(pdf.filename.endsWith('.pdf'));await assert.rejects(()=>subscriptionInvoice(db,b.ctx,invoice.id),/not found/i);
+   const pdf=await subscriptionInvoice(db,a.ctx,invoice.id);assert.ok(pdf.bytes.toString().startsWith('%PDF-'));assert.ok(pdf.filename.endsWith('.pdf'));assert.match(pdf.bytes.toString('ascii'),/TCW HR Software - Growth plan/);assert.match(pdf.bytes.toString('ascii'),/Plan starts .*Plan ends/);assert.match(pdf.bytes.toString('ascii'),/Synthetic receipt owner/);assert.match(pdf.bytes.toString('ascii'),/\/Subtype \/Image/);await assert.rejects(()=>subscriptionInvoice(db,b.ctx,invoice.id),/not found/i);
    const before=await db.platformSetting.findUniqueOrThrow({where:{key:'subscription-invoice:'+invoice.id}});await db.tenant.update({where:{id:a.tenant.id},data:{name:'Renamed after payment'}});assert.equal((before.value as any).buyerName,a.tenant.name);
    const summary=await gateway.summary(a.ctx);assert.equal(summary.currentSubscription.plan,'GROWTH');assert.equal(summary.currentSubscription.cycle,'MONTHLY');assert.equal(summary.currentSubscription.isTrial,false);
   });
@@ -163,7 +163,7 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
     const expiry=(await db.tenant.update({where:{id:current.tenant.id},data:{plan:'GROWTH'}})).expiresAt!;
     const request={...input('AUTOPAY'),plan:'GROWTH',autopayConsent:true};
     const quote=await gateway.checkout(current.ctx,request,true);
-    assert.equal(quote.quote.dueToday,0);
+    assert.equal(quote.quote.dueToday,0);assert.ok(quote.quote.estimatedPeriodStart<quote.quote.estimatedPeriodEnd);
     assert.equal(quote.quote.startAt,Math.ceil(+expiry/1000));
     const checkout=await gateway.checkout(current.ctx,request);
     assert.equal(checkout.mandateStatus,'created');

@@ -71,7 +71,7 @@ export class SubscriptionGateway{
  }
  async checkout(ctx:Context,body:any,preview=false){
   const tid=tenant(ctx);requirePermission(ctx,'company','EDIT');const input=z.object({plan:z.enum(['STARTER','GROWTH','ENTERPRISE']),cycle:z.enum(['MONTHLY','YEARLY']),kind:z.enum(['ONETIME','AUTOPAY']),requestKey:id,autopayConsent:z.literal(true).optional()}).strict().parse(body),config=await this.config();
-  if(input.kind==='AUTOPAY'&&input.autopayConsent!==true)throw new BadRequestException('Explicit customer consent is required before setting up AutoPay.');
+  if(!preview&&input.kind==='AUTOPAY'&&input.autopayConsent!==true)throw new BadRequestException('Explicit customer consent is required before setting up AutoPay.');
   const provider='RAZORPAY',providerConfig=config,providerEnabled=config.enabled===true;
   if(input.kind==='AUTOPAY'&&!config.autoPayEnabled)throw new ServiceUnavailableException('AutoPay has not been enabled by the administrator.');
   if(!providerEnabled||!providerConfig.revisions?.[providerConfig.mode])throw new ServiceUnavailableException('Razorpay checkout is not connected yet.');
