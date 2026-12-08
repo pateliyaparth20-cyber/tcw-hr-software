@@ -37,14 +37,14 @@ export function PlanExpiryNotice({company}:{company?:Session['company']}={}){
 
  const remaining=expiry-now;
  if(showForHR&&(billingLimited(planCompany,new Date(now))||eligible&&remaining<=0))return <aside className="plan-expiry-notice plan-expiry-ended" aria-label="Subscription expiry">
-  <CircleAlert size={17} aria-hidden="true"/>
-  <div>
-   <div role="status">
+  <div className="plan-expiry-ended-track" role="status">
+   <div className="plan-expiry-ended-message">
+    <CircleAlert size={16} aria-hidden="true"/>
     <strong>Your plan has ended</strong>
-    <p>Employee profiles and attendance remain available. Renew to process payroll, export reports or add employees.</p>
+    <span>Employee profiles and attendance remain available. Renew to process payroll, export reports or add employees.</span>
    </div>
-   {can('company','VIEW')&&<Link href="/subscription">View renewal options</Link>}
   </div>
+  {can('company','VIEW')&&<Link href="/subscription">View renewal options</Link>}
  </aside>;
  if(!eligible||remaining<=0||remaining>3*day)return null;
 

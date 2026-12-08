@@ -66,21 +66,36 @@
 .tenant-shell.navigation-design .main-shell>.topbar:has(>.plan-expiry-ended){height:auto!important}
 .topbar>.plan-expiry-ended{
  display:flex;
- align-items:flex-start;
- justify-content:center;
+ align-items:center;
  flex-basis:600px;
- gap:8px;
- max-inline-size:48rem;
+ gap:6px 14px;
+ max-inline-size:54rem;
  padding-block:8px;
  color:#a51d34;
  font-size:.8rem;
  line-height:1.4;
 }
-.plan-expiry-ended svg{flex:none;margin-top:2px}
+.plan-expiry-ended-track{flex:1;min-inline-size:0}
+.plan-expiry-ended-message{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px}
+.plan-expiry-ended svg{flex:none}
 .plan-expiry-ended strong{font-size:.875rem;color:inherit}
-.plan-expiry-ended p{margin:2px 0;color:inherit;font-weight:400}
-.plan-expiry-ended a{display:inline-block;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.plan-expiry-ended-message>span{font-weight:400}
+.plan-expiry-ended a{flex:none;color:inherit;text-decoration:underline;text-underline-offset:2px}
+@supports(width:1cqw){
+ @media(prefers-reduced-motion:no-preference){
+  .plan-expiry-ended-track{container-type:inline-size;overflow:hidden}
+  .plan-expiry-ended-message{
+   inline-size:max-content;
+   flex-wrap:nowrap;
+   animation:plan-expiry-ended-scroll 24s linear infinite;
+  }
+  @keyframes plan-expiry-ended-scroll{
+   from{transform:translateX(100cqw)}
+   to{transform:translateX(-100%)}
+  }
+ }
+}
 @media(max-width:760px){
- .topbar>.plan-expiry-ended{max-inline-size:none;justify-content:flex-start;padding-block:2px 4px}
- .plan-expiry-ended a{min-block-size:24px}
+ .topbar>.plan-expiry-ended{flex-direction:column;align-items:stretch;max-inline-size:none;padding-block:2px 4px}
+ .plan-expiry-ended a{align-self:flex-end;min-block-size:24px}
 }
