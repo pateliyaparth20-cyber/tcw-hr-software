@@ -62,3 +62,11 @@
  html body .tenant-shell.navigation-design .topbar:has(>.plan-expiry-notice)>.header-right {grid-column:2;grid-row:1}
  html body .tenant-shell.navigation-design .topbar>.plan-expiry-notice {grid-column:1/-1;grid-row:2;justify-self:center}
 }
+
+.plan-expiry-notice.plan-expiry-ended{display:flex;align-items:center;justify-content:center;gap:6px;color:#a51d34;font-size:.8rem;line-height:1.35}
+.plan-expiry-ended svg{flex:none}
+.workspace-expired-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;padding:14px 18px;border:1px solid #f0b9c0;border-radius:13px;background:#fff4f5;color:#971c32}
+.workspace-expired-banner strong{font-size:.94rem;color:inherit}
+.workspace-expired-banner p{color:#8b2535;margin:3px 0 0;font-size:.84rem;line-height:1.45}
+.workspace-expired-banner .workspace-expired-action{display:inline-flex;flex:none;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border:1px solid #eaacb5;border-radius:8px;background:#fff;color:#9b2538;font-weight:650;font-size:.8rem}
+@media(max-width:600px){.workspace-expired-banner{flex-direction:column;align-items:flex-start;gap:8px;padding:11px 13px}.workspace-expired-banner .workspace-expired-action{min-height:44px}}
