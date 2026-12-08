@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useState} from 'react';
 import {CircleAlert,Sparkles} from 'lucide-react';
+import Link from 'next/link';
 import {useApp,type Session} from './core';
 import {billingLimited} from '../billing-access';
 import {readable} from './config';
@@ -9,7 +10,7 @@ import './workspace-notices.css';
 const day=86_400_000;
 
 export function PlanExpiryNotice({company}:{company?:Session['company']}={}){
- const {session}=useApp();
+ const {session,can}=useApp();
  const planCompany=company??session.company;
  const {status,plan,expiresAt}=planCompany??{};
  const expiry=Date.parse(String(expiresAt??''));
@@ -35,7 +36,16 @@ export function PlanExpiryNotice({company}:{company?:Session['company']}={}){
  },[eligible,expiry]);
 
  const remaining=expiry-now;
- if(showForHR&&(billingLimited(planCompany,new Date(now))||eligible&&remaining<=0))return <aside className="plan-expiry-notice plan-expiry-ended" aria-label="Subscription expiry" role="status"><CircleAlert size={15} aria-hidden="true"/>Plan expired</aside>;
+ if(showForHR&&(billingLimited(planCompany,new Date(now))||eligible&&remaining<=0))return <aside className="plan-expiry-notice plan-expiry-ended" aria-label="Subscription expiry">
+  <CircleAlert size={17} aria-hidden="true"/>
+  <div>
+   <div role="status">
+    <strong>Your plan has ended</strong>
+    <p>Employee profiles and attendance remain available. Renew to process payroll, export reports or add employees.</p>
+   </div>
+   {can('company','VIEW')&&<Link href="/subscription">View renewal options</Link>}
+  </div>
+ </aside>;
  if(!eligible||remaining<=0||remaining>3*day)return null;
 
  const days=Math.ceil(remaining/day);
