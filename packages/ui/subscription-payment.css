@@ -64,6 +64,9 @@
 .tp-customer-fields input{height:36px}
 .tp-customer-fields textarea{min-height:54px;resize:vertical;line-height:1.5}
 .tp-customer-fields input:focus,.tp-customer-fields textarea:focus{border-color:#a982e8;box-shadow:0 0 0 3px #f1eafd}
+.tp-customer-fields [aria-invalid=true]{border-color:#c4344c}
+.tp-customer-fields [aria-invalid=true]:focus{border-color:#c4344c;box-shadow:0 0 0 3px #fce6eb}
+.tp-customer-fields .tp-field-error{color:#a51d34;font-size:.75rem;line-height:1.4}
 .tp-customer-fields input::placeholder,.tp-customer-fields textarea::placeholder{color:#aaa3b3}
 .tp-customer-fields .tp-address-field{grid-column:1/-1}
 .tp-customer-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
