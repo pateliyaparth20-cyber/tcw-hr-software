@@ -45,3 +45,17 @@ export async function syncRenewalInvoices(db:Database,tenantId?:string,now=new D
  }
  await db.invoice.updateMany({where:{...(tenantId?{tenantId}:{}),number:{startsWith:renewalInvoicePrefix},status:{in:['ISSUED','PART_PAID']},dueDate:{lt:today}},data:{status:'OVERDUE'}});
 }
+
+export function startRenewalInvoiceSync(db:Database){
+ let inFlight:Promise<void>|undefined;
+ const tick=()=>{
+  if(inFlight)return;
+  inFlight=syncRenewalInvoices(db)
+   .catch(()=>console.error(JSON.stringify({event:'renewal_invoice_sync_failed'})))
+   .finally(()=>{inFlight=undefined;});
+ };
+ const timer=setInterval(tick,60_000);
+ timer.unref();
+ tick();
+ return async()=>{clearInterval(timer);await inFlight;};
+}
