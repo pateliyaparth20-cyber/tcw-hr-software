@@ -85,7 +85,7 @@ export class SubscriptionGateway{
     const result=await this.reconcile(ctx,{checkoutId:previous.id},previousVersion);
     if(['PAID','TEST_PAID'].includes(result.status))throw new ConflictException('Your earlier payment is verified. Refresh your plan and review the updated upgrade total before paying again.');
     const company=await this.db.tenant.findUniqueOrThrow({where:{id:tid}}),saved=jsonObject(previous.snapshot).quote;
-    if(previous.planName===input.plan&&previous.cycle===input.cycle&&saved&&new Date(saved.validUntil)>new Date()&&saved.companyRevision===company.updatedAt.toISOString()){
+    if(previous.kind===input.kind&&previous.planName===input.plan&&previous.cycle===input.cycle&&saved&&new Date(saved.validUntil)>new Date()&&saved.companyRevision===company.updatedAt.toISOString()){
      const fresh=await this.db.billingCheckout.findUniqueOrThrow({where:{id:previous.id}});
      if(fresh.state==='READY')return this.checkoutPublic(fresh,await this.version(fresh.gatewayRevision));
      throw new ConflictException('Payment status changed. Refresh your plan before retrying.');
@@ -152,7 +152,12 @@ export class SubscriptionGateway{
   };
   const billingDetailsSaved=Object.values(billingContact).every(Boolean);
   const snapshot=jsonObject(row.snapshot),planDetails={features:planModuleFeatures(row.planName),employeeLimit:Number(snapshot.employeeLimit??0),deviceLimit:Number(snapshot.deviceLimit??0)};
-  return {...this.checkoutPublic(row,version,true),state:verified?row.state:['PAID','TEST_PAID'].includes(row.state)?'PENDING':row.state,verified,reviewRequired:jsonObject(row.snapshot).reviewRequired===true,createdAt:row.createdAt,customer:{name:company.name,code:company.code,logo:company.logo,billingContact,billingDetailsSaved},planDetails,receipt:verified?{paymentId:charge!.providerPaymentId,amount:charge!.amount,periodStart:charge!.periodStart,periodEnd:charge!.periodEnd,createdAt:charge!.createdAt,invoice}:null};
+  let renewalRedirect=false;
+  if(!verified&&row.kind==='ONETIME'&&row.state==='READY'&&row.providerRef&&!snapshot.quote?.upgrade&&company.expiresAt&&company.expiresAt<=new Date()&&['ACTIVE','TRIAL','EXPIRED'].includes(company.status)){
+   const config=await this.config();
+   renewalRedirect=config.enabled===true&&config.autoPayEnabled===true&&config.mode===row.mode&&Boolean(config.revisions?.[config.mode]);
+  }
+  return {...this.checkoutPublic(row,version,true),renewalRedirect,state:verified?row.state:['PAID','TEST_PAID'].includes(row.state)?'PENDING':row.state,verified,reviewRequired:jsonObject(row.snapshot).reviewRequired===true,createdAt:row.createdAt,customer:{name:company.name,code:company.code,logo:company.logo,billingContact,billingDetailsSaved},planDetails,receipt:verified?{paymentId:charge!.providerPaymentId,amount:charge!.amount,periodStart:charge!.periodStart,periodEnd:charge!.periodEnd,createdAt:charge!.createdAt,invoice}:null};
  }
  async verify(ctx:Context,body:any){const tid=tenant(ctx);requirePermission(ctx,'company','EDIT');const input=z.object({checkoutId:id,paymentId:ref,signature:z.string().length(64)}).strict().parse(body),row=await this.db.billingCheckout.findFirst({where:{id:input.checkoutId,tenantId:tid}});if(!row?.providerRef)throw new NotFoundException('Checkout not found.');const version=await this.version(row.gatewayRevision),credentials=openPayoutCredentials('SUBSCRIPTIONS:'+version.mode,version.ciphertext),signed=row.kind==='AUTOPAY'?input.paymentId+'|'+row.providerRef:row.providerRef+'|'+input.paymentId;if(!validBillingSignature(signed,input.signature,String(credentials.keySecret??'').trim()))throw new ForbiddenException('Payment signature did not verify.');const result=await this.acceptPayment(row,input.paymentId,version);
   if(result.status!=='MANDATE_AUTHORIZED')return result;

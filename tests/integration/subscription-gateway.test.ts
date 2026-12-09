@@ -167,9 +167,17 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
     await assert.rejects(()=>gateway.checkout(current.ctx,request),/current plan ends/);
     const expiry=new Date(Date.now()-1000);
     await db.tenant.update({where:{id:current.tenant.id},data:{expiresAt:expiry,status:'EXPIRED'}});
+    const old=await gateway.checkout(current.ctx,input());
+    assert.equal((await gateway.checkoutDetails(current.ctx,old.id)).renewalRedirect,true);
+    payments.pay_OlderRenewal={...captured('pay_OlderRenewal',old.providerRef,old.amount),status:'authorized',captured:false};
+    await assert.rejects(()=>gateway.replaceUnpaid(current.ctx,{checkoutId:old.id,confirm:true}),/still processing/);
+    payments.pay_OlderRenewal.status='failed';
+    assert.equal((await gateway.replaceUnpaid(current.ctx,{checkoutId:old.id,confirm:true})).status,'ABANDONED');
     const quote=await gateway.checkout(current.ctx,request,true);
     assert.equal(quote.quote.dueToday,quote.quote.recurring.amount);
     const checkout=await gateway.checkout(current.ctx,request);
+    assert.equal(checkout.kind,'AUTOPAY');
+    assert.equal((await gateway.checkoutDetails(current.ctx,checkout.id)).renewalRedirect,false);
     assert.equal(checkout.mandateStatus,'created');
     assert.equal(payloads.at(-1).body.start_at,undefined);
     assert.equal((await db.tenant.findUniqueOrThrow({where:{id:current.tenant.id}})).expiresAt?.getTime(),+expiry);
