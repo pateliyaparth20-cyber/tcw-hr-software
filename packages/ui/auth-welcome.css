@@ -99,3 +99,17 @@ html body .auth-welcome.entry-signup .entry-submit{width:100%;align-self:stretch
  html body .auth-welcome .entry-submit,html body .auth-welcome .entry-submit svg{transition:none}
  html body .auth-welcome .entry-submit:hover:not(:disabled){transform:none}
 }
+
+.entry-sign-in-spinner {
+  inline-size:15px;
+  block-size:15px;
+  flex:none;
+  border:2px solid currentColor;
+  border-inline-end-color:transparent;
+  border-radius:50%;
+  animation:entry-sign-in-spin .7s linear infinite;
+}
+@keyframes entry-sign-in-spin { to { transform:rotate(1turn); } }
+@media (prefers-reduced-motion:reduce) {
+  .entry-sign-in-spinner { animation:none; }
+}
