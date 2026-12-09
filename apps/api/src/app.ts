@@ -10,6 +10,7 @@ import {DEFAULT_PRODUCT_LOGO,effectiveCompanyLogo} from '../../../packages/brand
 import {publicLoading,loadingSettings} from './loading-branding';
 import {salesPipeline} from './sales-pipeline';
 import {subscriptionInvoice} from './subscription-invoices';
+import {renewalInvoiceNumber,syncRenewalInvoices} from './subscription-renewal';
 import {SubscriptionGateway} from './subscription-gateway';
 import {WhatsApp} from './whatsapp';
 import {whatsappEmailPreference} from './whatsapp-email-notices';
@@ -187,7 +188,8 @@ export class Api {
     if(resource==='subscription'&&key==='gateway-status'&&method==='POST')return this.billing.reconcile(ctx,body);
     if(resource==='subscription'&&key==='autopay-cancel'&&method==='POST')return this.billing.cancel(ctx,body);
     if(resource==='subscription'&&!key&&method==='GET'){
-      const tid=tenant(ctx);requirePermission(ctx,'company','VIEW');const company=await this.db.tenant.findUniqueOrThrow({where:{id:tid}});const [invoices,plans,employeesUsed,devicesUsed]=await Promise.all([
+      const tid=tenant(ctx);requirePermission(ctx,'company','VIEW');await syncRenewalInvoices(this.db,tid);
+      const company=await this.db.tenant.findUniqueOrThrow({where:{id:tid}});const [invoices,plans,employeesUsed,devicesUsed]=await Promise.all([
         this.db.invoice.findMany({where:{tenantId:tid},orderBy:{createdAt:'desc'},take:24}),
         this.db.plan.findMany({orderBy:{monthlyPrice:'asc'}}),
         this.db.employee.count({where:{tenantId:tid,deletedAt:null}}),
@@ -197,7 +199,8 @@ export class Api {
       const pay=payRow?.value&&typeof payRow.value==='object'&&!Array.isArray(payRow.value)?payRow.value as any:{};
       const upiId=String(pay.upiId??process.env.PAYMENT_UPI_ID??'').trim(),payeeName=String(pay.payeeName??process.env.PAYMENT_UPI_NAME??'TCW HR Software').trim();
       const gstPercent=Math.max(0,Math.min(100,Number(pay.gstPercent??process.env.PAYMENT_GST_PERCENT??18)));
-      const billing=await this.billing.summary(ctx);return {...billing,company,plans:plans.map(p=>({...pricedPlan(p),moduleFeatures:planModuleFeatures(p.name)})),invoices,usage:{employeesUsed,devicesUsed},gatewayConfigured:billing.gateway.configured||!!String(process.env.PAYMENT_CHECKOUT_BASE_URL??'').trim(),upiConfigured:!!upiId,upi:{payeeName},gstPercent,pricesIncludeGst:pay.pricesIncludeGst===true};
+      const renewalInvoice=company.expiresAt?invoices.find(i=>i.number===renewalInvoiceNumber(tid,company.expiresAt!)&&['ISSUED','OVERDUE'].includes(i.status))??null:null;
+      const billing=await this.billing.summary(ctx);return {...billing,company,renewalInvoice,plans:plans.map(p=>({...pricedPlan(p),moduleFeatures:planModuleFeatures(p.name)})),invoices,usage:{employeesUsed,devicesUsed},gatewayConfigured:billing.gateway.configured||!!String(process.env.PAYMENT_CHECKOUT_BASE_URL??'').trim(),upiConfigured:!!upiId,upi:{payeeName},gstPercent,pricesIncludeGst:pay.pricesIncludeGst===true};
     }
     if(resource==='subscription'&&!key&&method==='POST'){
       const tid=tenant(ctx);requirePermission(ctx,'company','EDIT');

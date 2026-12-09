@@ -8,14 +8,20 @@ import {jsonObject} from './payout-connections';
 const money=(n:number)=>'INR '+(n/100).toFixed(2),date=(v:Date|string)=>new Date(v).toISOString().slice(0,10);
 // Called in the same transaction as the uniquely verified live charge. Callback
 // and webhook retries therefore cannot queue a second receipt.
-export async function recordSubscriptionInvoice(tx:any,company:any,invoice:any,checkout:any,start:Date,end:Date){
+export async function saveSubscriptionInvoiceSnapshot(tx:any,company:any,invoice:any,checkout:any,start:Date,end:Date){
  const [sellerRow,brandingRow]=await Promise.all(['platform-profile','branding'].map(key=>tx.platformSetting.findUnique({where:{key}})));
  const seller=jsonObject(sellerRow?.value),branding=jsonObject(brandingRow?.value),profile=jsonObject(company.profile),contact=jsonObject(profile.billingContact);
  const logo=await invoiceLogo(branding.logo??seller.logo);
  const address=(data:any)=>[data.address,data.city,data.state,data.postalCode,data.country].filter(Boolean).join(', ');
  const owner=await tx.user.findFirst({where:{tenantId:company.id,active:true,role:{code:{in:['COMPANY_OWNER','HR_ADMIN']}}},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{email:true,name:true,registeredMobile:true}});
  const billing=jsonObject(checkout.snapshot);const snapshot={serviceSubtotal:invoice.amount+Number(billing.appliedCreditSubtotal??0),serviceTax:invoice.tax+Number(billing.appliedCreditTax??0),appliedCredit:Number(billing.appliedCredit??0),needsReview:billing.needsReview===true,sellerName:String(seller.legalName||seller.companyName||'Tech Cyber Warrior'),sellerAddress:address(seller),sellerEmail:String(seller.billingEmail||seller.email||''),sellerTaxId:String(seller.gstNumber||seller.gstin||seller.taxId||''),sellerLogo:logo?.toString('base64')??null,buyerName:company.name,buyerContact:String(contact.name||profile.contactPerson||owner?.name||''),buyerEmail:String(contact.email||profile.billingEmail||profile.email||owner?.email||''),buyerPhone:String(contact.phone||profile.phone||owner?.registeredMobile||''),buyerCode:company.code,buyerAddress:String(contact.address||address(profile)),buyerTaxId:String(profile.gstNumber??profile.gstin??profile.taxId??''),plan:checkout.planName,cycle:checkout.cycle,periodStart:start.toISOString(),periodEnd:end.toISOString(),gstPercent:jsonObject(checkout.snapshot).gstPercent??null};
- await tx.platformSetting.create({data:{key:'subscription-invoice:'+invoice.id,value:snapshot}});
+ const key='subscription-invoice:'+invoice.id;
+ await tx.platformSetting.upsert({where:{key},create:{key,value:snapshot},update:{value:snapshot}});
+ return {profile,owner};
+}
+
+export async function recordSubscriptionInvoice(tx:any,company:any,invoice:any,checkout:any,start:Date,end:Date){
+ const {profile,owner}=await saveSubscriptionInvoiceSnapshot(tx,company,invoice,checkout,start,end);
  const email=z.string().email().safeParse(profile.billingEmail||owner?.email);
  if(email.success){
   const url=new URL('/subscription',process.env.PUBLIC_WEB_URL??'https://hr.techcyberwarrior.in');url.searchParams.set('invoice',invoice.id);

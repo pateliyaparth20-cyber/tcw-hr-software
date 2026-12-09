@@ -7,6 +7,7 @@ import {roleDefinitions} from '../../packages/permissions';
 import {DataService} from '../../apps/api/src/data';
 import {createApp} from '../../apps/api/src/app';
 import {subscriptionInvoice} from '../../apps/api/src/subscription-invoices';
+import {syncRenewalInvoices,renewalInvoiceNumber} from '../../apps/api/src/subscription-renewal';
 
 test('subscription gateway verifies money, tenant boundaries, renewals and raw webhooks',async t=>{
  process.env.CONFIG_ENCRYPTION_KEY='synthetic-subscription-test-key-at-least-32-characters';process.env.NODE_ENV='test';
@@ -160,14 +161,17 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
    await gateway.settings(root,'PUT',{mode:'LIVE',enabled:true,autoPayEnabled:true,keyId:settings.keyId,expectedRevision:settings.revision});
    try{
     const current=await paidStarter();
-    const expiry=(await db.tenant.update({where:{id:current.tenant.id},data:{plan:'GROWTH'}})).expiresAt!;
+    await db.tenant.update({where:{id:current.tenant.id},data:{plan:'GROWTH'}});
     const request={...input('AUTOPAY'),plan:'GROWTH',autopayConsent:true};
+    await assert.rejects(()=>gateway.checkout(current.ctx,request,true),/current plan ends/);
+    await assert.rejects(()=>gateway.checkout(current.ctx,request),/current plan ends/);
+    const expiry=new Date(Date.now()-1000);
+    await db.tenant.update({where:{id:current.tenant.id},data:{expiresAt:expiry,status:'EXPIRED'}});
     const quote=await gateway.checkout(current.ctx,request,true);
-    assert.equal(quote.quote.dueToday,0);assert.ok(quote.quote.estimatedPeriodStart<quote.quote.estimatedPeriodEnd);
-    assert.equal(quote.quote.startAt,Math.ceil(+expiry/1000));
+    assert.equal(quote.quote.dueToday,quote.quote.recurring.amount);
     const checkout=await gateway.checkout(current.ctx,request);
     assert.equal(checkout.mandateStatus,'created');
-    assert.equal(payloads.at(-1).body.start_at,quote.quote.startAt);
+    assert.equal(payloads.at(-1).body.start_at,undefined);
     assert.equal((await db.tenant.findUniqueOrThrow({where:{id:current.tenant.id}})).expiresAt?.getTime(),+expiry);
     assert.equal((await gateway.settings(root,'GET',null,{mode:'TEST'})).autoPayEnabled,false);
    }finally{
@@ -177,6 +181,28 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
   });
   await t.test('renewal stays manual after expiry and immediate credited upgrades still work',async()=>{
    const a=await paidStarter();await db.tenant.update({where:{id:a.tenant.id},data:{plan:'GROWTH'}});const before=calls.length;await assert.rejects(()=>gateway.checkout(a.ctx,input(),true),/Renew with a one-time payment after it ends/);assert.equal(calls.length,before);await db.tenant.update({where:{id:a.tenant.id},data:{status:'EXPIRED',expiresAt:new Date(Date.now()-1000)}});const order=await gateway.checkout(a.ctx,input());assert.equal(order.kind,'ONETIME');assert.equal(payloads.at(-1).path,'orders');
+  });
+  await t.test('renewal issues one invoice at expiry, marks it overdue the next IST day, and settles the same invoice',async()=>{
+   const a=await company(),expiry=new Date('2026-12-07T18:25:00.000Z');
+   await db.tenant.update({where:{id:a.tenant.id},data:{plan:'GROWTH',status:'ACTIVE',expiresAt:expiry}});
+   await syncRenewalInvoices(db,a.tenant.id,new Date(+expiry-1));
+   assert.equal(await db.invoice.count({where:{tenantId:a.tenant.id}}),0);
+   await Promise.all([syncRenewalInvoices(db,a.tenant.id,expiry),syncRenewalInvoices(db,a.tenant.id,expiry)]);
+   const number=renewalInvoiceNumber(a.tenant.id,expiry);
+   const issued=await db.invoice.findUniqueOrThrow({where:{number}});
+   assert.equal(issued.status,'ISSUED');
+   assert.equal(issued.paidAmount,0);
+   await syncRenewalInvoices(db,a.tenant.id,new Date('2026-12-07T18:30:00.000Z'));
+   assert.equal((await db.invoice.findUniqueOrThrow({where:{number}})).status,'OVERDUE');
+   const order=await gateway.checkout(a.ctx,input());
+   assert.equal(order.amount,issued.total);
+   payments.pay_RenewBill=captured('pay_RenewBill',order.providerRef,order.amount);
+   await gateway.verify(a.ctx,{checkoutId:order.id,paymentId:'pay_RenewBill',signature:signature(order.providerRef+'|pay_RenewBill')});
+   const paid=await db.invoice.findUniqueOrThrow({where:{number}});
+   assert.equal(paid.status,'PAID');
+   assert.equal(paid.paidAmount,paid.total);
+   assert.equal(await db.invoice.count({where:{tenantId:a.tenant.id}}),1);
+   assert.equal((await db.billingCharge.findFirstOrThrow({where:{tenantId:a.tenant.id}})).invoiceId,issued.id);
   });
   await t.test('raw signed webhooks work without a browser origin; tampering and conflicting replay IDs are rejected',async()=>{const {app,api}=await createApp(db);api.billing=gateway;await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address() as any;const config=await gateway.settings(root,'GET',null,{mode:'LIVE'}),revision=new URL(config.webhookUrl!).pathname.split('/').at(-1)!;const base='http://127.0.0.1:'+address.port+'/api/billing/razorpay/webhook/'+revision;const raw='{ "event": "synthetic.noop", "payload": {} }',sig=createHmac('sha256',webhookSecret).update(raw).digest('hex');try{const post=(body:string,signature:string)=>fetch(base,{method:'POST',headers:{'content-type':'application/json','x-razorpay-signature':signature,'x-razorpay-event-id':'synthetic-event'},body});assert.equal((await post(raw,sig)).status,200);assert.equal((await post(raw,sig)).status,200);assert.equal((await post(raw+' ',sig)).status,403);const changed=raw.replace('noop','other');assert.equal((await post(changed,createHmac('sha256',webhookSecret).update(changed).digest('hex'))).status,403);}finally{await app.close();}});
  }finally{await f.close();}

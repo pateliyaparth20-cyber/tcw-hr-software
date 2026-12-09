@@ -1,4 +1,5 @@
 import type {Database} from '../../../packages/database';
+import {renewalInvoicePrefix,syncRenewalInvoices} from './subscription-renewal';
 
 const DAY=86_400_000;
 const jsonObject=(value:any):Record<string,any>=>value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};
@@ -17,14 +18,17 @@ export async function syncCompanyAccess(db:Database,tenantId?:string){
     delete profile.billingManualActive;delete profile.billingManualActivatedAt;
     const trialProfile=isTrial?{...profile,trialFollowupStatus:['CONTACTED','NO_ANSWER','FOLLOW_UP','INTERESTED','NOT_INTERESTED'].includes(String(profile.trialFollowupStatus))?profile.trialFollowupStatus:'CALL_DUE',trialNextFollowupAt:profile.trialNextFollowupAt??now.toISOString(),trialExpiredAt:profile.trialExpiredAt??now.toISOString()}:profile;
     await db.$transaction(async tx=>{
-      await tx.tenant.update({where:{id:company.id},data:{status:'EXPIRED',profile:trialProfile}});
+      const changed=await tx.tenant.updateMany({where:{id:company.id,status:company.status,expiresAt:company.expiresAt,updatedAt:company.updatedAt},data:{status:'EXPIRED',profile:trialProfile}});
+      if(!changed.count)return;
       // Keep core HR sessions valid when only billing features are limited.
       await tx.auditLog.create({data:{tenantId:company.id,action:isTrial?'TRIAL_EXPIRED':'SUBSCRIPTION_EXPIRED',entity:'tenants',entityId:company.id}});
     });
   }
 
+  await syncRenewalInvoices(db,tenantId,now);
+
   // Keep invoice labels accurate even when auto-suspension is disabled.
-  await db.invoice.updateMany({where:{...(tenantId?{tenantId}:{}),status:{in:['ISSUED','PART_PAID']},dueDate:{lt:today}},data:{status:'OVERDUE'}});
+  await db.invoice.updateMany({where:{...(tenantId?{tenantId}:{}),number:{not:{startsWith:renewalInvoicePrefix}},status:{in:['ISSUED','PART_PAID']},dueDate:{lt:today}},data:{status:'OVERDUE'}});
   if(!autoSuspendEnabled())return;
 
   const cutoff=new Date(today.getTime()-graceDays()*DAY);
