@@ -7,30 +7,102 @@ import {Row} from './config';
 import './payroll-payments.css';
 
 const paymentMethods=[
- {value:'BANK_FILE',label:'Bank file',detail:'Export salaries for your corporate bank portal.',icon:FileDown},
- {value:'MANUAL',label:'Manual payment',detail:'Record salary already paid by bank, cash or cheque.',icon:Wallet},
- {value:'RAZORPAYX',label:'RazorpayX',detail:'Send salaries through your company payout account.',icon:Landmark},
- {value:'BANK_API',label:'Business bank API',detail:'Use an administrator-installed bank integration.',icon:ShieldCheck},
-];
+ {value:'RAZORPAYX',label:'RazorpayX',detail:'Use your company’s RazorpayX payout account.',icon:Landmark},
+ {value:'BANK_API',label:'Bank API',detail:'Use your company’s bank through a supported connector.',icon:ShieldCheck},
+ {value:'BANK_FILE',label:'Bank file',detail:'Export a salary file to upload in your bank portal.',icon:FileDown},
+ {value:'MANUAL',label:'Manual payment',detail:'Record salaries paid outside this software.',icon:Wallet},
+] as const;
+type PaymentProvider=typeof paymentMethods[number]['value'];
+const initialPaymentForm={provider:'' as PaymentProvider|'',bankName:'',accountLabel:'Company salary account',mode:'NEFT',enabled:false};
+const emptyPaymentCredentials={keyId:'',keySecret:'',sourceAccount:'',corporateId:''};
 function PaymentStatus({value}:{value:string}){
  const status=String(value).toUpperCase(),labels:Record<string,string>={PROCESSED:'Paid',PAID:'Paid',NOT_STARTED:'Not started',NO_PAYMENT_DUE:'No payment due',INITIATING:'Submitting',UNKNOWN:'Needs review',DISPATCHED:'Submitted',NEEDS_ATTENTION:'Needs attention'};
  const tone=['PAID','PROCESSED'].includes(status)?'success':['FAILED','REVERSED','REJECTED','BLOCKED','UNKNOWN','NEEDS_ATTENTION'].includes(status)?'danger':['NOT_STARTED','NO_PAYMENT_DUE','CANCELLED'].includes(status)?'neutral':'pending';
  return <span className={`payment-status ${tone}`}><i aria-hidden="true"/>{labels[status]??status.toLowerCase().replaceAll('_',' ')}</span>;
 }
 export function CompanyPaymentSettings(){
- const {can,mutate}=useApp(),q=useData('payroll-payment-settings'),[busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState(false),[form,setForm]=useState({provider:'BANK_FILE',bankName:'',accountLabel:'Company salary account',mode:'NEFT',enabled:false}),[credentials,setCredentials]=useState({keyId:'',keySecret:'',sourceAccount:'',corporateId:''});
- useEffect(()=>{const c=q.data?.connection;if(c)setForm({provider:c.provider,bankName:c.bankName,accountLabel:c.accountLabel,mode:c.mode,enabled:c.enabled});setConfirmed(false);setCredentials({keyId:'',keySecret:'',sourceAccount:'',corporateId:''})},[q.data?.connection?.revision]);
- if(q.isLoading)return <Loading/>;if(q.error)return <Failure error={q.error}/>;
- const editable=can('company','EDIT')&&can('payroll','APPROVE'),api=['RAZORPAYX','BANK_API'].includes(form.provider),c=q.data?.connection;
- async function save(e:React.FormEvent){e.preventDefault();setBusy(true);try{await mutate('payroll-payment-settings','PUT',{...form,enabled:api&&form.enabled,expectedRevision:c?.revision??0,confirm:true,...(api&&Object.values(credentials).some(Boolean)?{credentials}:{})});await q.refetch();setConfirmed(false)}catch{}finally{setBusy(false)}}
+ const {can,mutate}=useApp(),q=useData('payroll-payment-settings');
+ const [busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState(false),[form,setForm]=useState(initialPaymentForm),[credentials,setCredentials]=useState(emptyPaymentCredentials);
+ const c=q.data?.connection,connectors:Row[]=q.data?.bankConnectors??[],secureStorageReady=Boolean(q.data?.secureStorageReady);
+ useEffect(()=>{setForm(c?{provider:c.provider,bankName:c.bankName,accountLabel:c.accountLabel,mode:c.mode,enabled:c.enabled}:initialPaymentForm);setConfirmed(false);setCredentials(emptyPaymentCredentials)},[c?.revision]);
+ if(q.isLoading)return <Loading/>;if(q.error)return <Failure error={q.error} retry={()=>void q.refetch()}/>;
+ const editable=can('company','EDIT')&&can('payroll','APPROVE');
+ const api=form.provider==='RAZORPAYX'||form.provider==='BANK_API';
+ const bankApi=form.provider==='BANK_API';
+ const connectorReady=!bankApi||connectors.some(b=>b.code===form.bankName);
+ const savedCredentials=!!c?.hasCredentials&&c.provider===form.provider&&c.bankName===form.bankName;
+ const credentialKeys:(keyof typeof credentials)[]=bankApi?['keyId','keySecret','sourceAccount','corporateId']:['keyId','keySecret','sourceAccount'];
+ const hasInput=credentialKeys.some(key=>credentials[key].trim());
+ const completeInput=credentialKeys.every(key=>credentials[key].trim());
+ const settingsEligible=secureStorageReady&&connectorReady;
+ const canEnable=settingsEligible&&(hasInput?completeInput:savedCredentials);
+ const valid=!!form.provider&&!!form.accountLabel.trim()&&(!api||(!hasInput||(settingsEligible&&completeInput)))&&(!form.enabled||canEnable);
+ const savedMethod=paymentMethods.find(m=>m.value===c?.provider);
+ function edit(patch:Partial<typeof form>){setForm(old=>({...old,...patch}));setConfirmed(false)}
+ function selectProvider(provider:PaymentProvider){
+  if(form.provider===provider)return;
+  edit({provider,bankName:c?.provider===provider?c.bankName:'',enabled:false});
+  setCredentials(emptyPaymentCredentials);
+ }
+ function updateCredential(key:keyof typeof credentials,value:string){setCredentials(old=>({...old,[key]:value}));edit({enabled:false})}
+ async function save(e:React.FormEvent){
+  e.preventDefault();if(!editable||busy||!valid||!confirmed)return;
+  setBusy(true);try{
+   await mutate('payroll-payment-settings','PUT',{...form,enabled:api&&form.enabled,expectedRevision:c?.revision??0,confirm:true,...(api&&hasInput?{credentials}:{})});
+   setCredentials(emptyPaymentCredentials);setConfirmed(false);await q.refetch();
+  }catch{}finally{setBusy(false)}
+ }
+ const credentialLabels={keyId:'API key ID',keySecret:'API secret',sourceAccount:bankApi?'Source account identifier':'RazorpayX account identifier',corporateId:'Bank corporate ID'};
+ const methodCard=(m:typeof paymentMethods[number])=><button type="button" key={m.value} aria-pressed={form.provider===m.value} className={`payment-method ${form.provider===m.value?'selected':''}`} onClick={()=>selectProvider(m.value)}><m.icon size={20}/><strong>{m.label}</strong><small>{m.detail}</small>{form.provider===m.value&&<CheckCircle2 size={16} className="payment-method-check" aria-hidden="true"/>}</button>;
  return <section className="panel company-payments payment-settings-shell">
- <header className="payment-header"><div className="payment-header-icon"><Landmark size={24}/></div><div><span className="payment-eyebrow">BANKING & PAYOUTS</span><h2>Company payment settings</h2></div><span className="payment-security"><LockKeyhole size={14}/>Company-only access</span></header>
- <div className="payment-summary"><div><span className="payment-summary-icon"><Wallet size={19}/></span><span>Saved account<strong>{c?.accountLabel??'Not configured'}</strong><small>{c?.accountHint||'No account number displayed'}</small></span></div><div><span className="payment-summary-icon"><ShieldCheck size={19}/></span><span>Live payments<strong className={c?.enabled?'payment-text-success':''}>{c?.enabled?'Enabled':'Disabled'}</strong><small>{c?.hasCredentials?'API credentials saved securely':'Connect an API to send salaries'}</small></span></div><div><span className="payment-summary-icon"><CalendarClock size={19}/></span><span>Company timezone<strong>{q.data?.timezone}</strong><small>Used for salary schedules</small></span></div></div>
- <div className="payment-settings-layout">
- <form onSubmit={save}>{!editable&&<div className="payment-notice"><LockKeyhole size={18}/><p>You can view this account. Company edit and payroll approval permissions are needed to make changes.</p></div>}<fieldset disabled={!editable||busy} className="payment-settings-fields">
- <section className="payment-form-section"><div className="payment-section-heading"><span>01</span><div><h3>Choose a payment method</h3></div></div><div className="payment-methods">{paymentMethods.map(m=><button type="button" key={m.value} aria-pressed={form.provider===m.value} className={`payment-method ${form.provider===m.value?'selected':''}`} onClick={()=>{setForm({...form,provider:m.value,enabled:false});setCredentials({keyId:'',keySecret:'',sourceAccount:'',corporateId:''});setConfirmed(false)}}><m.icon size={20}/><strong>{m.label}</strong><small>{m.detail}</small>{form.provider===m.value&&<CheckCircle2 size={16} className="payment-method-check"/>}</button>)}</div><label className="field"><span>Payment method</span><select aria-label="Payment method" value={form.provider} onChange={e=>{setForm({...form,provider:e.target.value,enabled:false});setCredentials({keyId:'',keySecret:'',sourceAccount:'',corporateId:''});setConfirmed(false)}}><option value="BANK_FILE">Bank file / corporate portal</option><option value="MANUAL">Manual bank transfer / cash / cheque</option><option value="RAZORPAYX">RazorpayX payout API</option><option value="BANK_API">Business bank API</option></select></label></section><section className="payment-form-section"><div className="payment-section-heading"><span>02</span><div><h3>Salary account details</h3></div></div><div className="payment-form-grid"><label className="field"><span>Account label</span><input required maxLength={120} value={form.accountLabel} onChange={e=>setForm({...form,accountLabel:e.target.value})}/></label><label className="field"><span>Bank / installed connector</span>{form.provider==='BANK_API'&&(q.data?.bankConnectors??[]).length>0?<select aria-label="Bank / installed connector" value={form.bankName} onChange={e=>setForm({...form,bankName:e.target.value,enabled:false})}><option value="">Select installed bank connector</option>{(q.data?.bankConnectors??[]).map((b:Row)=><option key={b.code} value={b.code}>{b.label}</option>)}{form.bankName&&!(q.data?.bankConnectors??[]).some((b:Row)=>b.code===form.bankName)&&<option value={form.bankName}>{form.bankName} · not installed</option>}</select>:<input maxLength={120} value={form.bankName} onChange={e=>setForm({...form,bankName:e.target.value})}/>}</label><label className="field"><span>Default transfer mode</span><select aria-label="Default transfer mode" value={form.mode} onChange={e=>setForm({...form,mode:e.target.value})}>{['NEFT','IMPS','RTGS'].map(m=><option key={m}>{m}</option>)}</select></label>
- </div></section>{api&&<section className="payment-form-section"><div className="payment-section-heading"><span>03</span><div><h3>Secure API connection</h3></div></div><div className="payment-form-grid"><p className="payment-span form-help">Use credentials supplied for this company’s own API-enabled account. Leave all credential fields blank to keep the saved connection. Enter all fields to replace it.</p>{!q.data?.secureStorageReady&&<p className="payment-span notice">Secure credential storage requires administrator setup before an API account can be saved.</p>}{form.provider==='BANK_API'&&!(q.data?.bankConnectors??[]).length&&<p className="payment-span notice">No business bank connector is installed yet. Your bank must provide its API documentation, sandbox access and onboarding requirements to the software administrator. Bank files and manual payment remain available.</p>}{(['keyId','keySecret','sourceAccount',...(form.provider==='BANK_API'?['corporateId']:[])] as (keyof typeof credentials)[]).map(key=><label className="field" key={key}><span>{{keyId:'API key ID',keySecret:'API secret',sourceAccount:'Source account identifier',corporateId:'Bank corporate ID'}[key]}</span>{key==='keySecret'?<PasswordField autoComplete="off" value={credentials[key]} onChange={e=>setCredentials({...credentials,[key]:e.target.value})}/>:<input autoComplete="off" value={credentials[key]} onChange={e=>setCredentials({...credentials,[key]:e.target.value})}/>}</label>)}<label className="terms-check payment-span"><input type="checkbox" disabled={!q.data?.secureStorageReady||(form.provider==='BANK_API'&&!(q.data?.bankConnectors??[]).some((b:Row)=>b.code===form.bankName))} checked={form.enabled} onChange={e=>setForm({...form,enabled:e.target.checked})}/><span>Enable live payments from this company’s account</span></label></div></section>}
- <footer className="payment-save"><label className="terms-check payment-span"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>I am authorized to configure this company’s salary payment account and have checked these details.</span></label><div className="payment-save-actions"><span><ShieldCheck size={16}/>Changes apply only to this company</span><button className="btn primary" disabled={!confirmed||busy}>{busy?'Saving…':'Save company payment settings'}<ArrowRight size={16}/></button></div></footer></fieldset></form><aside className="payment-guide"><div className="payment-guide-icon"><ShieldCheck size={24}/></div><h3>Your salary payment checklist</h3><p>Account details alone do not authorize a bank transfer.</p><ol><li><strong>Set up your company account</strong><span>Choose bank files, manual payment or a live payout API.</span></li><li><strong>Check employee bank details</strong><span>Add the account number, IFSC and account holder in each employee’s profile.</span></li><li><strong>Finalize and approve payroll</strong><span>Review net salaries before paying now or approving a schedule.</span></li><li><strong>Track payments and challans</strong><span>Check each transfer’s status and UTR in payroll.</span></li></ol><a className="btn secondary" href="/payroll">Open payroll<ArrowRight size={16}/></a><div className="payment-guide-foot"><LockKeyhole size={16}/><span>Manual and bank-file modes record payments made outside the software. Automatic salary transfer needs a live API. Bank approval, balance, limits and settlement time still apply.</span></div></aside></div></section>;
+  <header className="payment-header"><div className="payment-header-icon"><Landmark size={24}/></div><div><span className="payment-eyebrow">BANKING & PAYOUTS</span><h2>Company payment settings</h2></div><span className="payment-security"><LockKeyhole size={14}/>Company-only access</span></header>
+  <div className="payment-summary">
+   <div><span className="payment-summary-icon"><Wallet size={19}/></span><span>Saved method<strong>{savedMethod?.label??'Not configured'}</strong><small>{c?.accountHint||c?.accountLabel||'Choose how your company pays salaries'}</small></span></div>
+   <div><span className="payment-summary-icon"><ShieldCheck size={19}/></span><span>Live API setting<strong className={c?.enabled?'payment-text-success':''}>{c?.enabled?'Enabled':'Off'}</strong><small>{c?.hasCredentials?'Credentials saved · account not verified here':'No API credentials saved here'}</small></span></div>
+   <div><span className="payment-summary-icon"><CalendarClock size={19}/></span><span>Company timezone<strong>{q.data?.timezone}</strong><small>Used for salary schedules</small></span></div>
+  </div>
+  <div className="payment-settings-layout">
+   <form onSubmit={save}>
+    {!editable&&<div className="payment-notice"><LockKeyhole size={18}/><p>You can view the saved settings. Company edit and payroll approval permissions are required to change them.</p></div>}
+    <fieldset disabled={!editable||busy} className="payment-settings-fields">
+     <section className="payment-form-section">
+      <div className="payment-section-heading"><span>01</span><div><h3>Choose a payment method</h3><p>Choose one method for this company. Nothing is connected by selecting it.</p></div></div>
+      <div className="payment-provider-group" role="group" aria-label="Direct salary payouts"><h4>Direct salary payouts</h4><div className="payment-methods">{paymentMethods.slice(0,2).map(methodCard)}</div></div>
+      <div className="payment-provider-group" role="group" aria-label="Pay outside payroll"><h4>Pay outside payroll</h4><div className="payment-methods">{paymentMethods.slice(2).map(methodCard)}</div></div>
+     </section>
+     {form.provider&&<>
+      <section className="payment-form-section">
+       <div className="payment-section-heading"><span>02</span><div><h3>Salary account details</h3></div></div>
+       <div className="payment-form-grid">
+        <label className="field"><span>Account label</span><input required maxLength={120} value={form.accountLabel} onChange={e=>edit({accountLabel:e.target.value})}/></label>
+        {bankApi?<label className="field"><span>Bank connector</span><select value={form.bankName} disabled={!connectors.length} onChange={e=>{edit({bankName:e.target.value,enabled:false});setCredentials(emptyPaymentCredentials)}}><option value="">{connectors.length?'Select installed bank connector':'No bank connector installed'}</option>{connectors.map(b=><option key={b.code} value={b.code}>{b.label}</option>)}{form.bankName&&!connectorReady&&<option value={form.bankName}>{form.bankName} · not installed</option>}</select></label>:!api&&<label className="field"><span>Bank name (optional)</span><input maxLength={120} value={form.bankName} onChange={e=>edit({bankName:e.target.value})}/></label>}
+        {form.provider!=='MANUAL'&&<label className="field"><span>Default transfer mode</span><select value={form.mode} onChange={e=>edit({mode:e.target.value})}>{['NEFT','IMPS','RTGS'].map(m=><option key={m}>{m}</option>)}</select></label>}
+       </div>
+      </section>
+      {api&&<section className="payment-form-section">
+       <div className="payment-section-heading"><span>03</span><div><h3>{bankApi?'Bank API setup':'RazorpayX setup'}</h3><p>Save setup with live payments off until your company is ready.</p></div></div>
+       <div className="payment-form-grid">
+        {bankApi&&!connectorReady&&<p className="payment-span notice">{connectors.length?'Select an installed bank connector to enter credentials.':'No bank connector is installed. You can save Bank API as your preferred method with live payments off. Ask your software administrator to install your bank’s connector.'}</p>}
+        {!secureStorageReady&&<p className="payment-span notice">Contact your software administrator to set up secure credential storage before entering API keys.</p>}
+        {settingsEligible&&<>
+         <p className="payment-span form-help">{savedCredentials?'Leave all credential fields blank to keep the saved credentials. Enter all fields to replace them.':'Enter credentials issued for your company’s own payout account. You can also save the method without credentials.'}</p>
+         {credentialKeys.map(key=><label className="field" key={key}><span>{credentialLabels[key]}</span>{key==='keySecret'?<PasswordField autoComplete="new-password" maxLength={1000} value={credentials[key]} onChange={e=>updateCredential(key,e.target.value)}/>:<input autoComplete="off" maxLength={{keyId:200,sourceAccount:50,corporateId:120}[key]} value={credentials[key]} onChange={e=>updateCredential(key,e.target.value)}/>}</label>)}
+         {hasInput&&!completeInput&&<p className="payment-span form-help">Complete all credential fields or clear them to save without replacing credentials.</p>}
+        </>}
+        <label className="terms-check payment-span"><input type="checkbox" disabled={!canEnable&&!form.enabled} checked={form.enabled} onChange={e=>edit({enabled:e.target.checked})}/><span>Enable live salary payouts. Each bank payout still requires payroll approval.</span></label>
+       </div>
+      </section>}
+      <footer className="payment-save">
+       {c&&c.provider!==form.provider&&<p className="payment-provider-switch form-help">Saving a different method replaces your active payment setup. Previous payout records stay in reconciliation.</p>}
+       <label className="terms-check payment-span"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>I am authorized to change this company’s payment settings.</span></label>
+       <div className="payment-save-actions"><span><ShieldCheck size={16}/>Saving does not send salaries</span><button className="btn primary" disabled={!valid||!confirmed||busy}>{busy?'Saving…':'Save company payment settings'}<ArrowRight size={16}/></button></div>
+      </footer>
+     </>}
+    </fieldset>
+   </form>
+   <aside className="payment-guide"><div className="payment-guide-icon"><ShieldCheck size={24}/></div><h3>Before the first payout</h3><ol><li><strong>Set up a company account</strong><span>Use RazorpayX or a supported bank API, not an employee account.</span></li><li><strong>Check employee bank details</strong><span>Verify the account holder, account number and IFSC.</span></li><li><strong>Review and approve payroll</strong><span>Review the amounts and accounts before submitting payments.</span></li></ol><a className="btn secondary" href="/payroll">Open payroll<ArrowRight size={16}/></a></aside>
+  </div>
+ </section>;
 }
 
 export function PayrollPaymentCenter({run,onChanged}:{run:Row;onChanged:()=>void}){
