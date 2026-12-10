@@ -103,3 +103,11 @@
 .entry-form .recovery-email-notice strong {
   color: #47315e;
 }
+
+/* Match the compact verification controls in My Profile without widening the form. */
+.auth-refresh .signup-contact-field{display:grid;gap:6px;min-width:0}
+.auth-refresh .signup-contact-control{padding-inline-end:4px;gap:0}
+.auth-refresh .entry-form .signup-contact-control>input{flex:1 1 0;width:0;min-width:0;padding-inline:8px}
+.auth-refresh .signup-contact-control>.profile-country-trigger{align-self:stretch}
+.auth-refresh .signup-contact-control>.profile-contact-alert-button{width:36px;height:42px}
+.signup-otp-description{margin:0;color:#51475e;line-height:1.5}
