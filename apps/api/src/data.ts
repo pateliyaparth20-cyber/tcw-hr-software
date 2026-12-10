@@ -1,3 +1,4 @@
+import {employeeFormOptions,verifyEmployeeMasterNames} from './employee-form-options';
 import {FieldValidationError} from '../../../packages/validation/field-errors';
 import {GstVerification,gstinToVerify} from './gst-verification';
 import {accountEmailAvailable,accountMobileAvailable,assertAccountEmailAvailable,assertSignupContactAvailability} from './contact-availability';
@@ -137,6 +138,7 @@ export class DataService {
     return {items:items.map(p=>({...p,departmentName:p.departmentId?names.get(p.departmentId)??'':''}))};
   }
   async employees(ctx:Context,method:string,recordId?:string,body?:unknown,query:any={}){
+    if(method==='GET'&&recordId==='form-options')return employeeFormOptions(this.db,ctx);
     const tid=tenant(ctx), action=method==='GET'?'VIEW':method==='POST'?'CREATE':method==='DELETE'?'DELETE':'EDIT';requirePermission(ctx,'employees',action);
     const scope=await employeeScope(this.db,ctx);
     const where:any={tenantId:tid,deletedAt:null,...(scope?{id:{in:scope}}:{})};
@@ -242,6 +244,7 @@ export class DataService {
         }
       }
       await this.references(tx,ctx,input,{departmentId:'department',branchId:'branch',teamId:'team',shiftId:'shift',managerId:'employee'});
+      await verifyEmployeeMasterNames(tx,tid,input,before?{designation:before.designation,personal:this.object(before.personal)}:undefined);
       if(input.managerId){
         let current:string|null|undefined=input.managerId;const seen=new Set<string>(recordId?[recordId]:[]);
         while(current){if(seen.has(current))throw new BadRequestException('Reporting relationships cannot form a cycle.');seen.add(current);current=(await tx.employee.findFirst({where:{id:current,tenantId:tid},select:{managerId:true}}))?.managerId;}
@@ -256,6 +259,16 @@ export class DataService {
         if(codeMatch)throw new ConflictException(codeMatch.deletedAt?'This Employee ID is already reserved by an archived employee profile. Use another ID or restore that profile.':'This Employee ID is already used by another employee.');
         const emailMatch=await tx.employee.findFirst({where:{tenantId:tid,email:input.email.toLowerCase()},select:{deletedAt:true}});
         if(emailMatch)throw new ConflictException(emailMatch.deletedAt?'This email is already reserved by an archived employee profile. Use another email or restore that profile.':'This email is already used by another employee.');
+      }
+      if(before&&(input.employeeCode!==before.employeeCode||input.email!==before.email)){
+        const [codeMatch,emailMatch]=await Promise.all([
+          input.employeeCode!==before.employeeCode?tx.employee.findFirst({where:{tenantId:tid,id:{not:before.id},employeeCode:input.employeeCode},select:{id:true}}):null,
+          input.email!==before.email?tx.employee.findFirst({where:{tenantId:tid,id:{not:before.id},email:input.email.toLowerCase()},select:{id:true}}):null,
+        ]);
+        const errors:Record<string,string>={};
+        if(codeMatch)errors.employeeCode='This Employee ID is already used or reserved by another employee.';
+        if(emailMatch)errors.email='This email is already used or reserved by another employee.';
+        if(Object.keys(errors).length)throw new FieldValidationError(errors,409);
       }
       if(before&&input.monthlySalary!==before.monthlySalary&&await tx.salaryVersion.count({where:{tenantId:tid,employeeId:before.id}}))throw new ConflictException('Use Salary structure to record an effective salary revision.');
       await recordProfileSalaryChange(tx,ctx,before,input);
