@@ -25,7 +25,9 @@ test('My Profile uses aligned, readable verification badges without changing the
   return route.fulfill({json:{items:[]}});
  });
  await page.goto('/profile?proxy=1');
- const account=page.getByRole('region',{name:'Account details'});
+ const profile=page.getByRole('region',{name:'My profile',exact:true});
+ await expect(profile.getByRole('heading',{name:'My profile',level:1})).toBeVisible();
+ const account=profile.getByRole('region',{name:'Account details'});
  const contact=page.getByRole('region',{name:'Contact verification'});
  await expect(account.getByLabel('Full name')).toHaveValue('Alex Fixture');
  const email=contact.getByLabel('Email address',{exact:true}),phone=contact.getByLabel('WhatsApp mobile number',{exact:true});

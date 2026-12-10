@@ -76,16 +76,24 @@ export function MyProfilePage(){
  if(profile.isLoading)return <Loading/>;if(profile.error)return <Failure error={profile.error}/>;
  const user=profile.data?.user??session.user,employee=profile.data?.employee;
  const activePlan=['ACTIVE','TRIAL'].includes(session.company?.status)&&session.company?.plan;
- return <><PageTitle title="My profile"/>
-  <div className="my-profile-layout single-profile-layout compact-profile-layout">
-   <section className="panel my-profile-card profile-refined">
-    <div className="my-profile-cover"/>
-    <div className="my-profile-main">
-     <div className="my-profile-photo" data-photo-pending={!!form.avatar&&form.avatar!==profileAvatar}>{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
-     <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div>{activePlan&&<small className="profile-current-plan">{readable(String(activePlan).toLowerCase())} · {session.company?.status==='TRIAL'?'Trial':'Active plan'}</small>}</div>
-    </div>
+ return <div className="my-profile-layout single-profile-layout profile-page">
+   <section className="panel profile-refined" aria-labelledby="my-profile-heading">
+    <header className="profile-page-header">
+     <div className="profile-page-heading">
+      <h1 id="my-profile-heading">My profile</h1>
+      <p>Manage your personal details, photo, and contact information.</p>
+     </div>
+     <div className="profile-page-overview">
+      <div className="profile-page-person">
+       <div className="my-profile-photo" data-photo-pending={!!form.avatar&&form.avatar!==profileAvatar}>{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span aria-hidden="true">{avatarInitials(form.name||user.name)}</span>}</div>
+       <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div>{activePlan&&<small className="profile-current-plan">{readable(String(activePlan).toLowerCase())} · {session.company?.status==='TRIAL'?'Trial':'Active plan'}</small>}</div>
+      </div>
+      <div className="profile-page-photo-actions">
+       <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
+      </div>
+     </div>
+    </header>
     <form onSubmit={save} className="my-profile-form">
-     <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
      <section className="profile-form-section" aria-labelledby="profile-contact-heading"><header><h3 id="profile-contact-heading">Contact verification</h3><p>Verify your email and WhatsApp number separately.</p></header>
      <div className="platform-profile-fields">
       {!session.proxy?<>
@@ -115,8 +123,7 @@ export function MyProfilePage(){
      </div>
     </section>}
    </section>
-  </div>
- </>;
+ </div>;
 }
 
 export function PlatformProfilePage(){
