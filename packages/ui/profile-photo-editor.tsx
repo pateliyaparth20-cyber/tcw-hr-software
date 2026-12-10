@@ -1,17 +1,24 @@
 'use client';
 
 import React,{useEffect,useRef,useState} from 'react';
-import {Check,Minus,Plus,RotateCcw,Trash2,Upload} from 'lucide-react';
+import {Check,Minus,Plus,Focus,RotateCcw,Trash2,Upload} from 'lucide-react';
 import {Modal} from './core';
 import {avatarInitials} from './avatar';
 import './profile-photo-editor.css';
 
 const size=512;
-const minZoom=.5,maxZoom=4;
+const minZoom=.5;
 const background='#eee9f4';
 const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(min,value));
 type Framing={zoom:number;x:number;y:number};
 const initial:Framing={zoom:1,x:0,y:0};
+function fillFrame(image:HTMLImageElement):Framing{
+ const {naturalWidth:w,naturalHeight:h}=image;
+ // Fill the square and give portraits a modest top bias. No face detection is used.
+ const cover=Math.hypot(w,h)/Math.min(w,h);
+ return {zoom:Math.ceil(Math.max(1.9,cover*1.12)*100)/100,x:0,y:h>w*1.1?65:0};
+}
+const zoomLimit=(image:HTMLImageElement|null)=>image?Math.max(4,Math.ceil(fillFrame(image).zoom*1.6)):4;
 
 function geometry(image:HTMLImageElement,zoom:number){
  // At 100%, the entire source fits inside the eventual circular avatar.
@@ -31,7 +38,7 @@ function draw(canvas:HTMLCanvasElement,image:HTMLImageElement,frame:Framing){
  return true;
 }
 
-export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean}){
+export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,pending=false,inputLabel='Choose profile photo'}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean;pending?:boolean;inputLabel?:string}){
  const [photo,setPhoto]=useState<HTMLImageElement|null>(null),[frame,setFrame]=useState<Framing>(initial);
  const preview=useRef<HTMLCanvasElement>(null);
  const readSequence=useRef(0);
@@ -41,24 +48,25 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}
  },[photo,frame]);
  useEffect(()=>()=>{readSequence.current+=1},[]);
 
+ const maxZoom=zoomLimit(photo);
+ function openImage(src:string,sequence:number,keepFraming=false){
+  const image=new Image();
+  image.onload=()=>{
+   if(sequence!==readSequence.current)return;
+   if(image.naturalWidth<256||image.naturalHeight<256){notify('Choose a clearer photo of at least 256 × 256 px. 512 × 512 px or larger is recommended.',true);return;}
+   setFrame(keepFraming&&image.naturalWidth===image.naturalHeight?{zoom:1.42,x:0,y:0}:fillFrame(image));setPhoto(image);
+  };
+  image.onerror=()=>{if(sequence===readSequence.current)notify('The selected photo could not be read on this device. Choose another image.',true)};
+  image.src=src;
+ }
  function choose(file?:File){
   if(!file)return;
   const sequence=++readSequence.current;
   if(!['image/png','image/jpeg'].includes(file.type)){notify('Only PNG, JPG or JPEG profile photos are allowed.',true);return;}
   if(file.size>5*1024*1024){notify('Choose a profile photo up to 5 MB.',true);return;}
-  const reader=new FileReader(),fail=()=>{if(sequence===readSequence.current)notify('The selected photo could not be read on this device. Choose another image.',true)};
-  reader.onload=()=>{
-   if(sequence!==readSequence.current)return;
-   const image=new Image();
-   image.onload=()=>{
-    if(sequence!==readSequence.current)return;
-    if(image.naturalWidth<256||image.naturalHeight<256){notify('Choose a clearer photo of at least 256 × 256 px. 512 × 512 px or larger is recommended.',true);return;}
-    setFrame(initial);setPhoto(image);
-   };
-   image.onerror=fail;
-   image.src=String(reader.result??'');
-  };
-  reader.onerror=fail;
+  const reader=new FileReader();
+  reader.onload=()=>{if(sequence===readSequence.current)openImage(String(reader.result??''),sequence)};
+  reader.onerror=()=>{if(sequence===readSequence.current)notify('The selected photo could not be read on this device. Choose another image.',true)};
   reader.readAsDataURL(file);
  }
  function close(){pointer.current=null;setPhoto(null)}
@@ -90,15 +98,16 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}
  }
  return <>
   <div className={'profile-photo-editor '+(!showPreview?'profile-photo-actions-only':'')}>
-   {showPreview&&<div className="profile-photo-preview">{value?<img src={value} alt={name+' profile photo'}/>:<span>{avatarInitials(name)}</span>}</div>}
-   <div className="profile-photo-copy">{showPreview&&<strong>Profile photo</strong>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?'Change photo':'Upload photo'}<input aria-label="Choose profile photo" className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>Remove photo</button>}</div></div>
+   {showPreview&&<div className="profile-photo-preview" data-photo-pending={pending&&!!value}>{value?<img src={value} alt={name+' profile photo'}/>:<span>{avatarInitials(name)}</span>}</div>}
+   <div className="profile-photo-copy">{showPreview&&<strong>Profile photo</strong>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?'Change photo':'Upload photo'}<input aria-label={inputLabel} className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{value&&/^data:image\/(?:png|jpeg);base64,/i.test(value)&&<button type="button" className="btn secondary small" onClick={()=>openImage(value,++readSequence.current,true)}><Focus size={15}/>Adjust current photo</button>}{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>Remove photo</button>}</div></div>
   </div>
   {photo&&<Modal title="Adjust profile photo" onClose={close} className="photo-framing-dialog">
    <div className="photo-framing">
-    <p className="photo-framing-intro" id="photo-framing-help">Drag to position the photo or use the sliders. You’ll see the round avatar after saving your profile.</p>
-    <div className="photo-framing-stage">
+    <p className="photo-framing-intro" id="photo-framing-help">Drag or zoom to position the face inside the dotted circle. The square stays visible while you edit; the circle shows what will appear after saving.</p>
+    <div className="photo-framing-stage"><div className="photo-framing-frame">
      <canvas ref={preview} width={size} height={size} role="img" aria-label="Square photo preview" aria-describedby="photo-framing-help" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}/>
-    </div>
+     <span className="photo-avatar-guide" aria-hidden="true"/>
+    </div></div>
     <div className="photo-framing-tools">
      <div className="photo-framing-zoom">
       <button type="button" className="btn secondary small" aria-label="Zoom out" disabled={frame.zoom<=minZoom} onClick={()=>zoomBy(-.25)}><Minus size={17} aria-hidden="true"/></button>
@@ -109,7 +118,10 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}
      <label><span>Horizontal position</span><input type="range" min="-100" max="100" value={Math.round(frame.x)} onChange={e=>setFrame({...frame,x:Number(e.target.value)})}/></label>
      <label><span>Vertical position</span><input type="range" min="-100" max="100" value={Math.round(frame.y)} onChange={e=>setFrame({...frame,y:Number(e.target.value)})}/></label>
     </div>
-    <div className="photo-framing-actions"><button type="button" className="btn secondary small photo-framing-fit" onClick={()=>setFrame(initial)}><RotateCcw size={15} aria-hidden="true"/>Fit photo</button><button type="button" className="btn secondary" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={usePhoto}><Check size={16} aria-hidden="true"/>Use photo</button></div>
+    <div className="photo-framing-actions">
+     <div className="photo-framing-presets"><button type="button" className="btn secondary small" onClick={()=>setFrame(fillFrame(photo))}><Focus size={15} aria-hidden="true"/>Fill avatar</button><button type="button" className="btn secondary small" onClick={()=>setFrame(initial)}><RotateCcw size={15} aria-hidden="true"/>Fit photo</button></div>
+     <div className="photo-framing-confirm"><button type="button" className="btn secondary" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={usePhoto}><Check size={16} aria-hidden="true"/>Use photo</button></div>
+    </div>
    </div>
   </Modal>}
  </>;

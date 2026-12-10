@@ -36,6 +36,17 @@ test('profile photo editor fits the entire portrait, supports zoom and drag, and
  const vertical=dialog.getByLabel('Vertical position');
  await expect(canvas).toBeVisible();
  await expect(canvas).not.toHaveCSS('border-radius','50%');
+ await expect(dialog.locator('.photo-avatar-guide')).toBeVisible();
+ expect(Number(await zoom.inputValue())).toBeGreaterThan(1.9);
+ const filled=await canvas.evaluate((el:HTMLCanvasElement)=>{
+  const ctx=el.getContext('2d')!;
+  return [[1,1],[510,1],[1,510],[510,510]].every(([x,y])=>{
+   const rgb=ctx.getImageData(x,y,1,1).data;
+   return rgb[0]!==238||rgb[1]!==233||rgb[2]!==244;
+  });
+ });
+ expect(filled).toBe(true);
+ await dialog.getByRole('button',{name:'Fit photo'}).click();
  await expect(zoom).toHaveValue('1');
  const pixels=await canvas.evaluate((el:HTMLCanvasElement)=>{
   const ctx=el.getContext('2d')!,image=ctx.getImageData(0,0,512,512).data;
@@ -80,5 +91,10 @@ test('profile photo editor fits the entire portrait, supports zoom and drag, and
  await expect(image.locator('img')).toHaveCSS('border-radius','50%');
  expect(avatar).toMatch(/^data:image\/jpeg;base64,/);
  await expect.poll(()=>image.locator('img').evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([512,512]);
+ expect(patches).toBe(1);
+ await page.getByRole('button',{name:'Adjust current photo'}).click();
+ await expect(dialog).toBeVisible();
+ await expect(zoom).toHaveValue('1.42');
+ await dialog.getByRole('button',{name:'Cancel'}).click();
  expect(patches).toBe(1);
 });
