@@ -16,6 +16,7 @@ import {Plus,Upload,Download,FileText,ShieldCheck,Send,Printer,Pencil,Eye,Check,
 import {useApp,useData,api,PageTitle,Table,Modal,LogoImage,RecordForm,Loading,Failure,Empty,Badge,Avatar,notificationTarget,displayDate,currencyValue} from './core';
 import {Row,Field,readable} from './config';
 import {avatarInitials} from './avatar';
+import {ProfilePhotoEditor} from './profile-photo-editor';
 import './company-profile.css';
 import {SettingsWorkspace,useSettingsWizard} from './settings-workspace';
 import {ApprovalSettings} from './hr-operations';
@@ -61,52 +62,6 @@ export function UsersPage(){
  return <><PageTitle title="Users & roles">{can('users','MANAGE')&&<button className="btn primary" onClick={()=>setEdit(null)}><Plus size={18}/>Add admin user</button>}</PageTitle><div className="panel">{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<Table columns={['name','email','loginId','role','active']} rows={q.data?.items??[]} cell={(r,k)=>k==='name'?<div className="person-cell"><Avatar name={r.name} src={r.avatar}/><strong>{r.name}</strong></div>:k==='role'?<button className="text-button" onClick={()=>setRoleView(roles.data?.items?.find((v:Row)=>v.code===r.role.code))}>{r.role.name}</button>:k==='active'?<Badge value={r.active?'ACTIVE':'INACTIVE'}/>:undefined} actions={can('users','MANAGE')?r=><button className="icon-button" aria-label={'Edit '+r.name} onClick={()=>setEdit({...r,role:r.role.code})}><Pencil size={16}/></button>:undefined}/>}</div>{edit!==undefined&&<Modal title={edit?'Edit user':'Add user'} onClose={()=>setEdit(undefined)}>{edit&&<div className="modal-body"><strong>Email address</strong><div>{edit.email}</div></div>}<RecordForm fields={fields} initial={edit??undefined} submit={edit?'Save changes':'Create user'} onCancel={()=>setEdit(undefined)} onSave={async body=>{if(!body.loginId)delete body.loginId;await mutate('users'+(edit?'/'+edit.id:''),edit?'PATCH':'POST',body);setEdit(undefined)}}/></Modal>}{roleView&&<Modal title={roleView.name+' permissions'} onClose={()=>setRoleView(null)}><div className="modal-body permissions-grid">{roleView.permissions.map((p:string)=><span key={p}><Check size={14}/>{readable(p.replace(':',' · '))}</span>)}</div></Modal>}</>;
 }
 
-function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean}){
- const[open,setOpen]=useState(false),[source,setSource]=useState(''),[zoom,setZoom]=useState(1),[x,setX]=useState(0),[y,setY]=useState(0);
- function choose(file?:File){
-  if(!file)return;
-  if(!['image/png','image/jpeg'].includes(file.type)){notify('Only PNG, JPG or JPEG profile photos are allowed.',true);return;}
-  if(file.size>5*1024*1024){notify('Choose a profile photo up to 5 MB.',true);return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-   const data=String(reader.result??'');const image=new Image();
-   image.onload=()=>{if(image.naturalWidth<256||image.naturalHeight<256){notify('Choose a clearer photo of at least 256 × 256 px. 512 × 512 px or larger is recommended.',true);return;}setSource(data);setZoom(1);setX(0);setY(0);setOpen(true)};
-   image.onerror=()=>notify('The selected photo could not be read on this device. Choose another image.',true);
-   image.src=data;
-  };
-  reader.readAsDataURL(file);
- }
- function applyCrop(){
-  if(!source)return;
-  const image=new Image();
-  image.onload=()=>{
-   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
-   const ctx=canvas.getContext('2d');if(!ctx){notify('Unable to crop this photo.',true);return;}
-   const base=Math.min(image.naturalWidth,image.naturalHeight),crop=base/zoom;
-   const maxX=Math.max(0,(image.naturalWidth-crop)/2),maxY=Math.max(0,(image.naturalHeight-crop)/2);
-   const centerX=image.naturalWidth/2+(x/100)*maxX,centerY=image.naturalHeight/2+(y/100)*maxY;
-   const sx=Math.max(0,Math.min(image.naturalWidth-crop,centerX-crop/2)),sy=Math.max(0,Math.min(image.naturalHeight-crop,centerY-crop/2));
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(image,sx,sy,crop,crop,0,0,512,512);
-   onChange(canvas.toDataURL('image/jpeg',.92));setOpen(false);
-  };
-  image.src=source;
- }
- const initials=avatarInitials(name);
- return <>
-  <div className={'profile-photo-editor '+(!showPreview?'profile-photo-actions-only':'')}>
-   {showPreview&&<div className="profile-photo-preview">{value?<img src={value} alt={name+' profile photo'}/>:<span>{initials}</span>}</div>}
-   <div className="profile-photo-copy">{showPreview&&<><strong>Profile photo</strong></>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?'Change photo':'Upload photo'}<input className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>Remove photo</button>}</div></div>
-  </div>
-  {open&&<Modal title="Adjust profile photo" onClose={()=>setOpen(false)}>
-   <div className="profile-crop-modal">
-    <div className="profile-crop-stage"><div className="profile-crop-circle"><img src={source} alt="Crop preview" style={{transform:`translate(${x*.18}%, ${y*.18}%) scale(${zoom})`}}/></div></div>
-    <div className="profile-crop-controls"><label><span>Zoom</span><input type="range" min="1" max="3" step=".01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><label><span>Horizontal</span><input type="range" min="-100" max="100" value={x} onChange={e=>setX(Number(e.target.value))}/></label><label><span>Vertical</span><input type="range" min="-100" max="100" value={y} onChange={e=>setY(Number(e.target.value))}/></label></div>
-    <div className="profile-crop-actions"><button type="button" className="btn secondary" onClick={()=>setOpen(false)}>Cancel</button><button type="button" className="btn primary" onClick={applyCrop}><Check size={16}/>Use photo</button></div>
-   </div>
-  </Modal>}
- </>;
-}
-
 function ProfileBirthDate({value,onChange}:{value?:string;onChange:(value:string)=>void}){
  return <label className="native-picker-field"><span>Date of birth</span><div className="profile-field-control"><CalendarDays size={19}/><input type="date" value={value??''} max={new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})} onChange={event=>onChange(event.target.value)}/></div></label>;
 }
@@ -125,7 +80,7 @@ export function MyProfilePage(){
    <section className="panel my-profile-card">
     <div className="my-profile-cover"/>
     <div className="my-profile-main">
-     <div className="my-profile-photo">{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
+     <div className="my-profile-photo" data-photo-pending={!!form.avatar&&form.avatar!==profileAvatar}>{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
      <div className="my-profile-identity"><h2>{form.name||user.name}</h2><p>{user.role==='COMPANY_OWNER'?'HR Admin':user.roleName}</p><div><Badge value={employee?.status??'ACTIVE'}/><span>{user.loginId??user.email}</span></div>{activePlan&&<small className="profile-current-plan">{readable(String(activePlan).toLowerCase())} · {session.company?.status==='TRIAL'?'Trial':'Active plan'}</small>}</div>
     </div>
     <form onSubmit={save} className="my-profile-form">
@@ -202,7 +157,7 @@ export function PlatformProfilePage(){
    </form>}
   </section>
   <section className="panel platform-admin-profile"><div className="panel-heading"><div><h2>Super Admin profile</h2></div><UserCircle size={21}/></div>
-   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className="platform-admin-avatar">{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><ProfileBirthDate value={accountForm.dateOfBirth} onChange={dateOfBirth=>setAccountForm(v=>({...v,dateOfBirth}))}/><ProfileContactField channel="email" value={String(account.data?.user?.email??'')} verified={account.data?.user?.emailVerified===true} onVerified={()=>{void account.refetch();notify('Email verified.')}}/><ProfileContactField channel="whatsapp" value={String(account.data?.user?.registeredMobile??'')} verified={!!account.data?.user?.registeredMobile} onVerified={()=>{void account.refetch();notify('Mobile number verified.')}}/></div><div className="form-footer"><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
+   {account.isLoading?<Loading/>:account.error?<Failure error={account.error}/>:<form onSubmit={saveAccount}><div className="platform-admin-card"><div className="platform-admin-avatar" data-photo-pending={!!accountForm.avatar&&accountForm.avatar!==accountAvatar}>{accountForm.avatar?<img src={accountForm.avatar} alt="Super Admin profile"/>:<span>{avatarInitials(accountForm.name||'Super Admin')}</span>}</div><div><strong>{accountForm.name||'Super Admin'}</strong><small>{session.user.loginId??session.user.email} · {session.user.roleName}</small></div></div><ProfilePhotoEditor value={accountForm.avatar} name={accountForm.name||'Super Admin'} onChange={avatar=>setAccountForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/><div className="platform-profile-fields single"><label><span>Full name</span><input required value={accountForm.name??''} onChange={e=>setAccountForm(v=>({...v,name:e.target.value}))}/></label><ProfileBirthDate value={accountForm.dateOfBirth} onChange={dateOfBirth=>setAccountForm(v=>({...v,dateOfBirth}))}/><ProfileContactField channel="email" value={String(account.data?.user?.email??'')} verified={account.data?.user?.emailVerified===true} onVerified={()=>{void account.refetch();notify('Email verified.')}}/><ProfileContactField channel="whatsapp" value={String(account.data?.user?.registeredMobile??'')} verified={!!account.data?.user?.registeredMobile} onVerified={()=>{void account.refetch();notify('Mobile number verified.')}}/></div><div className="form-footer"><button className="btn primary" disabled={savingAccount}>{savingAccount?'Saving…':'Save admin profile'}</button></div></form>}
   </section>
  </div>
  </>;
