@@ -18,6 +18,7 @@ import {Row,Field,readable} from './config';
 import {avatarInitials} from './avatar';
 import {ProfilePhotoEditor} from './profile-photo-editor';
 import './company-profile.css';
+import './my-profile-refined.css';
 import {SettingsWorkspace,useSettingsWizard} from './settings-workspace';
 import {ApprovalSettings} from './hr-operations';
 export {SoftwareUpdatePage} from './software-update';
@@ -77,7 +78,7 @@ export function MyProfilePage(){
  const activePlan=['ACTIVE','TRIAL'].includes(session.company?.status)&&session.company?.plan;
  return <><PageTitle title="My profile"/>
   <div className="my-profile-layout single-profile-layout compact-profile-layout">
-   <section className="panel my-profile-card">
+   <section className="panel my-profile-card profile-refined">
     <div className="my-profile-cover"/>
     <div className="my-profile-main">
      <div className="my-profile-photo" data-photo-pending={!!form.avatar&&form.avatar!==profileAvatar}>{form.avatar?<img src={form.avatar} alt={form.name+' profile photo'}/>:<span>{avatarInitials(form.name||user.name)}</span>}</div>
@@ -85,16 +86,19 @@ export function MyProfilePage(){
     </div>
     <form onSubmit={save} className="my-profile-form">
      <ProfilePhotoEditor value={form.avatar} name={form.name||user.name} onChange={avatar=>setForm(v=>({...v,avatar}))} notify={notify} showPreview={false}/>
+     <section className="profile-form-section" aria-labelledby="profile-contact-heading"><header><h3 id="profile-contact-heading">Contact verification</h3><p>Verify your email and WhatsApp number separately.</p></header>
      <div className="platform-profile-fields">
-      <label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
       {!session.proxy?<>
        <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified.')}}/>
        <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified.')}}/>
       </>:<label><span>Email address</span><div className="profile-field-control readonly"><Mail size={19}/><input value={user.email??''} readOnly/></div></label>}
+     </div></section>
+     <section className="profile-form-section" aria-labelledby="profile-account-heading"><header><h3 id="profile-account-heading">Account details</h3><p>Your name, date of birth, and workspace role.</p></header>
+     <div className="platform-profile-fields"><label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
       <ProfileBirthDate value={form.dateOfBirth} onChange={dateOfBirth=>setForm(v=>({...v,dateOfBirth}))}/>
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>
       <label><span>Role</span><div className="profile-field-control readonly"><ShieldCheck size={19}/><input value={user.role==='COMPANY_OWNER'?'HR Admin':(user.roleName??'')} readOnly/></div></label>
-     </div>
+     </div></section>
      <div className="form-actions-end profile-actions-end"><button className="btn primary" disabled={saving}>{saving?'Saving…':'Save profile changes'}</button></div>
     </form>
     {user.role==='EMPLOYEE'&&employee&&<section className="employee-profile-details">
