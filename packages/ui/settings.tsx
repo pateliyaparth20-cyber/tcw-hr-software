@@ -1,6 +1,6 @@
 'use client';
 import {showInlineFormErrors,visibleFieldErrors} from './form-validation';
-import {ProfileContactField} from './profile-contact-field';
+import dynamic from 'next/dynamic';
 import {companyIndustries,validateCompanyProfile} from '../validation/company-profile';
 import {CloudDriveComingSoon} from './cloud-drive';
 import {DEFAULT_PRODUCT_LOGO,normalizeLogo,effectiveCompanyLogo} from '../branding';
@@ -22,6 +22,7 @@ import './my-profile-refined.css';
 import {SettingsWorkspace,useSettingsWizard} from './settings-workspace';
 import {ApprovalSettings} from './hr-operations';
 export {SoftwareUpdatePage} from './software-update';
+const ProfileContactField=dynamic(()=>import('./profile-contact-field').then(mod=>mod.ProfileContactField));
 export function PaymentSettingsCard(){
  const q=useData('system/payment-settings');const{session,notify}=useApp();const[upiId,setUpiId]=useState(''),[payeeName,setPayeeName]=useState('TCW HR Software'),[gstPercent,setGstPercent]=useState(18),[inclusive,setInclusive]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
  useEffect(()=>{if(q.data){setUpiId(String(q.data.upiId??''));setPayeeName(String(q.data.payeeName??'TCW HR Software'));setGstPercent(Number(q.data.gstPercent??18));setInclusive(q.data.pricesIncludeGst===true)}},[q.data]);
@@ -93,14 +94,14 @@ export function MyProfilePage(){
      </div>
     </header>
     <form onSubmit={save} className="my-profile-form">
-     <section className="profile-form-section" aria-labelledby="profile-contact-heading"><header><h3 id="profile-contact-heading">Contact verification</h3><p>Verify your email and WhatsApp number separately.</p></header>
+     <section className="profile-form-section" aria-labelledby="profile-contact-heading"><header><h3 id="profile-contact-heading">Contact verification</h3></header>
      <div className="platform-profile-fields">
       {!session.proxy?<>
        <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified.')}}/>
        <ProfileContactField channel="whatsapp" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified.')}}/>
       </>:<label><span>Email address</span><div className="profile-field-control readonly"><Mail size={19}/><input value={user.email??''} readOnly/></div></label>}
      </div></section>
-     <section className="profile-form-section" aria-labelledby="profile-account-heading"><header><h3 id="profile-account-heading">Account details</h3><p>Your name, date of birth, and workspace role.</p></header>
+     <section className="profile-form-section" aria-labelledby="profile-account-heading"><header><h3 id="profile-account-heading">Account details</h3></header>
      <div className="platform-profile-fields"><label><span>Full name</span><div className="profile-field-control"><UserRound size={19}/><input required value={form.name??''} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/></div></label>
       <ProfileBirthDate value={form.dateOfBirth} onChange={dateOfBirth=>setForm(v=>({...v,dateOfBirth}))}/>
       <label><span>User ID</span><div className="profile-field-control readonly"><IdCard size={19}/><input value={user.loginId??''} readOnly/></div></label>

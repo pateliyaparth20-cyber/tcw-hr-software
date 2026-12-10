@@ -16,22 +16,34 @@ html body .profile-refined .my-profile-form .profile-form-section .platform-prof
 .profile-refined .profile-form-section .verification-error{margin:6px 0 0}
 .profile-contact-heading{display:flex;align-items:center;min-height:22px;margin-bottom:6px}
 .profile-contact-heading>label{margin:0}
-.profile-verification-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid transparent;border-radius:999px;white-space:nowrap;font-family:inherit;font-size:13px;font-weight:650;line-height:1.15;letter-spacing:0}
-.profile-verification-badge svg{flex:none}
-.profile-verification-badge[data-state=verified]{background:#edf8f0;border-color:#ceead5;color:#17643b}
-.profile-verification-badge[data-state=unverified]{background:#fff5df;border-color:#f2ddb5;color:#7a4714}
-.profile-verification-badge[data-state=empty]{background:#f4f2f7;border-color:#e4ddea;color:#544864}
-.profile-contact-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-top:8px;padding:4px 7px 4px 8px;border:1px solid #ece5f3;border-radius:10px;background:#faf8fd}
-.profile-contact-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-inline-start:auto;min-height:32px;padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#58309a;cursor:pointer;text-align:center;font-family:inherit;font-size:.8rem;font-weight:650;line-height:1.2}
-.profile-contact-button[data-prominent=true]{background:#fff;border-color:#d8c2ed}
-.profile-contact-button:hover{background:#f4ebfc;border-color:#e5d6f2}
-.profile-contact-button:focus-visible{outline:2px solid #6531a4;outline-offset:2px}
+/* Quiet, inside-field actions; titles and accessible names carry the status and intent. */
+.profile-page .my-profile-form .profile-contact-control{min-width:0;display:flex;align-items:stretch}
+.profile-page .my-profile-form .profile-contact-control input{flex:1 1 0;min-width:0;width:0}
+.profile-contact-control>.profile-contact-leading-icon{align-self:center}
+.profile-contact-icons{display:flex;flex:0 0 auto;align-items:center;gap:2px;padding-inline:2px 4px}
+.profile-contact-status-icon{display:grid;place-items:center;width:25px;height:28px;color:#5e566b;flex:none}
+.profile-contact-icon-button,.profile-country-trigger{border:0;background:transparent;color:#4c405d;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none}
+.profile-contact-icon-button{width:34px;height:36px;padding:0}
+.profile-contact-icon-button:hover,.profile-country-trigger:hover{color:#33234b}
+.profile-contact-icon-button:focus-visible,.profile-country-trigger:focus-visible,.profile-country-list button:focus-visible{outline:2px solid #67449e;outline-offset:-3px;border-radius:6px}
+.profile-contact-icon-button:disabled,.profile-country-trigger:disabled{cursor:default;opacity:.6}
+.profile-country-trigger{padding:0 8px 0 10px;border-inline-end:1px solid #e5dced;font-size:.82rem;font-weight:650;white-space:nowrap}
+.profile-country-trigger>svg:first-child,.profile-country-list button>svg:first-child{width:21px;height:14px;display:block;flex:none}
+.profile-country-trigger>span{font-variant-numeric:tabular-nums}
+.profile-country-picker{padding:14px 18px 18px;display:grid;gap:10px}
+.profile-country-search{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line,#e5dced);border-radius:10px;background:#fff}
+.profile-country-search input{min-width:0;width:100%;min-height:40px;border:0;background:transparent;font:inherit;padding:6px 0}
+.profile-country-list{margin:0;padding:0;list-style:none;max-height:min(360px,50dvh);overflow:auto;overscroll-behavior:contain}
+.profile-country-list button{display:flex;align-items:center;gap:8px;text-align:start;width:100%;padding:8px;min-height:42px;border:0;border-radius:7px;background:transparent;color:var(--ink,#302641);font:inherit;cursor:pointer}
+.profile-country-list button:hover,.profile-country-list button[aria-pressed=true]{background:#f4eef9}
+.profile-country-list button span{flex:1;min-width:0}
+.profile-country-list button strong{font-variant-numeric:tabular-nums;font-size:.85rem}
 .profile-refined .my-profile-form .profile-actions-end{margin-top:0!important;padding-top:12px!important}
 .profile-refined .my-profile-form .profile-actions-end button{font-family:inherit;font-size:.875rem!important;font-weight:650!important;min-height:42px!important}
 @media(max-width:650px){
  .profile-refined .profile-form-section .platform-profile-fields{grid-template-columns:minmax(0,1fr);gap:11px!important}
  .profile-refined .my-profile-form .profile-field-control input{font-size:16px!important}
- .profile-contact-button{min-height:42px}
+ .profile-contact-icon-button{height:40px}.profile-country-trigger{padding-inline:7px}
  .profile-refined .profile-form-section{padding-bottom:13px}
 }
 
