@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 
-test('Sign Up uses a searchable country flag and one alert icon per contact before verified creation',async({page})=>{
+test('Sign Up uses one verification step and keeps both contact fields free of status icons',async({page})=>{
  const sends:{ownerEmail:string;phone:string;allowWhatsAppCode:boolean}[]=[];
  const submissions:any[]=[];
  await page.addInitScript(()=>localStorage.setItem('tcw_cookie_consent_v1','essential'));
@@ -22,13 +22,11 @@ test('Sign Up uses a searchable country flag and one alert icon per contact befo
  await page.goto('/signup');
  const signup=page.getByRole('form',{name:'Company signup'});
  const email=signup.getByLabel('Email address',{exact:true}),phone=signup.getByLabel('Mobile number',{exact:true});
- const verifyEmail=signup.getByRole('button',{name:'Verify email',exact:true}),verifyPhone=signup.getByRole('button',{name:'Verify mobile number',exact:true});
+ const continueSignup=signup.getByRole('button',{name:'Continue to verification',exact:true});
  const dialog=page.getByRole('dialog',{name:'OTP verification',exact:true});
- await expect(verifyEmail).toBeVisible();
- await expect(verifyEmail.locator('svg.lucide-circle-alert')).toHaveCount(1);
- await expect(verifyPhone.locator('svg.lucide-circle-alert')).toHaveCount(1);
- await expect(verifyPhone).toHaveText('');
- await expect(verifyPhone).toHaveCSS('color','rgb(151, 96, 0)');
+ await expect(continueSignup).toBeVisible();
+ await expect(signup.locator('.signup-contact-field button')).toHaveCount(1);
+ await expect(signup.locator('.signup-contact-field button')).toHaveAccessibleName('Country code: India +91');
  await signup.getByLabel('Company name',{exact:true}).fill('Synthetic Trial');
  await signup.getByLabel('HR admin name',{exact:true}).fill('Synthetic Owner');
  await email.fill('first@example.test');
@@ -40,7 +38,7 @@ test('Sign Up uses a searchable country flag and one alert icon per contact befo
  await picker.getByRole('button',{name:'United Kingdom +44',exact:true}).click();
  await expect(signup.getByRole('button',{name:'Country code: United Kingdom +44',exact:true})).toBeVisible();
  await phone.fill('07911123456');
- await verifyPhone.click();
+ await continueSignup.click();
  await expect(signup.getByRole('alert')).toContainText('Accept the Terms');
  expect(sends).toHaveLength(0);
  await signup.getByRole('checkbox',{name:'I agree to the Terms and Privacy notice.'}).check();
@@ -50,7 +48,7 @@ test('Sign Up uses a searchable country flag and one alert icon per contact befo
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
   expect(await phone.evaluate(input=>input.clientWidth)).toBeGreaterThanOrEqual(100);
  }
- await verifyPhone.click();
+ await continueSignup.click();
  await expect(dialog).toBeVisible();
  expect(sends).toHaveLength(0);
  await dialog.getByRole('button',{name:'Send OTP',exact:true}).click();
@@ -59,7 +57,7 @@ test('Sign Up uses a searchable country flag and one alert icon per contact befo
  expect(submissions).toHaveLength(0);
  await page.keyboard.press('Escape');
  await expect(dialog).toHaveCount(0);
- await verifyEmail.click();
+ await continueSignup.click();
  await expect(dialog.getByLabel('WhatsApp code',{exact:true})).toBeVisible();
  expect(sends).toHaveLength(1);
  await page.keyboard.press('Escape');
@@ -67,7 +65,7 @@ test('Sign Up uses a searchable country flag and one alert icon per contact befo
  await phone.fill('+919000000123');
  await expect(india).toBeVisible();
  await expect(phone).toHaveValue('9000000123');
- await verifyEmail.click();
+ await continueSignup.click();
  await dialog.getByRole('button',{name:'Send OTP',exact:true}).click();
  await expect(dialog.getByLabel('Email code',{exact:true})).toBeVisible();
  expect(sends[1]).toEqual({ownerEmail:'corrected@example.test',phone:'+919000000123',allowWhatsAppCode:true});
