@@ -1,0 +1,14 @@
+.payroll-flow-tabs{display:flex;flex-wrap:wrap;gap:.375rem}
+.payroll-release-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-block:1rem}
+.payroll-release-summary>div,.payroll-release-summary>.field{display:grid;align-content:center;gap:.4rem;margin:0;padding:.75rem;border:1px solid var(--line,#e9e0f2);border-radius:.75rem;min-width:0}
+.payroll-release-summary>div span{font-size:.8rem;color:var(--muted,#5b526b)}
+.payroll-release-summary strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.payroll-release-issues{padding-inline-start:1.375rem}
+.payroll-release-issues li+li{margin-top:.25rem}
+.payroll-delivery-readiness{margin-block:1rem}
+.payroll-delivery-readiness .payment-header{padding:1rem}
+.payroll-delivery-body{padding:0 1rem 1rem}
+.payroll-delivery-counts{display:flex;gap:.5rem 1rem;flex-wrap:wrap;margin:.75rem 0}
+.payroll-delivery-counts span{padding:.375rem .625rem;border:1px solid var(--line,#e9e0f2);border-radius:.5rem}
+@media(max-width:560px){.payroll-release-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.payroll-release-summary>.field{grid-column:1/-1}}
+.payroll-delivery-body h3{display:flex;align-items:center;gap:.4rem}
