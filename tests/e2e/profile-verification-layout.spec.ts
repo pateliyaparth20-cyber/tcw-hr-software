@@ -27,6 +27,7 @@ test('My Profile uses aligned, readable verification badges without changing the
  await page.goto('/profile?proxy=1');
  const profile=page.getByRole('region',{name:'My profile',exact:true});
  await expect(profile.getByRole('heading',{name:'My profile',level:1})).toBeVisible();
+ await expect(profile.getByText('Manage your personal details, photo, and contact information.',{exact:true})).toHaveCount(0);
  const account=profile.getByRole('region',{name:'Account details'});
  const contact=page.getByRole('region',{name:'Contact verification'});
  await expect(account.getByLabel('Full name')).toHaveValue('Alex Fixture');
@@ -35,6 +36,13 @@ test('My Profile uses aligned, readable verification badges without changing the
  await expect(emailField.locator('.profile-verification-badge')).toHaveText('Unverified');
  await expect(phoneField.locator('.profile-verification-badge')).toHaveText('Verified');
  await expect(emailField.locator('.profile-verification-badge')).toHaveCSS('font-size','13px');
+ const footer=emailField.locator('.profile-contact-foot');
+ await expect(footer).toHaveAttribute('data-verification-state','unverified');
+ await expect(footer.getByText('Unverified',{exact:true})).toBeVisible();
+ await expect(footer.getByRole('button',{name:'Verify email',exact:true})).toBeVisible();
+ const statusBox=(await footer.getByText('Unverified',{exact:true}).boundingBox())!;
+ const buttonBox=(await footer.getByRole('button',{name:'Verify email',exact:true}).boundingBox())!;
+ expect(Math.abs((statusBox.y+statusBox.height/2)-(buttonBox.y+buttonBox.height/2))).toBeLessThanOrEqual(2);
  const a=(await email.boundingBox())!,b=(await phone.boundingBox())!;
  if(!mobile){expect(Math.abs(a.y-b.y)).toBeLessThanOrEqual(2);expect(Math.abs(a.height-b.height)).toBeLessThanOrEqual(2);}
  else {expect(Math.abs(a.x-b.x)).toBeLessThanOrEqual(2);expect(b.y).toBeGreaterThan(a.y);}

@@ -14,16 +14,16 @@ html body .profile-refined .my-profile-form .profile-form-section .platform-prof
 .profile-refined .my-profile-form .profile-field-control input{min-width:0;min-height:44px!important;font-family:inherit;font-size:.94rem!important;font-weight:450!important;color:#2d1d43}
 .profile-refined .my-profile-form .profile-field-control input[readonly]{color:#5b5270}
 .profile-refined .profile-form-section .verification-error{margin:6px 0 0}
-.profile-contact-heading{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;min-height:26px;margin-bottom:5px;flex-wrap:wrap}
+.profile-contact-heading{display:flex;align-items:center;min-height:22px;margin-bottom:6px}
 .profile-contact-heading>label{margin:0}
 .profile-verification-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid transparent;border-radius:999px;white-space:nowrap;font-family:inherit;font-size:13px;font-weight:650;line-height:1.15;letter-spacing:0}
 .profile-verification-badge svg{flex:none}
 .profile-verification-badge[data-state=verified]{background:#edf8f0;border-color:#ceead5;color:#17643b}
 .profile-verification-badge[data-state=unverified]{background:#fff5df;border-color:#f2ddb5;color:#7a4714}
 .profile-verification-badge[data-state=empty]{background:#f4f2f7;border-color:#e4ddea;color:#544864}
-.profile-contact-foot{display:flex;justify-content:flex-end;margin-top:6px}
-.profile-contact-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#58309a;cursor:pointer;text-align:center;font-family:inherit;font-size:.8rem;font-weight:650;line-height:1.2}
-.profile-contact-button[data-prominent=true]{background:#f7f0ff;border-color:#e7d6f8}
+.profile-contact-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-top:8px;padding:4px 7px 4px 8px;border:1px solid #ece5f3;border-radius:10px;background:#faf8fd}
+.profile-contact-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-inline-start:auto;min-height:32px;padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#58309a;cursor:pointer;text-align:center;font-family:inherit;font-size:.8rem;font-weight:650;line-height:1.2}
+.profile-contact-button[data-prominent=true]{background:#fff;border-color:#d8c2ed}
 .profile-contact-button:hover{background:#f4ebfc;border-color:#e5d6f2}
 .profile-contact-button:focus-visible{outline:2px solid #6531a4;outline-offset:2px}
 .profile-refined .my-profile-form .profile-actions-end{margin-top:0!important;padding-top:12px!important}
@@ -65,19 +65,13 @@ html body .profile-refined .my-profile-form .profile-form-section .platform-prof
   font-weight:750;
   letter-spacing:-.025em;
 }
-.profile-page-heading p {
-  margin:6px 0 0;
-  color:#5d566b;
-  font-size:.875rem;
-  line-height:1.45;
-}
 .profile-page-overview, .profile-page-person {
   display:flex;
   align-items:center;
   gap:14px;
   min-width:0;
 }
-.profile-page-overview { margin-top:18px; justify-content:space-between; flex-wrap:wrap; }
+.profile-page-overview { margin-top:14px; justify-content:space-between; flex-wrap:wrap; }
 .profile-page-person { flex:1 1 230px; }
 .profile-page .my-profile-photo {
   --profile-avatar-size:70px;

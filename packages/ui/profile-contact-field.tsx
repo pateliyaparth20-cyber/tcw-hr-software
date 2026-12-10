@@ -64,12 +64,12 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
  return <div className="my-profile-contact">
   <div className="profile-contact-heading">
    <label htmlFor={inputId}>{label}</label>
-   <span id={inputId+'-status'} className="profile-verification-badge" data-state={status} aria-live="polite"><StatusIcon size={14} aria-hidden="true"/>{statusText}</span>
   </div>
   <div className="profile-field-control"><Icon size={19} aria-hidden="true"/>
    <input ref={inputRef} id={inputId} aria-invalid={inlineError||undefined} aria-describedby={inputId+'-status'+(inlineError?' '+inputId+'-error':'')} type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={destination} readOnly={open} placeholder={email?'name@example.com':'+91 98765 43210'} onChange={event=>{setDestination(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)handleAction()}}}/>
   </div>
-  <div className="profile-contact-foot">
+  <div className="profile-contact-foot" data-verification-state={status}>
+   <span id={inputId+'-status'} className="profile-verification-badge" data-state={status} aria-live="polite"><StatusIcon size={14} aria-hidden="true"/>{statusText}</span>
    <button type="button" className="profile-contact-button" data-prominent={!editingVerified} onClick={handleAction}>{action}{!editingVerified&&<ArrowRight size={14} aria-hidden="true"/>}</button>
   </div>
   {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}
