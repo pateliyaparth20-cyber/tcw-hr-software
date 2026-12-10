@@ -1,0 +1,28 @@
+.performance-view-switch { display:flex; gap:8px; flex-wrap:wrap; margin-block:0 16px; }
+.performance-view-switch .btn[aria-pressed=true] { background:#6d28d9; color:#fff; border-color:#6d28d9; }
+.appraisal-panel { display:grid; gap:16px; padding:clamp(14px,3vw,26px); }
+.appraisal-title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.appraisal-title-row h2 { margin:0; }
+.appraisal-title-row p, .appraisal-hint, .appraisal-detail small { color:#594971; line-height:1.5; margin:4px 0 0; }
+.appraisal-actions, .appraisal-item-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; align-items:center; }
+.appraisal-list, .appraisal-goals { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
+.appraisal-list li, .appraisal-goals li { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; border:1px solid #e1d3f2; border-radius:14px; padding:12px; overflow-wrap:anywhere; }
+.appraisal-list li>div:first-child, .appraisal-goals li>span:first-child { min-width:0; }
+.appraisal-list small, .appraisal-goals small, .appraisal-detail section>small { display:block; margin:3px 0 5px; color:#594971; }
+.appraisal-rating { font-weight:700; white-space:nowrap; }
+.appraisal-status { display:inline-block; border-radius:999px; background:#fff3d9; color:#75470b; font-size:.8rem; font-weight:650; padding:4px 8px; }
+.appraisal-status.finalized { background:#e5f8ec; color:#155d3a; }
+.appraisal-status.cancelled { background:#eee8f5; color:#514465; }
+.appraisal-detail, .appraisal-form, .appraisal-form fieldset { display:grid; gap:14px; min-width:0; }
+.appraisal-detail section { border-top:1px solid #e1d3f2; padding:10px 0; }
+.appraisal-detail section h3 { font-size:1rem; margin:0 0 8px; }
+.appraisal-form fieldset { border:0; margin:0; padding:0; }
+.appraisal-form textarea { width:100%; resize:vertical; }
+.appraisal-search { display:flex; gap:8px; align-items:center; }
+.appraisal-search input { flex:1; min-width:0; }
+.appraisal-note { white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 8px; }
+.appraisal-error { color:#a0162b; margin:0; }
+@media (max-width:600px) {
+  .appraisal-list li { align-items:flex-start; flex-direction:column; }
+  .appraisal-item-actions { justify-content:flex-start; }
+}
