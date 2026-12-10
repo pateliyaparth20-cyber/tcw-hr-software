@@ -1,5 +1,5 @@
 export type Row=Record<string,any>;
-export type Field={key:string;label:string;type?:string;required?:boolean;options?:string[];source?:string;sourceValue?:'id'|'name';default?:any;min?:number;max?:number;hint?:string;emptyLabel?:string};
+export type Field={key:string;label:string;type?:string;required?:boolean;options?:string[];source?:string;sourceValue?:'id'|'name';choices?:readonly {value:string;label:string}[];currentLabel?:string;default?:any;min?:number;max?:number;hint?:string;emptyLabel?:string};
 export type Module={title:string;subtitle:string;resource:string;endpoint?:string;singular:string;fields:Field[];columns:string[];kind?:'board'|'cards'|'table';stages?:string[]};
 const t=(key:string,label:string,extra:Partial<Field>={}):Field=>({key,label,required:true,...extra});
 const opts=(key:string,label:string,options:string[],extra:Partial<Field>={}):Field=>t(key,label,{type:'select',options,...extra});

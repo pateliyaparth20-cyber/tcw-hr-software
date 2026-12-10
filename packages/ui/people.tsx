@@ -8,14 +8,15 @@ import {useApp,useData,Modal,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avat
 import {EmployeeImportModal,EmployeeTasksModal} from './hr-operations';
 import {EmployeeAppAccessModal} from './modules';
 import './people.css';
+import './employee-editor.css';
 
 const sections=[
- {title:'Identity & contact',keys:['photo','employeeCode','firstName','lastName','email','phone']},
- {title:'Employment & reporting',keys:['departmentId','teamId','branchId','designation','shiftId','managerId','employmentType','joiningDate','status','personal.workLocation','personal.shiftName','personal.probationEnd','personal.confirmationDate']},
- {title:'Personal & emergency',keys:['personal.gender','personal.dob','personal.bloodGroup','personal.maritalStatus','personal.nationality','personal.address','personal.city','personal.state','personal.pincode','personal.emergencyContact','personal.emergencyPhone']},
- {title:'Salary & bank',keys:['monthlySalary','personal.bankName','personal.accountHolder','personal.accountNumber','personal.ifsc','personal.bankBranch']},
- {title:'Compliance identifiers',keys:['personal.aadhaar','personal.pan','personal.uan','personal.pfNumber','personal.esicNumber']},
- {title:'Skills & HR notes',keys:['personal.qualification','personal.experience','personal.skills','personal.notes']}
+ {id:'employee-identity',short:'Identity',title:'Identity & contact',keys:['photo','employeeCode','firstName','lastName','email','phone']},
+ {id:'employee-employment',short:'Employment',title:'Employment & reporting',keys:['departmentId','teamId','branchId','designation','shiftId','managerId','employmentType','joiningDate','status','personal.workLocation','personal.shiftName','personal.probationEnd','personal.confirmationDate']},
+ {id:'employee-personal',short:'Personal',title:'Personal & emergency',keys:['personal.gender','personal.dob','personal.bloodGroup','personal.maritalStatus','personal.nationality','personal.address','personal.city','personal.state','personal.pincode','personal.emergencyContact','personal.emergencyPhone']},
+ {id:'employee-payroll',short:'Payroll',title:'Salary & bank',keys:['monthlySalary','personal.bankName','personal.accountHolder','personal.accountNumber','personal.ifsc','personal.bankBranch']},
+ {id:'employee-compliance',short:'Compliance',title:'Compliance identifiers',keys:['personal.aadhaar','personal.pan','personal.uan','personal.pfNumber','personal.esicNumber']},
+ {id:'employee-notes',short:'Notes',title:'Skills & HR notes',keys:['personal.qualification','personal.experience','personal.skills','personal.notes']}
 ];
 const sensitive=new Set(['monthlySalary','personal.bankName','personal.accountHolder','personal.accountNumber','personal.ifsc','personal.bankBranch']);
 const fullName=(p:Row)=>[p.firstName,p.lastName].filter(Boolean).join(' ');
@@ -72,15 +73,44 @@ export function PeopleDirectory(){
  </div>;
 }
 
+const masterKeys:Record<string,string>={departmentId:'departments',teamId:'teams',branchId:'branches',designation:'designations',shiftId:'shifts',managerId:'managers','personal.workLocation':'locations'};
+const assignmentLabels:Record<string,string>={departmentId:'departmentName',teamId:'teamName',branchId:'branchName',shiftId:'shiftName',managerId:'managerName'};
+
 function EmployeeEditor({employee,onClose}:{employee:Row;onClose:()=>void}){
- const {can,mutate}=useApp(),data=useData(employee.id?'employees/'+employee.id:'',!!employee.id);
+ const data=useData(employee.id?'employees/'+employee.id:'',!!employee.id);
+ const masters=useData('employees/form-options');
+ const [busy,setBusy]=useState(false);
+ const close=()=>{if(!busy)onClose()};
  const row=employee.id?data.data:employee;
- return <Modal title={employee.id?'Edit employee':'Add employee'} onClose={onClose} wide>{employee.id&&data.isLoading?<Loading/>:employee.id&&data.error?<Failure error={data.error} retry={()=>data.refetch()}/>:row&&<EmployeeRecordForm row={row} onClose={onClose}/>}</Modal>;
+ return <Modal title={employee.id?'Edit employee':'Add employee'} onClose={close} wide className="employee-editor-modal">
+   {masters.isLoading||(employee.id&&data.isLoading)?<Loading/>:masters.error?<Failure error={masters.error} retry={()=>masters.refetch()}/>:employee.id&&data.error?<Failure error={data.error} retry={()=>data.refetch()}/>:row&&masters.data&&<EmployeeRecordForm row={row} masters={masters.data} onClose={onClose} onBusy={setBusy}/>}
+ </Modal>;
 }
-function EmployeeRecordForm({row,onClose}:{row:Row;onClose:()=>void}){
- const {can,mutate,notify}=useApp(),[snapshot]=useState(row);
- const fields=modules.employees.fields.filter(f=>can('payroll')||!sensitive.has(f.key));
- return <RecordForm fields={fields} initial={snapshot} sections={sections} formClassName="pd-employee-form" submit={snapshot.id?'Save changes':'Create employee'} onCancel={onClose} onSave={async body=>{const saved=await mutate('employees'+(snapshot.id?'/'+snapshot.id:''),snapshot.id?'PATCH':'POST',{...body,...(snapshot.id?{expectedUpdatedAt:snapshot.updatedAt}:{})});if(saved?.appAccessNote)notify(saved.appAccessNote);onClose()}}/>;
+function EmployeeRecordForm({row,masters,onClose,onBusy}:{row:Row;masters:Row;onClose:()=>void;onBusy:(busy:boolean)=>void}){
+ const {can,mutate,notify,session}=useApp(),[snapshot]=useState(row);
+ const fields=modules.employees.fields.filter(f=>can('payroll')||!sensitive.has(f.key)).map(f=>{
+   const key=masterKeys[f.key];if(!key)return f.key==='employmentType'?{...f,default:'FULL_TIME'}:f.key==='status'?{...f,default:'ACTIVE'}:f.key==='personal.shiftName'?{...f,label:'Shift / roster note',hint:'Optional note. The assigned shift above controls attendance.'}:f;
+   const options:Row[]=masters[key]??[];
+   const unique=new Map<string,string>();
+   for(const option of options){
+     if(f.key==='managerId'&&option.id===snapshot.id)continue;
+     unique.set(String(f.sourceValue==='name'?option.name:option.id),String(option.name));
+   }
+   return {...f,...(f.key==='branchId'?{label:'Branch'}:{}),choices:Array.from(unique,([value,label])=>({value,label})),currentLabel:snapshot[assignmentLabels[f.key]]?String(snapshot[assignmentLabels[f.key]])+' (current)':undefined};
+ });
+ const availableSections=sections.filter(section=>section.keys.some(k=>fields.some(f=>f.key===k)));
+ const hasMissingMasters=['departments','designations','shifts'].some(key=>!(masters[key]?.length));
+ const jump=(id:string)=>{
+   const section=document.getElementById(id);
+   section?.scrollIntoView({block:'start'});
+   section?.querySelector<HTMLElement>('input:not([type=file]),select,textarea')?.focus({preventScroll:true});
+ };
+ return <div className="employee-editor-shell">
+  <div className="employee-editor-intro"><span><UserCheck size={21} aria-hidden="true"/></span><div><strong>{snapshot.id?`${fullName(snapshot)} · ${snapshot.employeeCode}`:session.company?.name??'Employee record'}</strong><p>{snapshot.id?'Update this record without changing employee app access.':'Enter the required details first. Depending on account availability, creating the employee queues a welcome email with sign-in details.'}</p></div></div>
+  <nav className="employee-editor-links" aria-label="Employee form sections">{availableSections.map(section=><button type="button" key={section.id} onClick={()=>jump(section.id)}>{section.short}</button>)}</nav>
+  <p className="employee-editor-hint"><Building2 size={15} aria-hidden="true"/>{hasMissingMasters?'Set up departments, designations and shifts before creating an employee.':'Assignment choices come from your company’s central settings.'}{can('organization')&&<Link href="/organization" target="_blank" rel="noopener noreferrer">Manage organization</Link>}</p>
+  <RecordForm fields={fields} initial={snapshot} sections={availableSections} formClassName="pd-employee-form employee-editor-fields" submit={snapshot.id?'Save changes':'Create employee'} onCancel={onClose} onBusyChange={onBusy} onSave={async body=>{const saved=await mutate('employees'+(snapshot.id?'/'+snapshot.id:''),snapshot.id?'PATCH':'POST',{...body,...(snapshot.id?{expectedUpdatedAt:snapshot.updatedAt}:{})});if(saved?.appAccessNote)notify(saved.appAccessNote);onClose()}}/>
+ </div>;
 }
 
 function EmployeeProfile({employee,onClose,onEdit,onAccess,onTasks}:{employee:Row;onClose:()=>void;onEdit?:(p:Row)=>void;onAccess?:(p:Row)=>void;onTasks?:(p:Row)=>void}){
