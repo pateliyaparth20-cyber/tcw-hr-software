@@ -9,6 +9,7 @@ import {EmployeeImportModal,EmployeeTasksModal} from './hr-operations';
 import {EmployeeAppAccessModal} from './modules';
 import './people.css';
 import './employee-editor.css';
+import {ProfilePhotoEditor} from './profile-photo-editor';
 
 const sections=[
  {id:'employee-identity',short:'Identity',title:'Identity & contact',keys:['photo','employeeCode','firstName','lastName','email','phone']},
@@ -109,7 +110,7 @@ function EmployeeRecordForm({row,masters,onClose,onBusy}:{row:Row;masters:Row;on
   <div className="employee-editor-intro"><span><UserCheck size={21} aria-hidden="true"/></span><div><strong>{snapshot.id?`${fullName(snapshot)} · ${snapshot.employeeCode}`:session.company?.name??'Employee record'}</strong><p>{snapshot.id?'Update this record without changing employee app access.':'Enter the required details first. Depending on account availability, creating the employee queues a welcome email with sign-in details.'}</p></div></div>
   <nav className="employee-editor-links" aria-label="Employee form sections">{availableSections.map(section=><button type="button" key={section.id} onClick={()=>jump(section.id)}>{section.short}</button>)}</nav>
   <p className="employee-editor-hint"><Building2 size={15} aria-hidden="true"/>{hasMissingMasters?'Set up departments, designations and shifts before creating an employee.':'Assignment choices come from your company’s central settings.'}{can('organization')&&<Link href="/organization" target="_blank" rel="noopener noreferrer">Manage organization</Link>}</p>
-  <RecordForm fields={fields} initial={snapshot} sections={availableSections} formClassName="pd-employee-form employee-editor-fields" submit={snapshot.id?'Save changes':'Create employee'} onCancel={onClose} onBusyChange={onBusy} onSave={async body=>{const saved=await mutate('employees'+(snapshot.id?'/'+snapshot.id:''),snapshot.id?'PATCH':'POST',{...body,...(snapshot.id?{expectedUpdatedAt:snapshot.updatedAt}:{})});if(saved?.appAccessNote)notify(saved.appAccessNote);onClose()}}/>
+  <RecordForm fields={fields} initial={snapshot} renderControl={(field,value,setValue)=>field.key==='photo'?<ProfilePhotoEditor inputLabel="Choose employee photo" name={fullName(snapshot)||'Employee'} notify={notify} value={value} pending={value!==(snapshot.photo??'')} onChange={value=>setValue(value??'')}/>:undefined} sections={availableSections} formClassName="pd-employee-form employee-editor-fields" submit={snapshot.id?'Save changes':'Create employee'} onCancel={onClose} onBusyChange={onBusy} onSave={async body=>{const saved=await mutate('employees'+(snapshot.id?'/'+snapshot.id:''),snapshot.id?'PATCH':'POST',{...body,...(snapshot.id?{expectedUpdatedAt:snapshot.updatedAt}:{})});if(saved?.appAccessNote)notify(saved.appAccessNote);onClose()}}/>
  </div>;
 }
 

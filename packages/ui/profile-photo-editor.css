@@ -22,3 +22,17 @@
  .photo-framing-zoom label{grid-template-columns:auto minmax(0,1fr)}
  .photo-framing-actions .btn{min-height:40px}
 }
+
+.photo-framing-frame{width:min(100%,280px);position:relative;aspect-ratio:1}
+.photo-framing-frame canvas{width:100%;height:auto}
+.photo-avatar-guide{display:block;pointer-events:none;position:absolute;inset:2px;border:2px dashed #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(32,20,46,.72),inset 0 0 0 1px rgba(32,20,46,.32)}
+.photo-framing-actions{justify-content:space-between}
+.photo-framing-presets,.photo-framing-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.employee-photo-control .profile-photo-preview[data-photo-pending=true],
+.employee-photo-control .profile-photo-preview[data-photo-pending=true]>img{border-radius:10px!important}
+.employee-photo-control .profile-photo-editor{padding:6px 0}
+@media(max-width:600px){
+ .photo-framing-frame{width:min(100%,235px)}
+ .photo-framing-presets,.photo-framing-confirm{width:100%}
+ .photo-framing-presets .btn,.photo-framing-confirm .btn{justify-content:center;flex:1}
+}
