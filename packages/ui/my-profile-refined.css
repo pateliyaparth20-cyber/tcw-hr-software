@@ -23,7 +23,11 @@ html body .profile-refined .my-profile-form .profile-form-section .platform-prof
 .profile-contact-icons{display:flex;flex:0 0 auto;align-items:center;gap:2px;padding-inline:2px 4px}
 .profile-contact-status-icon{display:grid;place-items:center;width:25px;height:28px;color:#5e566b;flex:none}
 .profile-contact-icon-button,.profile-country-trigger{border:0;background:transparent;color:#4c405d;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none}
-.profile-contact-icon-button{width:34px;height:36px;padding:0}
+.profile-contact-status-icon[data-state=unverified]{color:#976000}
+.profile-contact-status-icon[data-state=verified]{color:#176b46}
+.profile-contact-icon-button{width:28px;height:36px;padding:0}
+.profile-contact-icon-button.profile-contact-verify-button{color:#6930bf}
+.profile-contact-icon-button.profile-contact-verify-button:hover{color:#4d218f}
 .profile-contact-icon-button:hover,.profile-country-trigger:hover{color:#33234b}
 .profile-contact-icon-button:focus-visible,.profile-country-trigger:focus-visible,.profile-country-list button:focus-visible{outline:2px solid #67449e;outline-offset:-3px;border-radius:6px}
 .profile-contact-icon-button:disabled,.profile-country-trigger:disabled{cursor:default;opacity:.6}
