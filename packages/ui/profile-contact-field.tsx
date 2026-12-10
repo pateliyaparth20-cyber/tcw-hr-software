@@ -25,15 +25,12 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
  const status=!target?'empty':verified&&!changed?'verified':'unverified';
  const statusText=status==='verified'?'Verified':status==='unverified'?'Unverified':'Not added';
  const StatusIcon=status==='verified'?CheckCircle2:status==='unverified'?Clock3:MinusCircle;
- const editingVerified=status==='verified';
- const action=email?(editingVerified?'Change email':changed&&verified?'Verify new email':'Verify email'):
-  (editingVerified?'Change number':!target&&!value?'Add number':changed&&verified?'Verify new number':'Verify number');
- const ActionIcon=editingVerified?Pencil:ShieldCheck;
+ const changeAction=email?'Change email':'Change number';
+ const verifyAction=email?(changed&&verified?'Verify new email':'Verify email'):
+  (changed&&verified?'Verify new number':'Verify number');
+ const canVerify=status==='unverified';
  const inlineError=!open&&!!error;
- function handleAction(){
-  if(editingVerified||!presentValue.trim()&&!value){inputRef.current?.focus();inputRef.current?.select();return;}
-  start();
- }
+ function focusContact(){inputRef.current?.focus();inputRef.current?.select();}
 
  function start(){
   if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!isProfilePhonePossible(target)){
@@ -77,10 +74,11 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
     else if(input.trim().startsWith('+')&&input.replace(/[^0-9]/g,'').length>=7)setPhone(splitProfilePhone(input));
     else setPhone(current=>({...current,local:input.replace(/[^0-9]/g,'')}));
     setError('');
-   }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)handleAction()}}}/>
+   }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(canVerify&&!open)start()}}}/>
    <div className="profile-contact-icons">
     <span id={inputId+'-status'} className="profile-contact-status-icon" data-state={status} aria-live="polite" title={statusText}><StatusIcon size={17} aria-hidden="true"/><span className="sr-only">{statusText}</span></span>
-    <button type="button" className="profile-contact-icon-button" aria-label={action} title={action} disabled={open} onClick={handleAction}><ActionIcon size={18} aria-hidden="true"/></button>
+    <button type="button" className="profile-contact-icon-button" aria-label={changeAction} title={changeAction} disabled={open} onClick={focusContact}><Pencil size={17} aria-hidden="true"/></button>
+    {canVerify&&<button type="button" className="profile-contact-icon-button profile-contact-verify-button" aria-label={verifyAction} title={verifyAction} disabled={open} onClick={start}><ShieldCheck size={18} aria-hidden="true"/></button>}
    </div>
   </div>
   {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}

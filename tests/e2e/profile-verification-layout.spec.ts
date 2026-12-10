@@ -42,10 +42,18 @@ test('My Profile uses in-field verification icons and a flag-based country selec
  await expect(emailBox.getByRole('button',{name:'Verify email',exact:true})).toBeVisible();
  await expect(emailBox.getByRole('button',{name:'Verify email',exact:true})).toHaveText('');
  await expect(email).toHaveAccessibleDescription('Unverified');
+ await expect(emailBox.locator('[data-state]')).toHaveCSS('color','rgb(151, 96, 0)');
+ await expect(emailBox.getByRole('button',{name:'Verify email',exact:true})).toHaveCSS('color','rgb(105, 48, 191)');
+ await expect(phoneBox.locator('[data-state]')).toHaveCSS('color','rgb(23, 107, 70)');
+ await expect(emailBox.getByRole('button',{name:'Verify email',exact:true})).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(phone).toHaveValue('9000000123');
  const a=(await emailBox.boundingBox())!,b=(await phoneBox.boundingBox())!;
  if(!mobile){expect(Math.abs(a.y-b.y)).toBeLessThanOrEqual(2);expect(Math.abs(a.height-b.height)).toBeLessThanOrEqual(2);}
  else{expect(Math.abs(a.x-b.x)).toBeLessThanOrEqual(2);expect(b.y).toBeGreaterThan(a.y);}
+ await emailBox.getByRole('button',{name:'Change email',exact:true}).click();
+ await expect(email).toBeFocused();
+ await phoneBox.getByRole('button',{name:'Change number',exact:true}).click();
+ await expect(phone).toBeFocused();
  const india=phoneBox.getByRole('button',{name:'Country code: India +91',exact:true});
  await expect(india.locator('svg[viewBox]').first()).toBeVisible();
  await india.click();
@@ -56,6 +64,12 @@ test('My Profile uses in-field verification icons and a flag-based country selec
  await expect(phoneBox.getByRole('button',{name:'Country code: United Kingdom +44'})).toBeVisible();
  await phone.fill('07911123456');
  await expect(phoneBox.locator('[data-state]')).toHaveAttribute('title','Unverified');
+ await expect(phoneBox.getByRole('button',{name:'Change number',exact:true})).toBeVisible();
+ await expect(phoneBox.getByRole('button',{name:'Verify new number'})).toHaveCSS('color','rgb(105, 48, 191)');
+ if(mobile){
+  expect(await phone.evaluate(input=>input.clientWidth)).toBeGreaterThanOrEqual(100);
+  expect(await phoneBox.evaluate(field=>field.scrollWidth)).toBeLessThanOrEqual(Math.ceil((await phoneBox.boundingBox())!.width));
+ }
  await phoneBox.getByRole('button',{name:'Verify new number'}).click();
  const whatsApp=page.getByRole('dialog',{name:'WhatsApp OTP verification'});
  await whatsApp.locator('input[type=password]').fill('Fixture-password-1');
@@ -84,4 +98,9 @@ test('My Profile uses in-field verification icons and a flag-based country selec
  await expect(emailBox.locator('[data-state]')).toHaveAttribute('title','Verified');
  expect(deliveries).toContainEqual({channel:'email',destination:'alex@example.test'});
  expect(confirms).toBe(1);
+ await expect(emailBox.getByRole('button',{name:'Verify email',exact:true})).toHaveCount(0);
+ await emailBox.getByRole('button',{name:'Change email',exact:true}).click();
+ await expect(email).toBeFocused();
+ await email.fill('updated@example.test');
+ await expect(emailBox.getByRole('button',{name:'Verify new email',exact:true})).toBeVisible();
 });
