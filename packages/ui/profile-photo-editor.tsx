@@ -38,7 +38,7 @@ function draw(canvas:HTMLCanvasElement,image:HTMLImageElement,frame:Framing){
  return true;
 }
 
-export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,pending=false,inputLabel='Choose profile photo'}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean;pending?:boolean;inputLabel?:string}){
+export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,pending=false,inputLabel='Choose profile photo',allowAdjustCurrent=true}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean;pending?:boolean;inputLabel?:string;allowAdjustCurrent?:boolean}){
  const [photo,setPhoto]=useState<HTMLImageElement|null>(null),[frame,setFrame]=useState<Framing>(initial);
  const preview=useRef<HTMLCanvasElement>(null);
  const readSequence=useRef(0);
@@ -99,7 +99,7 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,
  return <>
   <div className={'profile-photo-editor '+(!showPreview?'profile-photo-actions-only':'')}>
    {showPreview&&<div className="profile-photo-preview" data-photo-pending={pending&&!!value}>{value?<img src={value} alt={name+' profile photo'}/>:<span>{avatarInitials(name)}</span>}</div>}
-   <div className="profile-photo-copy">{showPreview&&<strong>Profile photo</strong>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?'Change photo':'Upload photo'}<input aria-label={inputLabel} className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{value&&/^data:image\/(?:png|jpeg);base64,/i.test(value)&&<button type="button" className="btn secondary small" onClick={()=>openImage(value,++readSequence.current,true)}><Focus size={15}/>Adjust current photo</button>}{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>Remove photo</button>}</div></div>
+   <div className="profile-photo-copy">{showPreview&&<strong>Profile photo</strong>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?'Change photo':'Upload photo'}<input aria-label={inputLabel} className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{allowAdjustCurrent&&value&&/^data:image\/(?:png|jpeg);base64,/i.test(value)&&<button type="button" className="btn secondary small" onClick={()=>openImage(value,++readSequence.current,true)}><Focus size={15}/>Adjust current photo</button>}{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>Remove photo</button>}</div></div>
   </div>
   {photo&&<Modal title="Adjust profile photo" onClose={close} className="photo-framing-dialog">
    <div className="photo-framing">

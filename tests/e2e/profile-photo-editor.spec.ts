@@ -92,9 +92,11 @@ test('profile photo editor fits the entire portrait, supports zoom and drag, and
  expect(avatar).toMatch(/^data:image\/jpeg;base64,/);
  await expect.poll(()=>image.locator('img').evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([512,512]);
  expect(patches).toBe(1);
- await page.getByRole('button',{name:'Adjust current photo'}).click();
+ await expect(page.getByRole('button',{name:'Adjust current photo'})).toHaveCount(0);
+ await expect(page.getByLabel('Choose profile photo')).toHaveCount(1);
+ await input.setInputFiles(file);
  await expect(dialog).toBeVisible();
- await expect(zoom).toHaveValue('1.42');
+ expect(Number(await zoom.inputValue())).toBeGreaterThan(1.9);
  await dialog.getByRole('button',{name:'Cancel'}).click();
  expect(patches).toBe(1);
 });
