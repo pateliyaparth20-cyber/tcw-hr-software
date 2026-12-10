@@ -301,14 +301,16 @@ export class DataService {
       const orderBy=cfg.resource==='organization'&&query.sort==='name'?[{name:'asc'},{id:'asc'}]:[{createdAt:'desc'},{id:'desc'}];
       const [items,total]=await Promise.all([model.findMany({where,orderBy,take,skip:(page-1)*take}),model.count({where})]);
       if(type==='teams'){const counts=await this.db.employee.groupBy({by:['teamId'],where:{tenantId:tid,deletedAt:null,teamId:{in:items.map((r:any)=>r.id)}},_count:{_all:true}});return {items:items.map((row:any)=>({...row,memberCount:counts.find(c=>c.teamId===row.id)?._count._all??0})),total,page,pageSize:take};}
+      if(type==='candidates')return {items:items.map((row:any)=>this.candidateRecord(ctx,row)),total,page,pageSize:take};
       if(type==='devices')return {items:items.map((row:any)=>{const{apiSecretHash,...safe}=row;return safe;}),total,page,pageSize:take};
       return {items:['expenses','travel'].includes(type)?await approvalRows(this.db,tid,type,items):items,total,page,pageSize:take};
     }
     return this.db.$transaction(async tx=>{
       if(type==='devices')await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tid}::uuid FOR UPDATE`;
-      if(recordId&&['assets','courses','goals'].includes(type)){const tableName=type==='assets'?'assets':type==='goals'?'goals':'courses';await tx.$queryRawUnsafe(`SELECT id FROM ${tableName} WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,recordId,tid);}
+      if(recordId&&['assets','courses','goals','candidates'].includes(type)){const tableName=type==='assets'?'assets':type==='goals'?'goals':type==='candidates'?'candidates':'courses';await tx.$queryRawUnsafe(`SELECT id FROM ${tableName} WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,recordId,tid);}
       const table=(tx as any)[cfg.model];const before=recordId?await table.findFirst({where}):null;
       if(recordId&&!before)throw new NotFoundException('Record not found.');
+      if(method==='DELETE'&&type==='candidates'&&before?.convertedEmployeeId)throw new ConflictException('A candidate linked to an employee cannot be deleted.');
       if(method==='DELETE'){if(type==='devices'&&await tx.attendancePunch.count({where:{tenantId:tid,deviceId:recordId}}))throw new ConflictException('This device has recorded punches and cannot be deleted. Existing attendance history must be retained.');if(type==='assets')await recordAssetEvent(tx,ctx,before,null);if(type==='courses'&&await tx.courseEnrollment.count({where:{tenantId:tid,courseId:recordId}}))throw new ConflictException('A course with enrollments cannot be deleted. Cancel it instead.');await this.assertMasterNotInUse(tx,tid,type,recordId!,before);await table.delete({where:{id:recordId}});await audit(tx,ctx,'DELETED',type,recordId,before);return {ok:true};}
       let values=body;
       if(type==='devices'){
@@ -317,6 +319,7 @@ export class DataService {
       }
       if(type==='goals'){const parsed=z.object({expectedUpdatedAt:z.iso.datetime().optional()}).passthrough().parse(body);const {expectedUpdatedAt,...rest}=parsed;values=rest;if(before&&expectedUpdatedAt&&+before.updatedAt!==+new Date(expectedUpdatedAt))throw new ConflictException('This goal changed since you opened it. Close the form and reopen the latest goal.');}
       const input=cfg.schema.parse(values) as any;
+      if(type==='candidates'&&before?.convertedEmployeeId&&input.stage!=='HIRED')throw new ConflictException('A candidate linked to an employee must remain Hired.');
       if(type==='assets'&&input.employeeId===undefined)input.employeeId=null;
       await this.references(tx,ctx,input,{...(cfg.employeeScoped?{employeeId:'employee'}:{}),...cfg.references});
       if(type==='calendar'&&input.kind==='ROSTER_OFF'){
@@ -366,8 +369,12 @@ export class DataService {
       const after=before?await table.update({where:{id:recordId},data:input}):await table.create({data:{tenantId:tid,...input}});
       if(type==='assets')await recordAssetEvent(tx,ctx,before,after);
       if(!before&&['expenses','travel'].includes(type))await createApproval(tx,tid,type,after);
-      await audit(tx,ctx,before?'UPDATED':'CREATED',type,after.id,before,after);if(type==='devices'){const{apiSecretHash,...safe}=after;return safe;}return after;
+      await audit(tx,ctx,before?'UPDATED':'CREATED',type,after.id,before,after);if(type==='devices'){const{apiSecretHash,...safe}=after;return safe;}return type==='candidates'?this.candidateRecord(ctx,after):after;
     });
+  }
+  private candidateRecord(ctx:Context,row:any){
+    const {convertedEmployeeId,...candidate}=row;
+    return {...candidate,converted:!!convertedEmployeeId,...(hasPermission(ctx.user.role.permissions,'employees','VIEW')&&!restrictedRoles.has(ctx.user.role.code)?{convertedEmployeeId}:{})};
   }
   async supportMessages(ctx:Context,ticketId:string,method:string,body?:unknown){
     const ticketKey=id.parse(ticketId),isPlatform=ctx.user.role.scope==='PLATFORM';
@@ -589,6 +596,8 @@ export class DataService {
         await tx.session.deleteMany({where:{tenantId:companyId}});
         await tx.auditLog.deleteMany({where:{tenantId:companyId}});
         await tx.user.deleteMany({where:{tenantId:companyId}});
+        await tx.appraisal.deleteMany({where:{tenantId:companyId}});
+        await tx.appraisalCycle.deleteMany({where:{tenantId:companyId}});
         await tx.employee.deleteMany({where:{tenantId:companyId}});
         await tx.attendanceDevice.deleteMany({where:{tenantId:companyId}});
         await tx.leaveType.deleteMany({where:{tenantId:companyId}});

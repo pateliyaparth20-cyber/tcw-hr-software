@@ -11,7 +11,7 @@ const key=(d:Date)=>d.toISOString().slice(0,10);
 const atDate=(s:string)=>new Date(`${s}T00:00:00.000Z`);
 const eachDay=(first:Date,next:Date)=>{const out:Date[]=[];for(let t=+first;t<+next;t+=86400000)out.push(new Date(t));return out;};
 const overlap=(start:Date,end:Date,date:Date)=>+start<=+date&&+end>=+date;
-const shiftBreakWindow=(day:string,shift:any)=>{if(shift?.breakStartMinute==null||shift?.breakEndMinute==null)return null;const night=shift.endMinute<=shift.startMinute;let startMinute=Number(shift.breakStartMinute),endMinute=Number(shift.breakEndMinute);if(night&&startMinute<shift.startMinute)startMinute+=1440;if(night&&endMinute<shift.startMinute)endMinute+=1440;if(endMinute<=startMinute)endMinute+=1440;const shiftStart=zonedMinute(day,shift.startMinute,shift.timezone),shiftEnd=zonedMinute(day,night?1440+shift.endMinute:shift.endMinute,shift.timezone),start=new Date(Math.max(+shiftStart,+zonedMinute(day,startMinute,shift.timezone))),end=new Date(Math.min(+shiftEnd,+zonedMinute(day,endMinute,shift.timezone)));return end>start?{start,end}:null;};
+export const shiftBreakWindow=(day:string,shift:any)=>{if(shift?.breakStartMinute==null||shift?.breakEndMinute==null)return null;const night=shift.endMinute<=shift.startMinute;let startMinute=Number(shift.breakStartMinute),endMinute=Number(shift.breakEndMinute);if(night&&startMinute<shift.startMinute)startMinute+=1440;if(night&&endMinute<shift.startMinute)endMinute+=1440;if(endMinute<=startMinute)endMinute+=1440;const shiftStart=zonedMinute(day,shift.startMinute,shift.timezone),shiftEnd=zonedMinute(day,night?1440+shift.endMinute:shift.endMinute,shift.timezone),start=new Date(Math.max(+shiftStart,+zonedMinute(day,startMinute,shift.timezone))),end=new Date(Math.min(+shiftEnd,+zonedMinute(day,endMinute,shift.timezone)));return end>start?{start,end}:null;};
 
 export async function assertAttendanceUnlocked(db:Prisma.TransactionClient,tenantId:string,date:Date){
   const month=key(date).slice(0,7);
@@ -270,6 +270,8 @@ export async function lockAttendanceMonthInTransaction(db:Prisma.TransactionClie
   const {first,next}=monthBounds(month);
   const syncedCount=await db.attendanceDaily.count({where:{tenantId,date:{gte:first,lt:next},syncedAt:{not:null}}});
   if(!syncedCount)throw new BadRequestException('Sync this attendance month before locking it for payroll.');
+  const pending=await db.attendanceCorrectionRequest.count({where:{tenantId,date:{gte:first,lt:next},status:'PENDING'}});
+  if(pending)throw new BadRequestException(`Review ${pending} attendance correction request(s) before locking attendance.`);
   const summary=await attendanceMonthSummary(db,tenantId,month);
   if(summary.totals.missingPunchDays)throw new BadRequestException(`Resolve ${summary.totals.missingPunchDays} missing-punch day(s) before locking attendance.`);
   const now=new Date();

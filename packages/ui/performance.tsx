@@ -3,11 +3,22 @@ import React,{useState,useEffect} from 'react';
 import {Target,Plus,Search,RefreshCw,CheckCircle2,Clock3,TrendingUp,CalendarDays,Pencil,Trash2,ChevronLeft,ChevronRight,ArrowUpRight} from 'lucide-react';
 import {useApp,useData,Avatar,Badge,Modal,RecordForm,Confirm,Loading,Failure,Empty,displayDate} from './core';
 import {modules,Row} from './config';
+import {QuarterlyAppraisals} from './appraisals';
 import './performance.css';
 const PAGE_SIZE=12;
 const nameOf=(person:Row|undefined)=>person?`${person.firstName??''} ${person.lastName??''}`.trim()||'Employee':'Employee';
 const percent=(row:Row)=>Math.max(0,Math.min(100,Math.round(Number(row.progress||0)/Math.max(1,Number(row.target||1))*100)));
 export function PerformanceDashboard(){
+ const [view,setView]=useState<'goals'|'appraisals'>('goals');
+ return <>
+  <nav className="performance-view-switch" aria-label="Performance views">
+   <button type="button" className="btn secondary" aria-pressed={view==='goals'} onClick={()=>setView('goals')}>Goals</button>
+   <button type="button" className="btn secondary" aria-pressed={view==='appraisals'} onClick={()=>setView('appraisals')}>Appraisals</button>
+  </nav>
+  {view==='goals'?<GoalsDashboard/>:<QuarterlyAppraisals/>}
+ </>;
+}
+function GoalsDashboard(){
  const {session,can,mutate}=useApp();
  const [search,setSearch]=useState(''),[status,setStatus]=useState(''),[employeeId,setEmployeeId]=useState(''),[sort,setSort]=useState('recent'),[overdue,setOverdue]=useState(false),[page,setPage]=useState(1);
  const [edit,setEdit]=useState<Row|null|undefined>(),[selected,setSelected]=useState<Row|null>(null),[remove,setRemove]=useState<Row|null>(null);

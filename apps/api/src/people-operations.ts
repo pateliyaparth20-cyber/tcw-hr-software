@@ -1,3 +1,4 @@
+import type {Prisma} from '@prisma/client';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {z} from 'zod';
 import type {Database} from '../../../packages/database';
@@ -16,6 +17,12 @@ export async function recordAssetEvent(tx:any,ctx:Context,before:any,after:any){
   else if(before&&before.status!==after.status)await add(after.status,null,`Status changed from ${before.status} to ${after.status}`);
 }
 const defaults:Record<string,string[]>={JOINING:['Verify identity and employment documents','Create employee app access','Assign shift and reporting manager','Complete bank and salary details','Issue equipment and company policies'],EXIT:['Confirm last working date','Collect assigned equipment','Revoke app access','Review payroll and final settlement','Prepare experience and relieving documents']};
+export async function startEmployeeChecklist(tx:Prisma.TransactionClient,ctx:Context,employeeId:string,kind:'JOINING'|'EXIT'){
+  const tenantId=tenant(ctx);
+  const result=await tx.employeeTask.createMany({data:defaults[kind].map(title=>({tenantId,employeeId,kind,title})),skipDuplicates:true});
+  await audit(tx,ctx,'CHECKLIST_STARTED','employees',employeeId,undefined,{kind});
+  return result.count;
+}
 export class PeopleOperations {
   constructor(private db:Database){}
   async assetHistory(ctx:Context,assetId:string){
@@ -71,7 +78,7 @@ export class PeopleOperations {
       if(method==='POST'){
         const input=z.object({kind:z.enum(['JOINING','EXIT']),title:z.string().trim().min(1).max(200).optional(),dueDate:date.nullable().optional()}).strict().parse(body);
         if(input.title){const after=await tx.employeeTask.create({data:{tenantId:tid,employeeId,kind:input.kind,title:input.title,dueDate:input.dueDate}});await audit(tx,ctx,'CHECKLIST_TASK_ADDED','employees',after.id,undefined,after);return after;}
-        await tx.employeeTask.createMany({data:defaults[input.kind].map(title=>({tenantId:tid,employeeId,kind:input.kind,title})),skipDuplicates:true});await audit(tx,ctx,'CHECKLIST_STARTED','employees',employeeId,undefined,{kind:input.kind});return {ok:true};
+        await startEmployeeChecklist(tx,ctx,employeeId,input.kind);return {ok:true};
       }
       if(method==='PATCH'){
         const input=z.object({taskId:id,completed:z.boolean(),expectedUpdatedAt:z.iso.datetime()}).strict().parse(body);
