@@ -1,7 +1,7 @@
 'use client';
 import {PasswordField} from './password-field';
 import React,{useEffect,useId,useRef,useState} from 'react';
-import {CheckCircle2,Clock3,Mail,MinusCircle,Pencil,ShieldCheck} from 'lucide-react';
+import {CheckCircle2,CircleAlert,Mail,MinusCircle,Pencil} from 'lucide-react';
 import {ProfileCountryCode,isProfilePhonePossible,profilePhoneTarget,splitProfilePhone} from './profile-phone-country';
 import {api,useApp} from './core';
 import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
@@ -14,7 +14,8 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
  const label=email?'Email address':'WhatsApp mobile number';
  const [destination,setDestination]=useState(value),[phone,setPhone]=useState(()=>splitProfilePhone(value)),[password,setPassword]=useState('');
  const [challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null);
- const [open,setOpen]=useState(false),[resending,setResending]=useState(false);
+ const [verificationTarget,setVerificationTarget]=useState<string|null>(null),[resending,setResending]=useState(false);
+ const open=verificationTarget!==null;
  const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{if(email)setDestination(value);else setPhone(splitProfilePhone(value));},[email,value]);
  const inputId=useId(),inputRef=useRef<HTMLInputElement>(null);
@@ -24,7 +25,7 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
  const changed=target!==(email?normalizeEmail(value):value.replace(/[\s()-]/g,''));
  const status=!target?'empty':verified&&!changed?'verified':'unverified';
  const statusText=status==='verified'?'Verified':status==='unverified'?'Unverified':'Not added';
- const StatusIcon=status==='verified'?CheckCircle2:status==='unverified'?Clock3:MinusCircle;
+ const StatusIcon=status==='verified'?CheckCircle2:MinusCircle;
  const changeAction=email?'Change email':'Change number';
  const verifyAction=email?(changed&&verified?'Verify new email':'Verify email'):
   (changed&&verified?'Verify new number':'Verify number');
@@ -36,19 +37,25 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
   if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!isProfilePhonePossible(target)){
    setError(email?'Enter a valid email address.':'Enter a valid mobile number for the selected country.');return;
   }
-  setError('');setOpen(true);
+  setError('');setVerificationTarget(target);
  }
  function resetDialog(){
-  setOpen(false);setChallenge(null);setPassword('');setCode('');setError('');setResending(false);
+  setVerificationTarget(null);setChallenge(null);setPassword('');setCode('');setError('');setResending(false);
+ }
+ function cancelVerification(){
+  if(busy)return;
+  resetDialog();
+  if(email)setDestination(value);else setPhone(splitProfilePhone(value));
+  requestAnimationFrame(()=>inputRef.current?.focus());
  }
  async function submit(event:React.FormEvent){
   event.preventDefault();event.stopPropagation();
-  if(busy)return;
+  if(busy||!verificationTarget)return;
   if(!challenge||resending){
    if(!password){setError('Enter your current password.');return;}
    setBusy(true);setError('');
    try{
-    const sent=await api('auth/profile-contact/request','POST',{channel,destination:target,currentPassword:password},session.csrf);
+    const sent=await api('auth/profile-contact/request','POST',{channel,destination:verificationTarget,currentPassword:password},session.csrf);
     setChallenge(sent);setCode('');setPassword('');setResending(false);
    }catch(failure){setError(failure instanceof Error?failure.message:'Unable to send the verification code.')}
    finally{setBusy(false)}
@@ -57,7 +64,7 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
   if(code.length!==6){setError('Enter all six digits of the verification code.');return;}
   setBusy(true);setError('');
   try{
-   await api('auth/profile-contact/confirm','POST',{channel,destination:target,id:challenge.id,code},session.csrf);
+   await api('auth/profile-contact/confirm','POST',{channel,destination:verificationTarget,id:challenge.id,code},session.csrf);
    resetDialog();onVerified();
   }catch(failure){setError(failure instanceof Error?failure.message:'Unable to verify the code.')}
   finally{setBusy(false)}
@@ -76,15 +83,16 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
     setError('');
    }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(canVerify&&!open)start()}}}/>
    <div className="profile-contact-icons">
-    <span id={inputId+'-status'} className="profile-contact-status-icon" data-state={status} aria-live="polite" title={statusText}><StatusIcon size={17} aria-hidden="true"/><span className="sr-only">{statusText}</span></span>
+    <span id={inputId+'-status'} className="sr-only" aria-live="polite">{statusText}</span>
+    {canVerify?<button type="button" className="profile-contact-icon-button profile-contact-alert-button" data-state={status} aria-label={verifyAction} title={`Unverified · ${verifyAction}`} disabled={open} onClick={start}><CircleAlert size={18} aria-hidden="true"/></button>:
+     <span className="profile-contact-status-icon" data-state={status} title={statusText}><StatusIcon size={17} aria-hidden="true"/></span>}
     <button type="button" className="profile-contact-icon-button" aria-label={changeAction} title={changeAction} disabled={open} onClick={focusContact}><Pencil size={17} aria-hidden="true"/></button>
-    {canVerify&&<button type="button" className="profile-contact-icon-button profile-contact-verify-button" aria-label={verifyAction} title={verifyAction} disabled={open} onClick={start}><ShieldCheck size={18} aria-hidden="true"/></button>}
    </div>
   </div>
   {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}
-  {open&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={()=>{if(!busy)resetDialog()}}>
+  {open&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={cancelVerification}>
    <form className="otp-dialog-form" onSubmit={submit} noValidate>{busy&&(!challenge||resending)?<OtpDeliveryStatus channels={email?'Email':'WhatsApp'}/>:<>
-    {challenge&&!resending?<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(target)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>:
+    {challenge&&!resending?<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(verificationTarget)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>:
      <label className="otp-password">Current password<PasswordField autoFocus autoComplete="current-password" maxLength={128} value={password} onChange={event=>{setPassword(event.target.value);setError('')}}/></label>}
     {error&&<p className="verification-error" role="alert">{error}</p>}
     <button className="otp-confirm" disabled={busy}>{challenge&&!resending?(busy?'Verifying…':'Verify'):'Send OTP'}</button>
