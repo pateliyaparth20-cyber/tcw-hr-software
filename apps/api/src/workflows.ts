@@ -1,3 +1,5 @@
+import {payslipEmailDeliveryConfigured} from './payslip-email-delivery';
+import {payslipEmailReadiness} from './payslip-email-readiness';
 import {attendanceCorrections} from './attendance-corrections';
 import {employeePolicyThresholds,leaveEntitlement,leaveUsage,workforceConfig} from './workforce-settings';
 import {policyAttendanceStatus,effectivePolicy,type LeaveSettings,type PayrollSettings} from '../../../packages/workforce-rules';
@@ -367,6 +369,10 @@ export class Workflows {
     return reviewed;
   }
   async payroll(ctx:Context,method:string,recordId?:string,action?:string,body:any={}){
+    if(action==='payslip-email-readiness'){
+      if(method!=='GET'||!recordId)throw new NotFoundException();
+      return payslipEmailReadiness(this.db,ctx,recordId,payslipEmailDeliveryConfigured());
+    }
     const tid=tenant(ctx);
     const permission=method==='GET'?'VIEW':action==='manual-salary'?'MANAGE':action==='finalize'||action==='lock'||action==='approve'||action==='reopen'||action==='unlock'?'APPROVE':'CREATE';
     requirePermission(ctx,'payroll',permission);
@@ -435,7 +441,9 @@ export class Workflows {
     if(action==='finalize'||action==='lock'||action==='approve'){
       const before=await this.db.payrollRun.findFirst({where:{id:id.parse(recordId),tenantId:tid}});
       if(!before)throw new NotFoundException('Payroll run not found.');
-      const {run:after,changed}=await finalizePayrollMonth(this.db,tid,recordId,ctx.user.id);
+      const options=z.object({emailPayslips:z.boolean().optional()}).strict().parse(body??{});
+      if(options.emailPayslips&&ctx.session.proxyParentSessionId)throw new ForbiddenException('Direct payroll approver access is required to queue payslip emails.');
+      const {run:after,changed,payslipEmailsQueued}=await finalizePayrollMonth(this.db,tid,recordId,ctx.user.id,options);
       await audit(this.db,ctx,'PAYROLL_FINALIZED','payroll',recordId,before,after);
       if(changed){
         const finalNotice=await this.db.notification.create({data:{tenantId:tid,userId:ctx.user.id,title:`Payroll ${after.month} finalized`,message:'Payroll is finalized. Payslips and payout data now use this locked payroll.'}});
@@ -445,7 +453,7 @@ export class Workflows {
         const netByEmployee=new Map(items.map((i:any)=>[i.employeeId,i.net]));
         if(linked.length)await this.db.notification.createMany({data:linked.map(user=>({tenantId:tid,userId:user.id,title:`Payslip ready for ${after.month}`,message:`Your finalized net salary is ${(Number(netByEmployee.get(user.employeeId!)??0)/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})}.`}))});
       }
-      return after;
+      return {...after,...(options.emailPayslips?{payslipEmailsQueued}:{})};
     }
     if(action==='reopen'||action==='unlock'){
       const before=await this.db.payrollRun.findFirst({where:{id:id.parse(recordId),tenantId:tid}});

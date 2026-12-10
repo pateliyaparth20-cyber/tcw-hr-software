@@ -1,3 +1,4 @@
+import {assertPayslipEmailConfigured,queueFinalizedPayslipEmails} from './payslip-email-delivery';
 import {configuredPayroll} from './configured-payroll';
 import {MANUAL_SALARY,manualSalary,manualSalaryValues} from '../../../packages/payroll-engine/manual';
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
@@ -133,17 +134,19 @@ export async function reopenPayrollMonth(db:Database,tenantId:string,runId:strin
   },{timeout:30000});
 }
 
-export async function finalizePayrollMonth(db:Database,tenantId:string,runId:string,actorId:string){
+export async function finalizePayrollMonth(db:Database,tenantId:string,runId:string,actorId:string,options:{emailPayslips?:boolean}={}){
   return db.$transaction(async tx=>{
     await lockPayrollRun(tx,tenantId,runId);
     const run=await tx.payrollRun.findFirst({where:{id:runId,tenantId},include:{items:true}});
     if(!run)throw new NotFoundException('Payroll run not found.');
-    if(run.status==='LOCKED')return {run,changed:false};
+    if(run.status==='LOCKED')return {run,changed:false,payslipEmailsQueued:0};
     if(!['REVIEW','APPROVED'].includes(run.status))throw new ConflictException('Prepare payroll and review the employee amounts before finalizing.');
     if(!run.items.length)throw new BadRequestException('Payroll has no employee items. Prepare it again.');
     const period=await tx.attendancePeriodLock.findUnique({where:{tenantId_month:{tenantId,month:run.month}}});
     if(!period||period.status!=='LOCKED')throw new ConflictException('Attendance changed after payroll preparation. Prepare payroll again before finalizing.');
+    if(options.emailPayslips)assertPayslipEmailConfigured();
     const finalized=await tx.payrollRun.update({where:{id:runId},data:{status:'LOCKED',approvedBy:actorId,lockedAt:new Date(),attendanceLockId:period.id},include:{items:true}});
-    return {run:finalized,changed:true};
+    const payslipEmailsQueued=options.emailPayslips?await queueFinalizedPayslipEmails(tx,tenantId,finalized):0;
+    return {run:finalized,changed:true,payslipEmailsQueued};
   },{timeout:30000});
 }

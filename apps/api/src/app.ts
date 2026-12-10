@@ -373,7 +373,7 @@ export class Api {
     if(resource==='leave')return this.flows.leave(ctx,method,body);
     if(resource==='payroll-adjustments'&&method==='POST')return this.flows.adjustment(ctx,body);
     if(resource==='payroll-payment-settings'){const service=new PayoutConnections(this.db);if(method==='GET')return service.get(ctx);if(method==='PUT')return service.save(ctx,body);}
-    if(resource==='payroll'&&key&&action==='payment-overview'&&method==='GET')return new PayrollPayments(this.db).overview(ctx,id.parse(key));
+    if(resource==='payroll'&&key&&action==='payment-overview'&&method==='GET')return new PayrollPayments(this.db).overview(ctx,id.parse(key),req.query?.mode);
     if(resource==='payroll'&&key&&action==='payment-schedule'){const service=new PayrollPayments(this.db);if(method==='POST')return service.schedule(ctx,id.parse(key),body);if(method==='DELETE')return service.cancel(ctx,id.parse(key));}
     if(resource==='payroll'&&key&&action==='manual-payment'&&method==='POST')return new PayrollPayments(this.db).manual(ctx,id.parse(key),body);
     if(resource==='payout-reconciliation'&&method==='GET')return this.payouts.reconciliation(ctx);

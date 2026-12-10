@@ -89,6 +89,7 @@ export class PayoutService{
   async pay(ctx:Context,runId:string,body:any,scheduleId?:string){
     const tid=tenant(ctx);requirePermission(ctx,'payroll','APPROVE');
     if(body?.confirm!==true)throw new BadRequestException('Confirm the salary payout before sending money.');
+    const expectedFingerprint=z.string().regex(/^[a-f0-9]{64}$/).optional().parse(body?.expectedFingerprint);
     const mode=String(body?.mode??'IMPS').toUpperCase();if(!['IMPS','NEFT','RTGS'].includes(mode))throw new BadRequestException('Choose IMPS, NEFT or RTGS.');
     if(restrictedRoles.has(ctx.user.role.code))throw new ForbiddenException('Salary payouts are managed by your payroll team.');
     // Claim each employee exactly once while holding the same period lock as reopen/delete.
@@ -105,12 +106,16 @@ export class PayoutService{
       if(active&&active.id!==scheduleId)throw new ConflictException('Cancel the scheduled payment before initiating another salary payment.');
       if(scheduleId){if(!active||active.status!=='RUNNING'||active.approvedBy!==ctx.user.id)throw new ConflictException('Salary schedule authorization is no longer active.');const {paymentSnapshot}=await import('./payment-readiness');const snapshot=await paymentSnapshot(tx,tid,runId,mode);if(!snapshot||snapshot.fingerprint!==active.fingerprint||config.revision!==active.connectionRevision)throw new ConflictException('Approved salary payment details changed.');}
       if(!config.enabled)throw new ForbiddenException('Live payouts are not enabled for this company. Complete its Payment settings first.');
-      const existing=await tx.payrollPayout.findMany({where:{tenantId:tid,runId}}),claimedIds=new Set(existing.map(p=>p.employeeId));
-      const unpaid=run.items.filter(item=>item.net>0&&!claimedIds.has(item.employeeId));
+      // Bind immediate approval to the exact candidates and beneficiaries read under these locks.
+      // Use those same employee values to dispatch; a second read could pick up an unreviewed edit.
+      const approved=expectedFingerprint?await (await import('./payment-readiness')).paymentSnapshot(tx,tid,runId,mode):null;
+      if(expectedFingerprint&&(!approved?.ready||approved.directFingerprint!==expectedFingerprint))throw new ConflictException('Salary payment details changed. Refresh and review the payment preview again.');
+      const existing=approved?.payouts??await tx.payrollPayout.findMany({where:{tenantId:tid,runId}}),claimedIds=new Set(existing.map(p=>p.employeeId));
+      const unpaid=approved?approved.directClaims.map(claim=>claim.item):run.items.filter(item=>item.net>0&&!claimedIds.has(item.employeeId));
       const claims=[] as {payout:any;employee:any}[];
       if(unpaid.length){
         (this.provider??providerFor(config)).validateConfiguration(config);
-        const employees=await tx.employee.findMany({where:{tenantId:tid,id:{in:unpaid.map(i=>i.employeeId)}}}),byId=new Map(employees.map(e=>[e.id,e]));
+        const employees=approved?approved.directClaims.flatMap(({employee})=>employee?[employee]:[]):await tx.employee.findMany({where:{tenantId:tid,id:{in:unpaid.map(i=>i.employeeId)}}}),byId=new Map(employees.map(e=>[e.id,e]));
         const missing=unpaid.filter(item=>{const employee=byId.get(item.employeeId);return employeePayoutIssues(config,employee,item.net,mode).length>0});
         if(missing.length)throw new BadRequestException(`Resolve bank details and provider transfer requirements for: ${missing.slice(0,5).map(e=>e.employeeCode).join(', ')}${missing.length>5?'…':''}`);
         for(const item of unpaid){

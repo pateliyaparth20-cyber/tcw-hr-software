@@ -10,11 +10,12 @@ import {zonedMinute,localDate} from '../../../packages/attendance-engine';
 const mode=z.enum(['IMPS','NEFT','RTGS']);
 export class PayrollPayments{
  constructor(private db:Database,private payouts=new PayoutService(db)){}
- async overview(ctx:Context,runId:string){
+ async overview(ctx:Context,runId:string,requestedMode?:unknown){
   paymentPermission(ctx,'VIEW');const tid=tenant(ctx),company=await this.db.tenant.findUniqueOrThrow({where:{id:tid}});
-  const snapshot=await paymentSnapshot(this.db,tid,runId,'NEFT');if(!snapshot)throw new NotFoundException('Payroll run not found.');
+  const selectedMode=mode.default('NEFT').parse(requestedMode);
+  const snapshot=await paymentSnapshot(this.db,tid,runId,selectedMode);if(!snapshot)throw new NotFoundException('Payroll run not found.');
   const schedules=await this.db.payrollPaymentSchedule.findMany({where:{tenantId:tid,runId},orderBy:{createdAt:'desc'},take:20});
-  return {items:snapshot.items,issues:snapshot.issues,ready:snapshot.ready,fingerprint:snapshot.fingerprint,totalNet:snapshot.run.totalNet,remainingNet:snapshot.items.filter((i:any)=>i.paymentStatus==='NOT_STARTED').reduce((n:number,i:any)=>n+i.net,0),timezone:company.timezone,schedules};
+  return {items:snapshot.items,issues:snapshot.issues,ready:snapshot.ready,fingerprint:snapshot.fingerprint,directFingerprint:snapshot.directFingerprint,mode:selectedMode,totalNet:snapshot.run.totalNet,remainingNet:snapshot.directClaims.reduce((n:number,c:any)=>n+c.item.net,0),remainingCount:snapshot.directClaims.length,timezone:company.timezone,schedules};
  }
  async schedule(ctx:Context,runId:string,body:unknown,now=new Date()){
   paymentPermission(ctx);const tid=tenant(ctx),input=z.union([z.object({scheduledAt:z.iso.datetime({offset:true}),mode,confirm:z.literal(true)}).strict(),z.object({localDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),localTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),mode,confirm:z.literal(true)}).strict()]).parse(body);

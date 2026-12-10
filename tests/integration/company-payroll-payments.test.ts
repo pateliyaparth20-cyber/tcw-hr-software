@@ -79,5 +79,29 @@ test('company salary payments isolate credentials, approve timed transfers and r
     const bank=new PayoutService(db);await bank.pay(c.ctx,r.id,{confirm:true,mode:'NEFT'});await bank.pay(c.ctx,r.id,{confirm:true,mode:'NEFT'});await bank.sync(c.ctx,r.id);assert.equal(requests.filter(r=>r.method==='POST').length,1);assert.equal((await salaryPaymentChallan(db,c.ctx,r.id)).totals.paid,100000);
    }finally{globalThis.fetch=originalFetch;if(oldConnectors===undefined)delete process.env.BANK_PAYOUT_CONNECTORS_JSON;else process.env.BANK_PAYOUT_CONNECTORS_JSON=oldConnectors;}
   });
+  await t.test('direct approval binds mode, beneficiary, and unclaimed transfers before sending',async()=>{
+   const c=await company('APPROVAL-C');
+   await connections.save(c.ctx,{...input,accountLabel:'Approval source'});
+   const r=await run('2024-09',c),previousSends=sent.length;
+   const overview=await payments.overview(c.ctx,r.id,'NEFT');
+   assert.equal(overview.ready,true);
+   assert.equal(overview.mode,'NEFT');
+   assert.equal(overview.remainingCount,1);
+   assert.equal(overview.remainingNet,100000);
+   assert.ok(!JSON.stringify(overview).includes('1234567890'));
+   const approve={confirm:true,mode:'NEFT',expectedFingerprint:overview.directFingerprint};
+   await assert.rejects(()=>service.pay(c.ctx,r.id,{...approve,mode:'IMPS'}),/Refresh and review/);
+   const rtgs=await payments.overview(c.ctx,r.id,'RTGS');
+   assert.equal(rtgs.ready,false);
+   await db.employee.update({where:{id:c.employee.id},data:{personal:{accountNumber:'9999999999',ifsc:'TEST0000001'}}});
+   await assert.rejects(()=>service.pay(c.ctx,r.id,approve),/Refresh and review/);
+   assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),0);
+   assert.equal(sent.length,previousSends);
+   const fresh=await payments.overview(c.ctx,r.id,'NEFT');
+   assert.notEqual(fresh.directFingerprint,overview.directFingerprint);
+   assert.equal((await service.pay(c.ctx,r.id,{...approve,expectedFingerprint:fresh.directFingerprint})).initiated,1);
+   await assert.rejects(()=>service.pay(c.ctx,r.id,{...approve,expectedFingerprint:fresh.directFingerprint}),/Refresh and review/);
+   assert.equal(sent.length,previousSends+1);
+  });
  }finally{if(oldKey===undefined)delete process.env.CONFIG_ENCRYPTION_KEY;else process.env.CONFIG_ENCRYPTION_KEY=oldKey;await fixture.close()}
 });
