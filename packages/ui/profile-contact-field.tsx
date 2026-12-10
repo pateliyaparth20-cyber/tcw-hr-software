@@ -1,7 +1,8 @@
 'use client';
 import {PasswordField} from './password-field';
 import React,{useEffect,useId,useRef,useState} from 'react';
-import {ArrowRight,CheckCircle2,Clock3,Mail,MinusCircle,Phone} from 'lucide-react';
+import {CheckCircle2,Clock3,Mail,MinusCircle,Pencil,ShieldCheck} from 'lucide-react';
+import {ProfileCountryCode,isProfilePhonePossible,profilePhoneTarget,splitProfilePhone} from './profile-phone-country';
 import {api,useApp} from './core';
 import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
 
@@ -9,31 +10,34 @@ type ProfileContactChannel='email'|'whatsapp';
 
 export function ProfileContactField({channel,value,verified,onVerified}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void}){
  const {session}=useApp();
- const email=channel==='email',Icon=email?Mail:Phone;
+ const email=channel==='email';
  const label=email?'Email address':'WhatsApp mobile number';
- const [destination,setDestination]=useState(value),[password,setPassword]=useState('');
+ const [destination,setDestination]=useState(value),[phone,setPhone]=useState(()=>splitProfilePhone(value)),[password,setPassword]=useState('');
  const [challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null);
  const [open,setOpen]=useState(false),[resending,setResending]=useState(false);
  const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- useEffect(()=>{setDestination(value)},[value]);
+ useEffect(()=>{if(email)setDestination(value);else setPhone(splitProfilePhone(value));},[email,value]);
  const inputId=useId(),inputRef=useRef<HTMLInputElement>(null);
- const normalize=(v:string)=>email?v.trim().toLowerCase():v.replace(/[ ()-]/g,'');
- const target=normalize(destination),changed=target!==normalize(value);
+ const presentValue=email?destination:phone.local;
+ const normalizeEmail=(v:string)=>v.trim().toLowerCase();
+ const target=email?normalizeEmail(destination):profilePhoneTarget(phone);
+ const changed=target!==(email?normalizeEmail(value):value.replace(/[\s()-]/g,''));
  const status=!target?'empty':verified&&!changed?'verified':'unverified';
  const statusText=status==='verified'?'Verified':status==='unverified'?'Unverified':'Not added';
  const StatusIcon=status==='verified'?CheckCircle2:status==='unverified'?Clock3:MinusCircle;
  const editingVerified=status==='verified';
  const action=email?(editingVerified?'Change email':changed&&verified?'Verify new email':'Verify email'):
   (editingVerified?'Change number':!target&&!value?'Add number':changed&&verified?'Verify new number':'Verify number');
+ const ActionIcon=editingVerified?Pencil:ShieldCheck;
  const inlineError=!open&&!!error;
  function handleAction(){
-  if(editingVerified||!destination.trim()&&!value){inputRef.current?.focus();inputRef.current?.select();return;}
+  if(editingVerified||!presentValue.trim()&&!value){inputRef.current?.focus();inputRef.current?.select();return;}
   start();
  }
 
  function start(){
-  if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!/^\+[1-9]\d{7,14}$/.test(target)){
-   setError(email?'Enter a valid email address.':'Enter a mobile number with its country code.');return;
+  if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!isProfilePhonePossible(target)){
+   setError(email?'Enter a valid email address.':'Enter a valid mobile number for the selected country.');return;
   }
   setError('');setOpen(true);
  }
@@ -65,12 +69,19 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
   <div className="profile-contact-heading">
    <label htmlFor={inputId}>{label}</label>
   </div>
-  <div className="profile-field-control"><Icon size={19} aria-hidden="true"/>
-   <input ref={inputRef} id={inputId} aria-invalid={inlineError||undefined} aria-describedby={inputId+'-status'+(inlineError?' '+inputId+'-error':'')} type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={destination} readOnly={open} placeholder={email?'name@example.com':'+91 98765 43210'} onChange={event=>{setDestination(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)handleAction()}}}/>
-  </div>
-  <div className="profile-contact-foot" data-verification-state={status}>
-   <span id={inputId+'-status'} className="profile-verification-badge" data-state={status} aria-live="polite"><StatusIcon size={14} aria-hidden="true"/>{statusText}</span>
-   <button type="button" className="profile-contact-button" data-prominent={!editingVerified} onClick={handleAction}>{action}{!editingVerified&&<ArrowRight size={14} aria-hidden="true"/>}</button>
+  <div className="profile-field-control profile-contact-control">
+   {email?<Mail className="profile-contact-leading-icon" size={18} aria-hidden="true"/>:<ProfileCountryCode phone={phone} disabled={open} onSelect={(country,dial)=>{setPhone(current=>({...current,country,dial}));setError('');requestAnimationFrame(()=>inputRef.current?.focus())}}/>}
+   <input ref={inputRef} id={inputId} aria-invalid={inlineError||undefined} aria-describedby={inputId+'-status'+(inlineError?' '+inputId+'-error':'')} type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel-national'} maxLength={email?200:30} value={presentValue} readOnly={open} placeholder={email?'name@example.com':'Mobile number'} onChange={event=>{
+    const input=event.target.value;
+    if(email)setDestination(input);
+    else if(input.trim().startsWith('+')&&input.replace(/[^0-9]/g,'').length>=7)setPhone(splitProfilePhone(input));
+    else setPhone(current=>({...current,local:input.replace(/[^0-9]/g,'')}));
+    setError('');
+   }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)handleAction()}}}/>
+   <div className="profile-contact-icons">
+    <span id={inputId+'-status'} className="profile-contact-status-icon" data-state={status} aria-live="polite" title={statusText}><StatusIcon size={17} aria-hidden="true"/><span className="sr-only">{statusText}</span></span>
+    <button type="button" className="profile-contact-icon-button" aria-label={action} title={action} disabled={open} onClick={handleAction}><ActionIcon size={18} aria-hidden="true"/></button>
+   </div>
   </div>
   {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}
   {open&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={()=>{if(!busy)resetDialog()}}>
