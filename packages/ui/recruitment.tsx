@@ -1,5 +1,6 @@
 'use client';
 import {PagedCollection} from './paged-collection';
+import Link from 'next/link';
 import React,{useMemo,useState} from 'react';
 import {ArrowUpRight,Briefcase,CalendarDays,CheckCircle2,Clock3,Download,GripVertical,Mail,MapPin,MoreHorizontal,Phone,Plus,Search,TrendingUp,UserPlus,Users,X} from 'lucide-react';
 import {modules,Row,readable} from './config';
@@ -14,6 +15,13 @@ const PIPELINE=[
  {key:'REJECTED',label:'Rejected',accepts:['REJECTED'],tone:'rose'}
 ] as const;
 type PipelineStage=(typeof PIPELINE)[number];
+
+const draftKeys=new Set(['employeeCode','firstName','lastName','email','phone','joiningDate','employmentType']);
+const draftFields=modules.employees.fields.filter(field=>draftKeys.has(field.key));
+function candidateDraft(candidate:Row,job?:Row){
+ const [firstName,...last]=String(candidate.name??'').trim().split(/\s+/);
+ return {firstName,lastName:last.join(' '),email:candidate.email,phone:candidate.phone,employmentType:job?.employmentType??'FULL_TIME'};
+}
 
 const candidatePayload=(row:Row,stage?:string)=>({
  name:String(row.name??''),
@@ -60,7 +68,7 @@ function CandidateCard({candidate,jobTitle,canMove,onOpen,onDragStart,onDragEnd}
 }
 
 export function RecruitmentDashboard(){
- const {can,mutate}=useApp();
+ const {session,can,mutate}=useApp();
  const candidatesQuery=useData('candidates?pageSize=500');
  const jobsQuery=useData('jobs?pageSize=500');
  const departmentsQuery=useData('departments?pageSize=500',can('organization'));
@@ -69,12 +77,15 @@ export function RecruitmentDashboard(){
  const departments:Row[]=departmentsQuery.data?.items??[];
  const canCreate=can('recruitment','CREATE');
  const canEdit=can('recruitment','EDIT');
+ const canLink=can('employees')&&!['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(session.user.role);
+ const canConvert=canEdit&&canLink&&can('employees','CREATE')&&can('employees','EDIT');
  const canExport=can('recruitment','EXPORT')&&can('reports','EXPORT');
  const [search,setSearch]=useState('');
  const [jobFilter,setJobFilter]=useState('');
  const [departmentFilter,setDepartmentFilter]=useState('');
  const [stageFilter,setStageFilter]=useState('');
  const [selectedId,setSelectedId]=useState('');
+ const [draft,setDraft]=useState<{candidate:Row;initial:Row}|null>(null);
  const [candidateEdit,setCandidateEdit]=useState<Row|null|undefined>(undefined);
  const [jobEdit,setJobEdit]=useState<Row|null|undefined>(undefined);
  const [dragId,setDragId]=useState('');
@@ -113,7 +124,7 @@ export function RecruitmentDashboard(){
  const donut=mixSegments.map(s=>`${mixColors[s.stage.key]} ${s.start}% ${s.end}%`).join(',');
 
  async function moveCandidate(candidate:Row,target:PipelineStage){
-  if(!canEdit||target.accepts.includes(String(candidate.stage) as never))return;
+  if(!canEdit||candidate.converted||target.accepts.includes(String(candidate.stage) as never))return;
   await mutate(`candidates/${candidate.id}`,'PATCH',candidatePayload(candidate,target.key));
   setSelectedId(String(candidate.id));
  }
@@ -172,7 +183,7 @@ export function RecruitmentDashboard(){
           key={candidate.id}
           candidate={candidate}
           jobTitle={String(jobById.get(String(candidate.jobId))?.title??'')}
-          canMove={canEdit}
+          canMove={canEdit&&!candidate.converted}
           onOpen={()=>setSelectedId(String(candidate.id))}
           onDragStart={e=>{setDragId(String(candidate.id));e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/candidate',String(candidate.id))}}
           onDragEnd={()=>{setDragId('');setDragOver('')}}
@@ -219,7 +230,7 @@ export function RecruitmentDashboard(){
      </div>
      <div className="recruit-v3-detail-status"><Badge value={selected.stage}/><span>{selectedJob?.location&&<><MapPin size={13}/>{selectedJob.location}</>}</span></div>
      <div className="recruit-v3-contact"><span><Mail size={14}/>{selected.email}</span>{selected.phone&&<span><Phone size={14}/>{selected.phone}</span>}</div>
-     <nav className="recruit-v3-detail-tabs"><button className="active">Overview</button><button onClick={()=>setCandidateEdit(selected)}>Edit profile</button></nav>
+     <nav className="recruit-v3-detail-tabs"><button className="active">Overview</button>{canEdit&&<button onClick={()=>setCandidateEdit(selected)}>Edit profile</button>}</nav>
      <section className="recruit-v3-score">
       <div className="recruit-v3-score-ring" style={{'--score':profileScore} as React.CSSProperties}><span>{profileScore}%</span></div>
       <div><small>Profile score</small><strong>{profileScore>=80?'Strong profile':profileScore>=60?'Good profile':'Needs details'}</strong></div>
@@ -232,11 +243,19 @@ export function RecruitmentDashboard(){
      <section className="recruit-v3-next">
       <span className="recruit-v3-next-icon"><CalendarDays size={17}/></span><div><small>Next Action</small><strong>{nextAction}</strong>{selected.interviewAt&&<p>{'Interview: '+new Date(selected.interviewAt).toLocaleString('en-IN')}</p>}</div>
      </section>
+     {selected.converted?<div className="recruit-v3-next"><div><strong>Linked to an employee</strong>{canLink&&selected.convertedEmployeeId&&<Link className="text-button" href={'/employees?employee='+encodeURIComponent(String(selected.convertedEmployeeId))}>Open employee profile <ArrowUpRight size={14}/></Link>}</div></div>:selected.stage==='HIRED'&&canConvert&&<button className="btn secondary recruit-v3-wide-action" onClick={()=>setDraft({candidate:selected,initial:candidateDraft(selected,selectedJob)})}><UserPlus size={16}/>Create employee draft</button>}
      {canEdit&&<button className="btn primary recruit-v3-wide-action" onClick={()=>setCandidateEdit(selected)}>{pipelineForStage(String(selected.stage)).key==='INTERVIEW'?'Schedule / Update Interview':'Update Candidate'} <ArrowUpRight size={16}/></button>}
     </>}
    </aside>
   </div>
 
+  {draft&&<Modal title="Create employee draft" onClose={()=>setDraft(null)} wide>
+   <p className="modal-body">Review the candidate’s contact details and set their employee ID and joining date. TCW HR will start the joining checklist. The employee stays inactive until HR activates their profile; no login invitation is sent.</p>
+   <RecordForm fields={draftFields} initial={draft.initial} onCancel={()=>setDraft(null)} onSave={async body=>{
+    await mutate('candidates/'+draft.candidate.id+'/employee-draft','POST',{...body,expectedUpdatedAt:draft.candidate.updatedAt});
+    setSelectedId(String(draft.candidate.id));setDraft(null);
+   }} submit="Save employee draft"/>
+  </Modal>}
   {candidateEdit!==undefined&&<Modal title={candidateEdit?'Update candidate':'Add candidate'} onClose={()=>setCandidateEdit(undefined)} wide><RecordForm fields={modules.candidates.fields} initial={candidateEdit??undefined} onCancel={()=>setCandidateEdit(undefined)} onSave={async body=>{const result=await mutate('candidates'+(candidateEdit?'/'+candidateEdit.id:''),candidateEdit?'PATCH':'POST',body);if(result?.id)setSelectedId(String(result.id));setCandidateEdit(undefined)}} submit={candidateEdit?'Save candidate':'Add candidate'}/></Modal>}
   {jobEdit!==undefined&&<Modal title={jobEdit?'Update job':'Create job'} onClose={()=>setJobEdit(undefined)} wide><RecordForm fields={modules.jobs.fields} initial={jobEdit??undefined} onCancel={()=>setJobEdit(undefined)} onSave={async body=>{await mutate('jobs'+(jobEdit?'/'+jobEdit.id:''),jobEdit?'PATCH':'POST',body);setJobEdit(undefined)}} submit={jobEdit?'Save job':'Create job'}/></Modal>}
  </div>;
