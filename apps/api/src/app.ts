@@ -55,7 +55,9 @@ import {SalaryOperations} from './salary-operations';
 import {salaryPaymentChallan,salaryChallanPdf} from './salary-challan';
 import {FieldWork} from './field-work';
 import {PeopleOperations} from './people-operations';
+import {convertCandidate} from './candidate-conversion';
 import {approvalPolicies} from './approvals';
+import {Appraisals} from './appraisals';
 import {employeeImport,importColumns} from './employee-import';
 import {authenticate,audit,employeeScope,platform,requirePermission,tenant,Context,EmployeePlanExpiredException} from './context';
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:10*1024*1024,files:1,fields:5}}).single('file');
@@ -333,6 +335,11 @@ export class Api {
     if(resource==='payroll-loans')return new SalaryOperations(this.db).loans(ctx,method,body,key);
     if(resource==='approval-policies')return approvalPolicies(this.db,ctx,method,body);
     if(resource==='operations'&&key==='pending'&&method==='GET')return new PeopleOperations(this.db).pending(ctx);
+    if(resource==='performance'&&['appraisal-cycles','appraisals'].includes(key)){
+      res.setHeader('Cache-Control','private, no-store');
+      const service=new Appraisals(this.db);
+      return key==='appraisal-cycles'?service.cycles(ctx,method,parts.slice(2),body,req.query):service.reviews(ctx,method,parts.slice(2),body);
+    }
     if(resource==='operations'&&key==='summary'&&method==='GET')return new PeopleOperations(this.db).summary(ctx);
     if(resource==='employees'&&key==='import-template'&&method==='GET'){
       requirePermission(ctx,'employees','IMPORT');const format=z.enum(['csv','xlsx']).parse(String(req.query.format??'xlsx'));
@@ -348,6 +355,10 @@ export class Api {
     if(resource==='courses'&&key&&action==='enrollments')return new PeopleOperations(this.db).enrollments(ctx,key,method,body);
     if(resource==='training-certificates'&&key&&method==='GET'){
       const bytes=await new PeopleOperations(this.db).certificate(ctx,key);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="training-certificate.pdf"');res.setHeader('Cache-Control','private, no-store');res.end(bytes);return;
+    }
+    if(resource==='candidates'&&key&&action==='employee-draft'){
+      if(method!=='POST')throw new NotFoundException();
+      return convertCandidate(this.db,ctx,key,body);
     }
     if(resource==='employees'&&key&&action==='app-access')return this.data.employeeAppAccess(ctx,key,method,body,(email,companyCode)=>this.auth.forgot({scope:'TENANT',email,companyCode},req));
     if(resource==='organization-chart'&&method==='GET')return this.data.organizationChart(ctx);

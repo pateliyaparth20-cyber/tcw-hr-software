@@ -52,6 +52,12 @@ export async function embeddedDatabase(directory?:string){
  if(!(contactVerifications.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/202612040001_profile_contact_verification/migration.sql'),'utf8'));
  const whatsappHistory=await pg.query("SELECT 1 FROM information_schema.columns WHERE table_name='whatsapp_messages' AND column_name='kind'");
  if(!whatsappHistory.rows.length)await pg.exec(await readFile(path.resolve('prisma/migrations/202612040002_whatsapp_message_history/migration.sql'),'utf8'));
+ const candidateConversion=await pg.query("SELECT 1 FROM information_schema.columns WHERE table_name='candidates' AND column_name='converted_employee_id'");
+ if(!candidateConversion.rows.length)await pg.exec(await readFile(path.resolve('prisma/migrations/202612100002_candidate_employee_draft/migration.sql'),'utf8'));
+ const corrections=await pg.query("SELECT to_regclass('public.attendance_correction_requests') AS name");
+ if(!(corrections.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/20261210090000_attendance_correction_requests/migration.sql'),'utf8'));
+ const appraisal=await pg.query("SELECT to_regclass('public.appraisal_cycles') AS name");
+ if(!(appraisal.rows[0] as any)?.name)await pg.exec(await readFile(path.resolve('prisma/migrations/202612100003_quarterly_appraisals/migration.sql'),'utf8'));
  const db=new PrismaClient({adapter:new PrismaPGlite(pg)});
  return {db,pg,close:async()=>{await db.$disconnect();await pg.close()}};
 }
