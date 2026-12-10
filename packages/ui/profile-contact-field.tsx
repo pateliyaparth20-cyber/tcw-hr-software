@@ -1,7 +1,7 @@
 'use client';
 import {PasswordField} from './password-field';
-import React,{useEffect,useState} from 'react';
-import {Check,Mail,Phone} from 'lucide-react';
+import React,{useEffect,useId,useRef,useState} from 'react';
+import {ArrowRight,CheckCircle2,Clock3,Mail,MinusCircle,Phone} from 'lucide-react';
 import {api,useApp} from './core';
 import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
 
@@ -16,9 +16,20 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
  const [open,setOpen]=useState(false),[resending,setResending]=useState(false);
  const [code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{setDestination(value)},[value]);
- const target=email?destination.trim().toLowerCase():destination.replace(/[ ()-]/g,'');
- const changed=target!==value;
- const action=email?(verified?'Change email':'Verify email'):(value?'Change number':'Add number');
+ const inputId=useId(),inputRef=useRef<HTMLInputElement>(null);
+ const normalize=(v:string)=>email?v.trim().toLowerCase():v.replace(/[ ()-]/g,'');
+ const target=normalize(destination),changed=target!==normalize(value);
+ const status=!target?'empty':verified&&!changed?'verified':'unverified';
+ const statusText=status==='verified'?'Verified':status==='unverified'?'Unverified':'Not added';
+ const StatusIcon=status==='verified'?CheckCircle2:status==='unverified'?Clock3:MinusCircle;
+ const editingVerified=status==='verified';
+ const action=email?(editingVerified?'Change email':changed&&verified?'Verify new email':'Verify email'):
+  (editingVerified?'Change number':!target&&!value?'Add number':changed&&verified?'Verify new number':'Verify number');
+ const inlineError=!open&&!!error;
+ function handleAction(){
+  if(editingVerified||!destination.trim()&&!value){inputRef.current?.focus();inputRef.current?.select();return;}
+  start();
+ }
 
  function start(){
   if(email?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target):!/^\+[1-9]\d{7,14}$/.test(target)){
@@ -51,12 +62,17 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
   finally{setBusy(false)}
  }
  return <div className="my-profile-contact">
-  <label><span>{label}</span><div className="profile-field-control"><Icon size={19}/><input type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={destination} readOnly={open} placeholder={email?'name@example.com':'+91 98765 43210'} onChange={event=>{setDestination(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)start()}}}/></div></label>
-  <div className="my-profile-contact-actions">
-   {value&&!changed&&<span className="my-profile-contact-status" data-verified={verified}>{verified?<Check size={11} aria-hidden="true"/>:null}{verified?'Verified':'Unverified'}</span>}
-   {(!verified||changed)&&<button type="button" className="my-profile-contact-action" onClick={start}>{action}</button>}
+  <div className="profile-contact-heading">
+   <label htmlFor={inputId}>{label}</label>
+   <span id={inputId+'-status'} className="profile-verification-badge" data-state={status} aria-live="polite"><StatusIcon size={14} aria-hidden="true"/>{statusText}</span>
   </div>
-  {!open&&error&&<p className="verification-error" role="alert">{error}</p>}
+  <div className="profile-field-control"><Icon size={19} aria-hidden="true"/>
+   <input ref={inputRef} id={inputId} aria-invalid={inlineError||undefined} aria-describedby={inputId+'-status'+(inlineError?' '+inputId+'-error':'')} type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel'} maxLength={email?200:30} value={destination} readOnly={open} placeholder={email?'name@example.com':'+91 98765 43210'} onChange={event=>{setDestination(event.target.value);setError('')}} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(changed||!verified)handleAction()}}}/>
+  </div>
+  <div className="profile-contact-foot">
+   <button type="button" className="profile-contact-button" data-prominent={!editingVerified} onClick={handleAction}>{action}{!editingVerified&&<ArrowRight size={14} aria-hidden="true"/>}</button>
+  </div>
+  {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}
   {open&&<OtpDialog title={email?'Email OTP verification':'WhatsApp OTP verification'} onClose={()=>{if(!busy)resetDialog()}}>
    <form className="otp-dialog-form" onSubmit={submit} noValidate>{busy&&(!challenge||resending)?<OtpDeliveryStatus channels={email?'Email':'WhatsApp'}/>:<>
     {challenge&&!resending?<OtpCode label="Verification code" description={`Sent to ${maskedOtpContact(target)} · Expires in ${challenge.expiresInMinutes} minutes`} autoFocus value={code} invalid={!!error} onChange={next=>{setCode(next);setError('')}}/>:

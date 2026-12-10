@@ -1,0 +1,36 @@
+.profile-refined{font-family:inherit;color:var(--ink,#281b3e)}
+.profile-refined .my-profile-main{gap:12px}
+.profile-refined .my-profile-identity h2{line-height:1.25;font-weight:730}
+.profile-refined .my-profile-identity p,.profile-refined .profile-current-plan{color:#5d566b}
+.profile-refined .my-profile-form{padding-bottom:24px!important}
+.profile-refined .profile-form-section{padding:0 0 16px;min-width:0}
+.profile-refined .profile-form-section+.profile-form-section{padding-top:15px;border-top:1px solid var(--line,#ede7f3)}
+.profile-refined .profile-form-section>header{margin:0 0 12px}
+.profile-refined .profile-form-section h3{margin:0 0 3px;font-size:1rem;line-height:1.3;font-weight:720;color:var(--ink,#281b3e)}
+.profile-refined .profile-form-section header p{margin:0;font-size:.8125rem;line-height:1.5;color:#5d566b}
+.profile-refined .profile-form-section .platform-profile-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px!important}
+html body .profile-refined .my-profile-form .profile-form-section .platform-profile-fields label{font-family:inherit;font-size:14px!important;line-height:1.35;font-weight:620!important;color:#493d57}
+.profile-refined .my-profile-form .profile-field-control{min-height:44px!important}
+.profile-refined .my-profile-form .profile-field-control input{min-width:0;min-height:44px!important;font-family:inherit;font-size:.94rem!important;font-weight:450!important;color:#2d1d43}
+.profile-refined .my-profile-form .profile-field-control input[readonly]{color:#5b5270}
+.profile-refined .profile-form-section .verification-error{margin:6px 0 0}
+.profile-contact-heading{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;min-height:26px;margin-bottom:5px;flex-wrap:wrap}
+.profile-contact-heading>label{margin:0}
+.profile-verification-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid transparent;border-radius:999px;white-space:nowrap;font-family:inherit;font-size:13px;font-weight:650;line-height:1.15;letter-spacing:0}
+.profile-verification-badge svg{flex:none}
+.profile-verification-badge[data-state=verified]{background:#edf8f0;border-color:#ceead5;color:#17643b}
+.profile-verification-badge[data-state=unverified]{background:#fff5df;border-color:#f2ddb5;color:#7a4714}
+.profile-verification-badge[data-state=empty]{background:#f4f2f7;border-color:#e4ddea;color:#544864}
+.profile-contact-foot{display:flex;justify-content:flex-end;margin-top:6px}
+.profile-contact-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#58309a;cursor:pointer;text-align:center;font-family:inherit;font-size:.8rem;font-weight:650;line-height:1.2}
+.profile-contact-button[data-prominent=true]{background:#f7f0ff;border-color:#e7d6f8}
+.profile-contact-button:hover{background:#f4ebfc;border-color:#e5d6f2}
+.profile-contact-button:focus-visible{outline:2px solid #6531a4;outline-offset:2px}
+.profile-refined .my-profile-form .profile-actions-end{margin-top:0!important;padding-top:12px!important}
+.profile-refined .my-profile-form .profile-actions-end button{font-family:inherit;font-size:.875rem!important;font-weight:650!important;min-height:42px!important}
+@media(max-width:650px){
+ .profile-refined .profile-form-section .platform-profile-fields{grid-template-columns:minmax(0,1fr);gap:11px!important}
+ .profile-refined .my-profile-form .profile-field-control input{font-size:16px!important}
+ .profile-contact-button{min-height:42px}
+ .profile-refined .profile-form-section{padding-bottom:13px}
+}
