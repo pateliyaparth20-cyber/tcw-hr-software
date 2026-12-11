@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 const flavor=process.env.TCW_TEST_PORTAL??'hr';
 const admin=flavor==='admin',role=admin?'SUPER_ADMIN':flavor==='employee'?'EMPLOYEE':'HR_ADMIN';
 const name='mira van den berg',email='mira.Dev+qa@example.test';
-const user={id:'case-fixture',scope:admin?'PLATFORM':'TENANT',role,name,email,loginId:'qaFiXtUrE',employeeId:'case-employee',permissions:admin?['companies:VIEW','system:VIEW']:['self:VIEW','leave:VIEW','payroll:VIEW']};
+const user={id:'case-fixture',scope:admin?'PLATFORM':'TENANT',role,name,email,loginId:'qaFiXtUrE',employeeId:'case-employee',permissions:admin?['tenants:VIEW','system:VIEW']:['self:VIEW','leave:VIEW','payroll:VIEW']};
 const company={id:'case-company',code:'QC',name:'studio north',status:'ACTIVE',plan:'ENTERPRISE',timezone:'Asia/Kolkata',currency:'INR'};
 
 test('UI labels use Title Case without changing names, email or input values',async({page})=>{
