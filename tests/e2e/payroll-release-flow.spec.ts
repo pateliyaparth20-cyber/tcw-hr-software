@@ -7,7 +7,7 @@ test('HR separates payment settings and checks the exact batch before releasing 
  const [y,m]=month.split('-').map(Number);
  const prior=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7);
  const employee={id:'item',employeeId:'employee-fixture',employeeCode:'E101',employeeName:'Synthetic Employee',gross:4200000,net:4000000,deductions:200000,components:[],scheduledDays:25,payableUnits:2500};
- let finalized=false;
+ let phase='NOT_PREPARED';
  const posts:{path:string;body:any}[]=[];
  await page.addInitScript(()=>{
   localStorage.setItem('tcw_cookie_consent_v1','essential');
@@ -16,10 +16,14 @@ test('HR separates payment settings and checks the exact batch before releasing 
  await page.route('**/api/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
   if(path==='/api/auth/me')return route.fulfill({json:{user,csrf:'fixture',company}});
-  if(path==='/api/payroll')return route.fulfill({json:{items:[{id:'run-fixture',month:prior,status:finalized?'LOCKED':'REVIEW',items:[employee],totalGross:employee.gross,totalNet:employee.net}]}});
-  if(path.endsWith('/payslip-email-readiness'))return route.fulfill({json:{runId:'run-fixture',month:prior,locked:finalized,deliveryEnabled:false,total:1,ready:1,missingVerifiedEmail:0,noActiveEmployeeAccount:0,ambiguousEmployeeAccounts:0}});
+  if(path==='/api/payroll'){
+   if(method==='POST'){posts.push({path,body:route.request().postDataJSON()});phase='REVIEW';return route.fulfill({json:{id:'run-fixture'}});}
+   return route.fulfill({json:{items:phase==='NOT_PREPARED'?[]:[{id:'run-fixture',month:prior,status:phase,items:[employee],totalGross:employee.gross,totalNet:employee.net}]}});
+  }
+  if(path.endsWith('/payment-challan'))return route.fulfill({json:{number:'SAL-FIXTURE',month:prior,company,note:'Internal salary payment record',generatedAt:new Date().toISOString(),items:[employee],totals:{employees:1,gross:employee.gross,net:employee.net,deductions:employee.deductions,paid:0,paidEmployees:0,pending:employee.net,pendingEmployees:1,failed:0,failedEmployees:0}}});
+  if(path.endsWith('/payslip-email-readiness'))return route.fulfill({json:{runId:'run-fixture',month:prior,locked:phase==='LOCKED',deliveryEnabled:false,total:1,ready:1,missingVerifiedEmail:0,noActiveEmployeeAccount:0,ambiguousEmployeeAccounts:0}});
   if(path.endsWith('/finalize')&&method==='POST'){
-   posts.push({path,body:route.request().postDataJSON()});finalized=true;
+   posts.push({path,body:route.request().postDataJSON()});phase='LOCKED';
    return route.fulfill({json:{status:'LOCKED'}});
   }
   if(path.endsWith('/payment-overview')){
@@ -36,12 +40,15 @@ test('HR separates payment settings and checks the exact batch before releasing 
  });
  await page.goto('/payroll?proxy=1');
  const nav=page.getByRole('navigation',{name:'Payroll sections'});
- await expect(nav.getByRole('button',{name:'Payroll Settings',exact:true})).toBeVisible();
+ await expect(nav.getByRole('button',{name:'Payroll Settings',exact:true})).toHaveCount(0);
+ await expect(nav.getByRole('button',{name:'Salary Structure',exact:true})).toBeVisible();
  await nav.getByRole('button',{name:'Payment Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Company payment settings'})).toBeVisible();
  await nav.getByRole('button',{name:'Reconciliation',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Payment reconciliation'})).toBeVisible();
- await nav.getByRole('button',{name:'Payroll',exact:true}).click();
+ await nav.getByRole('button',{name:'Payroll runs',exact:true}).click();
+ await expect(page.getByText('No payroll run for this month')).toBeVisible();
+ await page.getByRole('button',{name:'Prepare payroll',exact:true}).click();
  await page.getByRole('button',{name:'Finalize payroll',exact:true}).click();
  const finalize=page.getByRole('dialog',{name:'Finalize payroll?'});
  await expect(finalize.getByText('1 verified emails',{exact:true})).toBeVisible();
@@ -49,7 +56,11 @@ test('HR separates payment settings and checks the exact batch before releasing 
  await finalize.getByRole('button',{name:'Confirm',exact:true}).click();
  await expect(finalize).toHaveCount(0);
  await expect(page.getByRole('heading',{name:/Statutory review/i})).toBeVisible();
- expect(posts).toEqual([{path:'/api/payroll/run-fixture/finalize',body:{}}]);
+ expect(posts).toEqual([{path:'/api/payroll',body:{month:prior}},{path:'/api/payroll/run-fixture/finalize',body:{}}]);
+ await page.getByRole('button',{name:'Salary Payment Challan',exact:true}).click();
+ const challan=page.getByRole('dialog',{name:'Salary Payment Challan',exact:true});
+ await expect(challan.getByText('SAL-FIXTURE',{exact:true})).toBeVisible();
+ await challan.getByRole('button',{name:'Close dialog',exact:true}).click();
  await page.getByRole('button',{name:'Review bank payouts',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:/Review salary release/});
  await expect(dialog.getByText('••••1234',{exact:true})).toBeVisible();
@@ -63,5 +74,5 @@ test('HR separates payment settings and checks the exact batch before releasing 
  await checkbox.check();await approve.click();
  await expect(dialog.getByRole('alert')).toContainText('Payroll or bank details changed');
  await expect(approve).toBeDisabled();
- expect(posts[1]).toEqual({path:'/api/payroll/run-fixture/payout',body:{confirm:true,mode:'IMPS',expectedFingerprint:'a'.repeat(64)}});
+ expect(posts[2]).toEqual({path:'/api/payroll/run-fixture/payout',body:{confirm:true,mode:'IMPS',expectedFingerprint:'a'.repeat(64)}});
 });

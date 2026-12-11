@@ -5,7 +5,10 @@ import {MonthlyAttendance} from './monthly-attendance';
 import {AttendanceCorrections} from './attendance-corrections';
 import {useUrlTab} from './use-url-tab';
 import {PayrollOverview,PayrollEmployeeTable} from './payroll-overview';
-import {PayrollSettingsPage,TaxPanel} from './workforce-settings';
+import {PayrollSetupPage,TaxPanel} from './workforce-settings';
+import {isPayrollSetup,payrollSection,payrollSectionHref,payrollSetupSections} from '../payroll-navigation';
+import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import './payroll-workspace.css';
 import {PayrollReleaseDialog} from './payroll-release-dialog';
 import {PayrollFinalizeDialog} from './payroll-finalize-dialog';
 import {PayrollStatutoryReview} from './payroll-statutory-review';
@@ -136,22 +139,24 @@ export function AttendancePage(){
 }
 export function PayrollPage(){
  const{can,mutate,currency,session}=useApp();
- const q=useData('payroll'),rows:Row[]=q.data?.items??[];
  const restricted=['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(session.user.role);
+ const pathname=usePathname(),params=useSearchParams().toString(),router=useRouter();
+ const tab=payrollSection(params,restricted),setupSection=payrollSetupSections.find(section=>section.id===tab);
+ const setTab=(next:string)=>{if(next!==tab)router.push(payrollSectionHref(pathname,params,next))};
+ const q=useData('payroll',tab==='runs'),rows:Row[]=q.data?.items??[];
+ const [preparing,setPreparing]=useState(false);
  const timezone=session.company?.timezone??'Asia/Kolkata';
  const currentMonth=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit'}).format(new Date());
  const previousMonth=(()=>{const[y,m]=currentMonth.split('-').map(Number),d=new Date(Date.UTC(y,m-2,1));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`})();
- const[requestedTab,setTab]=useUrlTab('tab',restricted?['runs','tax']:['runs','payments','settings','rules','structures','reconciliation'],'runs');
- const tab=['rules','structures'].includes(requestedTab)?'settings':requestedTab;
  const[month,setMonth]=useState(previousMonth),[slipMonth,setSlipMonth]=useState(''),[detail,setDetail]=useState<Row|null>(null),[confirm,setConfirm]=useState<{row:Row;action:string}|null>(null),[removeRun,setRemoveRun]=useState<Row|null>(null),[adjust,setAdjust]=useState<Row|null>(null),[challanRun,setChallanRun]=useState<string|null>(null),[payout,setPayout]=useState<Row|null>(null),[manualEdit,setManualEdit]=useState<Row|null>(null),[manualReset,setManualReset]=useState<Row|null>(null);
  const selected=restricted?null:rows.find(r=>r.month===month)??null;
  const selectedStatus=String(selected?.status??'NOT_PREPARED');
  const payoutTarget=payout??(selectedStatus==='LOCKED'?selected:null);
- const payoutQ=useData(payoutTarget?`payroll/${payoutTarget.id}/payouts`:'payroll/disabled/payouts',!restricted&&!!payoutTarget);
+ const payoutQ=useData(payoutTarget?`payroll/${payoutTarget.id}/payouts`:'payroll/disabled/payouts',!restricted&&tab==='runs'&&!!payoutTarget);
  const monthLabel=(value:string)=>new Date(value+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
  const canPrepare=month<currentMonth;
  const finalized=selectedStatus==='LOCKED',reviewing=['REVIEW','APPROVED'].includes(selectedStatus),reopened=selectedStatus==='DRAFT';
- async function prepare(){await mutate('payroll','POST',{month});await q.refetch()}
+ async function prepare(){if(preparing||!canPrepare||finalized||!can('payroll','CREATE'))return;setPreparing(true);try{await mutate('payroll','POST',{month});await q.refetch()}catch{}finally{setPreparing(false)}}
  async function action(row:Row,name:string){await mutate(`payroll/${row.id}/${name}`,'POST',{});setConfirm(null);await q.refetch()}
 
 
@@ -174,24 +179,26 @@ export function PayrollPage(){
  const paymentState=(r:Row)=>{const p=payoutByEmployee.get(r.employeeId) as Row|undefined,s=String(p?.status??'').toUpperCase();if(finalized&&payoutQ.isLoading)return 'CHECKING';if(finalized&&payoutQ.error)return 'UNAVAILABLE';return p?['PAID','PROCESSED'].includes(s)?'PAID':['FAILED','REJECTED','REVERSED','CANCELLED'].includes(s)?'FAILED':s==='UNKNOWN'?'UNVERIFIED':s==='INITIATING'?'INITIATING':'PENDING':finalized?'PENDING':'NOT_STARTED'};
  const paidEmployees=items.filter((r:Row)=>paymentState(r)==='PAID').length,failedEmployees=items.filter((r:Row)=>paymentState(r)==='FAILED').length,pendingEmployees=items.filter((r:Row)=>['PENDING','NOT_STARTED','UNVERIFIED','INITIATING','CHECKING','UNAVAILABLE'].includes(paymentState(r))).length;
  const history=rows.slice().sort((a,b)=>String(a.month).localeCompare(String(b.month))).slice(-6);
- const maxHistory=Math.max(1,...history.map(r=>Number(r.totalGross??0)));
  const statusText=!selected?'Not prepared':reopened?'Attendance reopened':reviewing?'Ready for review':finalized?'Finalized':readable(selectedStatus);
  const statusBadge=!selected?'OPEN':reopened?'DRAFT':reviewing?'REVIEW':finalized?'FINALIZED':selectedStatus;
- const workflowStep=(n:number,title:string,desc:string,active:boolean,done:boolean)=><div className={`payroll-v2-step ${done?'done':''} ${active?'active':''}`}><span>{done?<Check size={15}/>:n}</span><div><strong>{title}</strong><small>{desc}</small></div></div>;
-
- const navigation=[['runs','Payroll'],...(can('payroll','MANAGE')?[['settings','Payroll Settings']]:[]),...(can('payroll')?[['payments','Payment Settings'],['reconciliation','Reconciliation']]:[])];
- return <><nav aria-label="Payroll sections" className="tabs payroll-top-tabs payroll-flow-tabs">{navigation.map(([key,label])=><button key={key} type="button" className={tab===key?'active':''} aria-current={tab===key?'page':undefined} onClick={()=>setTab(key)}>{label}</button>)}</nav>
- {tab==='payments'?can('payroll')?<CompanyPaymentSettings/>:<Empty title="Payment settings access required"/>:tab==='reconciliation'?can('payroll')?<PayoutReconciliation/>:<Empty title="Reconciliation access required"/>:tab==='settings'?<PayrollSettingsPage/>:<>
-  <div className="payroll-v4-head"><div><span>PAYROLL MANAGEMENT</span><h1>Payroll</h1></div><div className="payroll-v4-head-actions"><a className="btn payroll-v4-report" href="/reports">Reports</a><button className="btn payroll-v4-process" disabled={!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Plus size={17}/>Process Payroll</button></div></div>
+ const sections=[{id:'runs',label:'Payroll runs'},...(can('payroll')?[{id:'payments',label:'Payment Settings'},{id:'reconciliation',label:'Reconciliation'}]:[])];
+ const setupLinks=can('payroll','MANAGE')?payrollSetupSections:[];
+ const navButton=({id,label}:{id:string;label:string})=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>;
+ return <div className="payroll-workspace">
+ <header className="payroll-workspace-header"><div><span>COMPENSATION</span><h1>Payroll</h1></div>{tab==='runs'&&can('reports')&&<a className="btn secondary" href="/reports"><FileText size={16}/>Reports</a>}</header>
+ <nav aria-label="Payroll sections" className="panel payroll-workspace-nav">
+  <div className="payroll-nav-group" role="group" aria-label="Run and pay"><span>Run & pay</span><div className="payroll-nav-links">{sections.map(navButton)}</div></div>
+  {!!setupLinks.length&&<div className="payroll-nav-group" role="group" aria-label="Company payroll setup"><span>Company setup</span><div className="payroll-nav-links">{setupLinks.map(navButton)}</div></div>}
+ </nav>
+ {tab==='payments'?can('payroll')?<CompanyPaymentSettings/>:<Empty title="Payment settings access required"/>:tab==='reconciliation'?can('payroll')?<PayoutReconciliation/>:<Empty title="Reconciliation access required"/>:setupSection&&isPayrollSetup(tab)?<PayrollSetupPage section={tab}/>:<>
+  <div className="payroll-v2-controls panel"><label className="field compact"><span>Payroll month</span><input type="month" max={previousMonth} value={month} disabled={preparing} onChange={e=>{if(e.target.value)setMonth(e.target.value)}}/></label><div className="payroll-v2-controls-copy"><strong>{monthLabel(month)}</strong><span>{q.isLoading?'Loading run…':q.error?'Run status unavailable':statusText}</span></div><button className="btn primary" disabled={q.isLoading||!!q.error||preparing||!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Play size={16}/>{preparing?'Preparing…':reviewing?'Recalculate payroll':reopened?'Prepare again':'Prepare payroll'}</button></div>
   <PayrollOverview items={items} gross={payrollGross} net={payrollNet} paid={paidEmployees} pending={pendingEmployees} failed={failedEmployees} reviewing={reviewing} finalized={finalized} previousGross={rows.filter(r=>r.month<month).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]?.totalGross} currency={currency} onReview={()=>document.getElementById('payroll-employee-table')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})} onApprove={()=>{if(selected&&reviewing&&can('payroll','APPROVE'))setConfirm({row:selected,action:'finalize'})}} canApprove={can('payroll','APPROVE')}/>
-  <div className="payroll-v2-controls panel"><label className="field compact"><span>Payroll month</span><input type="month" max={previousMonth} value={month} onChange={e=>setMonth(e.target.value)}/></label><div className="payroll-v2-controls-copy"><strong>{monthLabel(month)}</strong><span>{canPrepare?'Completed month · safe to prepare':'Current/future month stays open for attendance'}</span></div><button className="btn primary" disabled={!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Play size={16}/>{selected&&reviewing?'Recalculate payroll':selected&&reopened?'Prepare again':'Prepare payroll'}</button></div>
   {!canPrepare&&<div className="notice"><CalendarDays size={18}/><p>Payroll is prepared only after a month ends. Current-month attendance remains open, so future days can never be counted as absence or salary loss.</p></div>}
   {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<>
-   {!selected?null:
+   {!selected?<div className="panel payroll-run-empty"><Empty title="No payroll run for this month" description={canPrepare?'Prepare payroll to review salaries before finalizing.':'Select a completed month to see or prepare its payroll.'}/></div>:
    <div className="panel payroll-v2-run">
     <div className="panel-heading payroll-v2-heading"><div><div className="payroll-v2-title-row"><h2>{monthLabel(selected.month)}</h2><Badge value={statusBadge}/></div><p>{items.length} employee(s) · Gross {currencyValue(selected.totalGross,currency)} · Net {currencyValue(selected.totalNet,currency)}</p></div><div className="card-actions payroll-v2-actions">
       {(reviewing||reopened)&&can('payroll','CREATE')&&<button className="btn secondary small" onClick={()=>setRemoveRun(selected)}><Trash2 size={15}/>Delete</button>}
-      {reviewing&&can('payroll','CREATE')&&<button className="btn secondary small" onClick={prepare}><RotateCcw size={15}/>Recalculate</button>}
       {(reviewing||finalized)&&can('payroll','APPROVE')&&<button className="btn secondary small" onClick={()=>setConfirm({row:selected,action:'reopen'})}><RotateCcw size={15}/>Reopen & edit</button>}
       {reviewing&&can('payroll','APPROVE')&&<button className="btn primary small" onClick={()=>setConfirm({row:selected,action:'finalize'})}><LockKeyhole size={15}/>Finalize payroll</button>}
       {finalized&&can('payroll','APPROVE')&&<button className="btn primary small" onClick={()=>setPayout(selected)}><Send size={15}/>Review bank payouts</button>}
@@ -203,7 +210,7 @@ export function PayrollPage(){
     {finalized&&<div className="payroll-v2-final-actions"><button className="btn secondary" disabled={!can('payroll','EXPORT')} onClick={()=>setChallanRun(selected.id)}><FileText size={16}/>Salary Payment Challan</button>{can('payroll','EXPORT')&&<a className="btn secondary" href={`/api/reports/bank-payout?runId=${selected.id}`}><Download size={16}/>Bank payout CSV</a>}<button className="btn secondary" onClick={()=>setDetail(selected)}><Printer size={16}/>Payslip details</button></div>}
    </div>}
    {finalized&&payoutQ.error&&<Failure error={payoutQ.error}/>}
-   {finalized&&selected&&!restricted&&<PayrollStatutoryReview run={selected} items={items} currency={currency} onSettings={can('payroll','MANAGE')?()=>setTab('settings'):undefined}/>}
+   {finalized&&selected&&!restricted&&<PayrollStatutoryReview run={selected} items={items} currency={currency} onSettings={can('payroll','MANAGE')?()=>setTab('statutory'):undefined}/>}
    {finalized&&selected&&!restricted&&<PayrollPaymentCenter run={selected} onChanged={()=>{void payoutQ.refetch();void q.refetch()}}/>}
    {can('payroll','EXPORT')&&can('reports','EXPORT')&&<div className="panel payroll-v4-export"><div><small>PAYROLL DATA</small><h3>Export payroll reports</h3></div><div className="export-format-group"><a className="btn secondary export-icon-only" href="/api/reports/payroll?format=csv" title="Download Payroll CSV" aria-label="Download Payroll CSV"><FileText size={17}/></a><a className="btn secondary export-icon-only" href="/api/reports/payroll?format=xlsx" title="Download Payroll Excel" aria-label="Download Payroll Excel"><Sheet size={17}/></a><a className="btn secondary export-icon-only" href="/api/reports/payroll?format=pdf" title="Download Payroll PDF" aria-label="Download Payroll PDF"><FileDown size={17}/></a></div></div>}
    {rows.length>0&&<div className="panel payroll-v2-history"><div className="panel-heading"><div><h2>Payroll history</h2></div></div><div className="payroll-v2-history-list">{rows.map(r=><button key={r.id} className={r.month===month?'active':''} onClick={()=>setMonth(r.month)}><span><strong>{monthLabel(r.month)}</strong><small>{r.items?.length??0} employee(s)</small></span><span><Badge value={r.status==='LOCKED'?'FINALIZED':r.status}/><strong>{currencyValue(r.totalNet??0,currency)}</strong></span></button>)}</div></div>}
@@ -220,7 +227,7 @@ export function PayrollPage(){
  {payout&&<PayrollReleaseDialog run={payout} defaultMode={payoutQ.data?.config?.mode} onClose={()=>setPayout(null)} onChanged={()=>{void payoutQ.refetch();void q.refetch()}} onSettings={can('payroll')?()=>{setPayout(null);setTab('payments')}:undefined}/>}
 
  {adjust&&<Modal title="Create payroll adjustment" onClose={()=>setAdjust(null)}><RecordForm fields={[{key:'employeeId',label:'Employee',source:'employees',type:'select',required:true},{key:'targetMonth',label:'Apply in later month',type:'month',required:true},{key:'amount',label:'Adjustment amount (negative for recovery)',type:'money',required:true},{key:'reason',label:'Reason',type:'textarea',required:true}]} onCancel={()=>setAdjust(null)} onSave={async body=>{await mutate('payroll-adjustments','POST',{...body,originalRunId:adjust.id});setAdjust(null)}}/></Modal>}
- </>;
+ </div>;
 }
 function WalletIcon(){return <span className="rupee-symbol">₹</span>}
 export function CalendarPage(){

@@ -19,3 +19,17 @@ test('return navigation rejects external URLs, auth loops and cross-portal pages
 test('invalid or newly restricted tabs fall back to permitted sections',()=>{
  assert.equal(selectedUrlTab('tab=rules','tab',['live'],'live'),'live');assert.equal(selectedUrlTab('tab=history','tab',['overview','history'],'overview'),'history');assert.equal(selectedUrlTab('','tab',['overview','history'],'overview'),'overview');
 });
+
+import {payrollSection,payrollSectionHref,payrollSetupSections} from '../../packages/payroll-navigation';
+test('payroll links resolve old bookmarks without overriding new direct selections',()=>{
+ assert.equal(payrollSection('tab=settings&payrollTab=tax',false),'income-tax');
+ assert.equal(payrollSection('tab=payments&payrollSection=settings&payrollTab=statutory',false),'statutory');
+ assert.equal(payrollSection('tab=structures',false),'structure');
+ assert.equal(payrollSection('tab=payments&payrollTab=statutory',false),'payments');
+ assert.equal(payrollSection('tab=rules',false),'rules');
+ for(const section of payrollSetupSections)assert.equal(payrollSection('tab='+section.id,false),section.id);
+ assert.equal(payrollSection('tab=payments',true),'runs');
+ assert.equal(payrollSection('tab=income-tax',true),'runs');
+ assert.equal(payrollSection('tab=tax',true),'tax');
+ assert.equal(payrollSectionHref('/payroll','tab=settings&payrollTab=tax&payrollSection=settings&proxy=1','payments'),'/payroll?tab=payments&proxy=1');
+});
