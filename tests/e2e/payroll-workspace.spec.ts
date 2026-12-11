@@ -32,18 +32,27 @@ test('payroll exposes all seven setup views directly and preserves existing sett
  await expect(nav.getByRole('button',{name:'Payroll Settings',exact:true})).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Deductions & Statutory',exact:true})).toBeVisible();
  await page.reload();await expect(page.getByRole('heading',{name:'Deductions',exact:true})).toBeVisible();
- const group=nav.getByRole('group',{name:'Company payroll setup'});
+ await expect(nav.getByRole('group')).toHaveCount(0);
+ await expect(nav.getByRole('button')).toHaveCount(10);
+ const measure=async()=>nav.evaluate(el=>{
+  const buttons=Array.from(el.querySelectorAll('button')),first=buttons[0].getBoundingClientRect(),last=buttons.at(-1)!.getBoundingClientRect(),bar=el.getBoundingClientRect();
+  return {oneLine:buttons.every(button=>Math.abs(button.getBoundingClientRect().top-first.top)<1),scrollable:el.scrollWidth>el.clientWidth,lastVisible:last.left>=bar.left&&last.right<=bar.right+1};
+ });
+ expect(await measure()).toMatchObject({oneLine:true,scrollable:true});
  const headings=['Company & Payslip','Salary Structure','Deductions & Statutory','Income Tax & IDs','Payroll Rules','Employee Salaries','Pay Items'];
  for(const label of headings){
-  const link=group.getByRole('button',{name:label,exact:true});
+  const link=nav.getByRole('button',{name:label,exact:true});
   await link.click();
   await expect(link).toHaveAttribute('aria-current','page');
   await expect(page.locator('.payroll-setup-header').getByRole('heading',{name:label,exact:true})).toBeVisible();
-  expect(await group.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  expect(await measure()).toMatchObject({oneLine:true,scrollable:true});
  }
+ await expect.poll(async()=> (await measure()).lastVisible).toBe(true);
+ await page.reload();
+ await expect.poll(async()=> (await measure()).lastVisible).toBe(true);
  await page.goBack();
  await expect(page.locator('.payroll-setup-header').getByRole('heading',{name:'Employee Salaries'})).toBeVisible();
- await group.getByRole('button',{name:'Company & Payslip',exact:true}).click();
+ await nav.getByRole('button',{name:'Company & Payslip',exact:true}).click();
  const legal=page.getByLabel('Legal company name');
  await expect(legal).toHaveValue('Fixture Company');
  await legal.fill('Updated Fixture Company');
@@ -55,7 +64,7 @@ test('payroll exposes all seven setup views directly and preserves existing sett
  await expect(legal).toHaveValue('Updated Fixture Company');
  for(const width of [320,1280]){
   await page.setViewportSize({width,height:860});
-  expect(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  expect((await measure()).oneLine).toBe(true);
  }
  await nav.getByRole('button',{name:'Payment Settings',exact:true}).click();
  await expect(page.getByRole('group',{name:'Direct salary payouts'})).toBeVisible();

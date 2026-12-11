@@ -2,15 +2,11 @@
 .payroll-workspace-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .payroll-workspace-header span{display:block;font-size:.68rem;letter-spacing:.12em;font-weight:700;color:#59417d}
 .payroll-workspace-header h1{margin:3px 0 0;line-height:1.15;font-size:clamp(1.65rem,3vw,2.2rem);color:#211735}
-.payroll-workspace-nav{padding:6px 16px;margin-bottom:20px;min-width:0}
-.payroll-nav-group{display:grid;grid-template-columns:7.5rem minmax(0,1fr);align-items:start;gap:8px;padding:9px 0}
-.payroll-nav-group+.payroll-nav-group{border-top:1px solid #ede7f4}
-.payroll-nav-group>span{padding-top:12px;color:#59677c;font-size:.76rem;font-weight:700}
-.payroll-nav-links{min-width:0;display:flex;gap:4px 6px;flex-wrap:wrap}
-.payroll-nav-links button{border:1px solid transparent;border-radius:8px;background:transparent;text-align:left;color:#55466b;font:inherit;font-size:.81rem;font-weight:600;line-height:1.35;min-height:40px;padding:8px 11px;max-width:100%;cursor:pointer}
-.payroll-nav-links button:hover{background:#f7f3fc;color:#492683}
-.payroll-nav-links button[aria-current="page"]{background:#efe6fc;color:#512092;border-color:#ddd0f5}
-.payroll-nav-links button:focus-visible{outline:2px solid #7849bf;outline-offset:2px}
+.payroll-workspace-nav{display:flex;align-items:center;flex-flow:row nowrap;gap:3px;padding:6px 8px;margin-bottom:20px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#bea9d7 transparent;scroll-padding-inline:8px}
+.payroll-workspace-nav button{flex:0 0 auto;white-space:nowrap;border:1px solid transparent;border-radius:8px;background:transparent;color:#55466b;font:inherit;font-size:.8rem;font-weight:600;line-height:1.35;min-height:43px;padding:8px clamp(7px,.7vw,11px);cursor:pointer}
+.payroll-workspace-nav button:hover{background:#f7f3fc;color:#492683}
+.payroll-workspace-nav button[aria-current="page"]{background:#efe6fc;color:#512092;border-color:#ddd0f5}
+.payroll-workspace-nav button:focus-visible{outline:2px solid #7849bf;outline-offset:-2px}
 .payroll-setup-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:17px 20px}
 .payroll-setup-header h2{margin:0;color:#241936;font-size:1.125rem}
 .payroll-setup-header p{color:#59677c;margin:5px 0 0}
@@ -18,4 +14,4 @@
 .payroll-setup-view .wf-note{margin:0;padding:10px 13px}
 .payroll-setup-view .table-scroll,.payroll-workspace .hr-operations .table-scroll{width:100%;overflow:auto}
 .payroll-run-empty{margin-bottom:18px}
-@media(max-width:700px){.payroll-workspace-nav{padding:5px 12px}.payroll-nav-group{grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 0}.payroll-nav-group>span{padding-top:0}.payroll-nav-links button{min-height:44px;padding:7px 9px}.payroll-setup-header{padding:14px 16px}.payroll-setup-header .field{flex:1 1 100%}}
+@media(max-width:700px){.payroll-workspace-nav button{min-height:44px}.payroll-setup-header{padding:14px 16px}.payroll-setup-header .field{flex:1 1 100%}}

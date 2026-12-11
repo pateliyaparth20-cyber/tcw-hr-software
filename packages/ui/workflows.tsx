@@ -14,7 +14,7 @@ import {PayrollFinalizeDialog} from './payroll-finalize-dialog';
 import {PayrollStatutoryReview} from './payroll-statutory-review';
 import {PayoutReconciliation} from './hr-operations';
 import {manualSalary} from '../payroll-engine/manual';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Plus,Download,FileText,Sheet,FileDown,ChevronLeft,ChevronRight,CalendarDays,Clock3,UserCheck,Monitor,LockKeyhole,Play,Check,Printer,Activity,ArrowUpRight,Send,Trash2,RotateCcw,Users,Search,BarChart3,PieChart,Timer,RefreshCw,X,Eye,ClipboardCheck} from 'lucide-react';
 import {useApp,useData,api,PageTitle,Stat,Table,Modal,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,currencyValue,displayDate} from './core';
 import {Row,Field,readable} from './config';
@@ -142,6 +142,14 @@ export function PayrollPage(){
  const restricted=['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(session.user.role);
  const pathname=usePathname(),params=useSearchParams().toString(),router=useRouter();
  const tab=payrollSection(params,restricted),setupSection=payrollSetupSections.find(section=>section.id===tab);
+ const payrollNav=useRef<HTMLElement>(null);
+ useEffect(()=>{
+  const nav=payrollNav.current,active=nav?.querySelector('[aria-current="page"]');
+  if(!nav||!active)return;
+  const viewport=nav.getBoundingClientRect(),item=active.getBoundingClientRect(),inset=8;
+  if(item.left<viewport.left+inset)nav.scrollLeft+=item.left-viewport.left-inset;
+  else if(item.right>viewport.right-inset)nav.scrollLeft+=item.right-viewport.right+inset;
+ },[tab]);
  const setTab=(next:string)=>{if(next!==tab)router.push(payrollSectionHref(pathname,params,next))};
  const q=useData('payroll',tab==='runs'),rows:Row[]=q.data?.items??[];
  const [preparing,setPreparing]=useState(false);
@@ -186,10 +194,7 @@ export function PayrollPage(){
  const navButton=({id,label}:{id:string;label:string})=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>;
  return <div className="payroll-workspace">
  <header className="payroll-workspace-header"><div><span>COMPENSATION</span><h1>Payroll</h1></div>{tab==='runs'&&can('reports')&&<a className="btn secondary" href="/reports"><FileText size={16}/>Reports</a>}</header>
- <nav aria-label="Payroll sections" className="panel payroll-workspace-nav">
-  <div className="payroll-nav-group" role="group" aria-label="Run and pay"><span>Run & pay</span><div className="payroll-nav-links">{sections.map(navButton)}</div></div>
-  {!!setupLinks.length&&<div className="payroll-nav-group" role="group" aria-label="Company payroll setup"><span>Company setup</span><div className="payroll-nav-links">{setupLinks.map(navButton)}</div></div>}
- </nav>
+ <nav ref={payrollNav} aria-label="Payroll sections" className="panel payroll-workspace-nav">{[...sections,...setupLinks].map(navButton)}</nav>
  {tab==='payments'?can('payroll')?<CompanyPaymentSettings/>:<Empty title="Payment settings access required"/>:tab==='reconciliation'?can('payroll')?<PayoutReconciliation/>:<Empty title="Reconciliation access required"/>:setupSection&&isPayrollSetup(tab)?<PayrollSetupPage section={tab}/>:<>
   <div className="payroll-v2-controls panel"><label className="field compact"><span>Payroll month</span><input type="month" max={previousMonth} value={month} disabled={preparing} onChange={e=>{if(e.target.value)setMonth(e.target.value)}}/></label><div className="payroll-v2-controls-copy"><strong>{monthLabel(month)}</strong><span>{q.isLoading?'Loading run…':q.error?'Run status unavailable':statusText}</span></div><button className="btn primary" disabled={q.isLoading||!!q.error||preparing||!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Play size={16}/>{preparing?'Preparing…':reviewing?'Recalculate payroll':reopened?'Prepare again':'Prepare payroll'}</button></div>
   <PayrollOverview items={items} gross={payrollGross} net={payrollNet} paid={paidEmployees} pending={pendingEmployees} failed={failedEmployees} reviewing={reviewing} finalized={finalized} previousGross={rows.filter(r=>r.month<month).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]?.totalGross} currency={currency} onReview={()=>document.getElementById('payroll-employee-table')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})} onApprove={()=>{if(selected&&reviewing&&can('payroll','APPROVE'))setConfirm({row:selected,action:'finalize'})}} canApprove={can('payroll','APPROVE')}/>
