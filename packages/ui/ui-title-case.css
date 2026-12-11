@@ -1,0 +1,30 @@
+/* Presentation only. Never run Title Case through submitted values or API data. */
+html[lang="en"] body :where(
+  h1,h2,h3,h4,h5,h6,legend,th,dt,
+  .breadcrumb,.nav-group-label,.sidebar .nav-item,.sidebar-bottom a,
+  .employee-desktop-nav a,.employee-more-links > :is(a,button),
+  .workspace-fab-dock .dock-link,.nav-dock-item,.mobile-dock-item,.entry-legal a,.entry-install-link,
+  .btn,.text-button,[role="tab"],[role="menuitem"],
+  nav[aria-label="Payroll sections"] button,.tabs > :is(a,button),
+  .field > span:first-child,label:has(:is(input,select,textarea)),.entry-section-heading,
+  .record-form-section legend,.badge
+) {
+  text-transform:capitalize !important;
+}
+
+/* A control's value, a code sample and a person's or company's name are not UI copy. */
+html[lang="en"] body :is(
+  input,select,option,textarea,pre,code,kbd,samp,[contenteditable="true"],
+  [data-ui-verbatim],[data-ui-verbatim] *,label small,label .form-help,
+  .profile-top h2,.my-profile-identity h2,.pd-profile-head h2,.pd-card h3,
+  .employee-home-person h1,.platform-hero-user h1,.company-profile-v2-banner h2,
+  .timeoff-v3-detail-person h3,.hr-salary-detail .row-between h2,
+  .es-company h3,.salary-challan-heading h2,.trial-detail-head h3,.sales-card h3,
+  .drive-file-copy h3,.performance-detail h3,.field-visit-card-head h3,
+  .support-ticket-main h3,.support-detail-title h2,.calendar-readonly-event h3,
+  .org-card h3,.shift-v3-card-title h3,.pipeline-card h4,.record-card h3,
+  .appraisal-title-row h2,.update-panel.update-next h4,
+  .pc-plan-name h2,.co-plan h2,.tp-plan-item h2,.tp-activated-plan h3
+) {
+  text-transform:none !important;
+}
