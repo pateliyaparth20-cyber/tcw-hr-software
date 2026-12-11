@@ -68,7 +68,7 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
   const selected=selectedId?rows.find(r=>r.id===selectedId)??null:null;
 
   const balanceYear=selected?new Date(selected.startDate).getUTCFullYear():new Date().getUTCFullYear();
-  const balanceQuery=useData('leave/balances?employeeId='+encodeURIComponent(selected?.employeeId??'')+'&year='+balanceYear,!!selected&&can('leave'));
+  const balanceQuery=useData('leave/balances?employeeId='+encodeURIComponent(selected?.employeeId??'')+'&year='+balanceYear,!!selected&&selected.canCancel!==false&&can('leave'));
   const resetFilters=()=>{setStatus('ALL');setSearch('');setLeaveTypeFilter('');setYearFilter('');setSort('RECENT');setPage(1)};
   useEffect(()=>{setPage(1)},[status,search,leaveTypeFilter,yearFilter,sort]);
   useEffect(()=>{
@@ -153,9 +153,9 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
   const totalLeaveBalance=balanceReady?balances.reduce((n,b)=>n+Number(b.remaining??0),0):'—';
 
   const selectedIsSelf=!!selected&&selected.employeeId===session.user.employeeId;
-  const canApproveSelected=!!selected&&selected.status==='PENDING'&&!selectedIsSelf&&can('leave','APPROVE');
-  const canRejectSelected=!!selected&&selected.status==='PENDING'&&!selectedIsSelf&&can('leave','REJECT');
-  const canCancelSelected=!!selected&&['PENDING','APPROVED'].includes(String(selected.status))&&(selectedIsSelf?can('leave','CREATE'):can('leave','EDIT'));
+  const canApproveSelected=!!selected&&selected.status==='PENDING'&&!selectedIsSelf&&(selected.canApprove??can('leave','APPROVE'));
+  const canRejectSelected=!!selected&&selected.status==='PENDING'&&!selectedIsSelf&&(selected.canReject??can('leave','REJECT'));
+  const canCancelSelected=!!selected&&selected.canCancel!==false&&['PENDING','APPROVED'].includes(String(selected.status))&&(selectedIsSelf?can('leave','CREATE'):can('leave','EDIT'));
 
   return <div className="timeoff-v3 timeoff-v4">
     <div className="timeoff-v3-head">
@@ -224,9 +224,9 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
                       ><MoreHorizontal size={20}/></button>
                       {actionMenu?.id===row.id&&(()=>{
                         const rowIsSelf=row.employeeId===session.user.employeeId;
-                        const approve=row.status==='PENDING'&&!rowIsSelf&&can('leave','APPROVE');
-                        const reject=row.status==='PENDING'&&!rowIsSelf&&can('leave','REJECT');
-                        const cancel=['PENDING','APPROVED'].includes(String(row.status))&&(rowIsSelf?can('leave','CREATE'):can('leave','EDIT'));
+                        const approve=row.status==='PENDING'&&!rowIsSelf&&(row.canApprove??can('leave','APPROVE'));
+                        const reject=row.status==='PENDING'&&!rowIsSelf&&(row.canReject??can('leave','REJECT'));
+                        const cancel=row.canCancel!==false&&['PENDING','APPROVED'].includes(String(row.status))&&(rowIsSelf?can('leave','CREATE'):can('leave','EDIT'));
                         return <div
                           id={`timeoff-actions-menu-${row.id}`}
                           className="timeoff-v3-actions-menu"
@@ -296,6 +296,7 @@ export function TimeOffDashboard({onOpenPolicies}:{onOpenPolicies?:()=>void}){
             </div>
           </section>
 
+          {selected.status==='PENDING'&&selected.approvalRouting?.status==='PENDING'&&<p className="timeoff-v4-balance-note">{selected.approvalRouting.source==='BACKUP'?'Waiting For Backup Approval':selected.approvalRouting.source==='HR_QUEUE'?'Waiting For HR Review':'Waiting For Assigned Approval'}</p>}
           {(canApproveSelected||canRejectSelected||canCancelSelected)&&<div className="timeoff-v3-review-actions">
             {canApproveSelected&&<button className="btn timeoff-v3-approve" onClick={()=>setReview({row:selected,decision:'APPROVED'})}><Check size={19}/>Approve</button>}
             {canRejectSelected&&<button className="btn danger timeoff-v3-reject" onClick={()=>setReview({row:selected,decision:'REJECTED'})}><X size={19}/>Reject</button>}
