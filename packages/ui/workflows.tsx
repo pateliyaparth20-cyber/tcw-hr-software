@@ -5,6 +5,7 @@ import {MonthlyAttendance} from './monthly-attendance';
 import {AttendanceCorrections} from './attendance-corrections';
 import {useUrlTab} from './use-url-tab';
 import {PayrollOverview,PayrollEmployeeTable} from './payroll-overview';
+import {PayrollPreCheck} from './payroll-pre-check';
 import {PayrollSetupPage,TaxPanel} from './workforce-settings';
 import {isPayrollSetup,payrollSection,payrollSectionHref,payrollSetupSections} from '../payroll-navigation';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
@@ -93,7 +94,8 @@ function AttendanceDailyTable({rows,employeeRecord,employeeName,attendanceTimezo
 }
 export function AttendancePage(){
  const{can,mutate,session}=useApp();const employeeSelf=session.user.role==='EMPLOYEE',browserTimezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',attendanceTimezone=session.company?.timezone??browserTimezone,attendanceToday=new Intl.DateTimeFormat('en-CA',{timeZone:attendanceTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const[tab,setTab]=useUrlTab('tab',['attendance','monthly','corrections',...(can('shifts')?['shifts']:[])],'attendance'),[open,setOpen]=useState(false),[faceOpen,setFaceOpen]=useState(false),[removeAttendance,setRemoveAttendance]=useState<Row|null>(null),[viewAttendance,setViewAttendance]=useState<Row|null>(null),[correctAttendance,setCorrectAttendance]=useState<Row|null>(null),[selectedDates,setSelectedDates]=useState<{from:string;to:string}|null>(null),[month,setMonth]=useState(attendanceToday.slice(0,7)),[employeeSearch,setEmployeeSearch]=useState(''),[statusFilter,setStatusFilter]=useState(''),[page,setPage]=useState(1),[removeMonth,setRemoveMonth]=useState(false);
+ const linkedMonth=useSearchParams().get('month')??'';
+ const[tab,setTab]=useUrlTab('tab',['attendance','monthly','corrections',...(can('shifts')?['shifts']:[])],'attendance'),[open,setOpen]=useState(false),[faceOpen,setFaceOpen]=useState(false),[removeAttendance,setRemoveAttendance]=useState<Row|null>(null),[viewAttendance,setViewAttendance]=useState<Row|null>(null),[correctAttendance,setCorrectAttendance]=useState<Row|null>(null),[selectedDates,setSelectedDates]=useState<{from:string;to:string}|null>(null),[month,setMonth]=useState(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(linkedMonth)?linkedMonth:attendanceToday.slice(0,7)),[employeeSearch,setEmployeeSearch]=useState(''),[statusFilter,setStatusFilter]=useState(''),[page,setPage]=useState(1),[removeMonth,setRemoveMonth]=useState(false);
  const {from,to}=selectedDates??{from:attendanceToday,to:attendanceToday};
  const showingToday=from===attendanceToday&&to===attendanceToday;
  const todayOutsideRange=attendanceToday<from||attendanceToday>to;
@@ -208,6 +210,7 @@ export function PayrollPage(){
   <PayrollOverview items={items} gross={payrollGross} net={payrollNet} paid={paidEmployees} pending={pendingEmployees} failed={failedEmployees} reviewing={reviewing} finalized={finalized} previousGross={rows.filter(r=>r.month<month).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]?.totalGross} currency={currency} onReview={()=>document.getElementById('payroll-employee-table')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})} onApprove={()=>{if(selected&&reviewing&&can('payroll','APPROVE'))setConfirm({row:selected,action:'finalize'})}} canApprove={can('payroll','APPROVE')}/>
   {!canPrepare&&<div className="notice"><CalendarDays size={18}/><p>Payroll is prepared only after a month ends. Current-month attendance remains open, so future days can never be counted as absence or salary loss.</p></div>}
   {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<>
+   {can('payroll')&&canPrepare&&!finalized&&<PayrollPreCheck key={month} month={month} runId={selected?.id??null}/>}
    {!selected?<div className="panel payroll-run-empty"><Empty title="No payroll run for this month" description={canPrepare?'Prepare payroll to review salaries before finalizing.':'Select a completed month to see or prepare its payroll.'}/></div>:
    <div className="panel payroll-v2-run">
     <div className="panel-heading payroll-v2-heading"><div><div className="payroll-v2-title-row"><h2>{monthLabel(selected.month)}</h2><Badge value={statusBadge}/></div><p>{items.length} employee(s) · Gross {currencyValue(selected.totalGross,currency)} · Net {currencyValue(selected.totalNet,currency)}</p></div><div className="card-actions payroll-v2-actions">

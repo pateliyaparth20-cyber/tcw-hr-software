@@ -1,0 +1,23 @@
+.payroll-pre-check{padding:clamp(14px,2vw,24px);margin:0 0 18px;min-width:0}
+.payroll-pre-check-heading,.payroll-pre-check-heading>div{display:flex;align-items:center;gap:12px;min-width:0}
+.payroll-pre-check-heading{justify-content:space-between;flex-wrap:wrap}
+.payroll-pre-check-heading h2{margin:0;font-size:1.125rem;line-height:1.4}
+.payroll-pre-check-heading p,.payroll-pre-check-message{margin:3px 0 0;color:var(--muted,#5f6d83);font-size:.875rem}
+.payroll-pre-check-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#f1eafd;color:#6234ac;flex:none}
+.payroll-pre-check-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;margin:16px 0 10px}
+.payroll-pre-check-stats>div{border:1px solid var(--line,#e4dfed);border-radius:10px;padding:10px 12px;min-width:0}
+.payroll-pre-check-stats dt{font-size:.8rem;color:var(--muted,#5f6d83)}
+.payroll-pre-check-stats dd{margin:3px 0 0;font-weight:700;font-size:1.125rem}
+.payroll-pre-check-stats a,.payroll-pre-check-employee-link{display:inline-flex;align-items:center;gap:4px;color:var(--primary,#6134ad);font-weight:600;font-size:.8rem;margin-top:4px}
+.payroll-pre-check-message{padding-top:8px}
+.payroll-pre-check-list,.payroll-pre-check-flags{list-style:none;padding:0;margin:0}
+.payroll-pre-check-list>li{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1fr) minmax(0,1.8fr);gap:10px;align-items:start;border-top:1px solid var(--line,#e4dfed);padding:12px 0;overflow-wrap:anywhere}
+.payroll-pre-check-list{margin-top:12px}
+.payroll-pre-check-person,.payroll-pre-check-pay{display:grid;gap:2px;min-width:0;font-size:.875rem}
+.payroll-pre-check-person small{color:var(--muted,#5f6d83)}
+.payroll-pre-check-pay span{width:fit-content;padding:2px 6px;border-radius:4px;font-size:.75rem;font-weight:700}
+.payroll-pre-check-pay .increase{color:#166247;background:#e7f5ed}
+.payroll-pre-check-pay .decrease{color:#923523;background:#fff0e9}
+.payroll-pre-check-flags{display:flex;flex-wrap:wrap;gap:4px 9px;font-size:.8rem;color:var(--muted,#5f6d83)}
+.payroll-pre-check-more{margin-top:6px}
+@media(max-width:700px){.payroll-pre-check-list>li{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.payroll-pre-check-flags{grid-column:1/-1}}
