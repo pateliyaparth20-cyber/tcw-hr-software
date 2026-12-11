@@ -15,3 +15,63 @@
 .payroll-setup-view .table-scroll,.payroll-workspace .hr-operations .table-scroll{width:100%;overflow:auto}
 .payroll-run-empty{margin-bottom:18px}
 @media(max-width:700px){.payroll-workspace-nav button{min-height:44px}.payroll-setup-header{padding:14px 16px}.payroll-setup-header .field{flex:1 1 100%}}
+
+/* Payroll grids: neutral square cells and consistent column alignment. */
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll){
+ min-height:0!important;border:1px solid #dde3ec;border-radius:0;background:#fff;padding-bottom:0;
+}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) :is(th,td){
+ padding:11px 13px;line-height:1.35;vertical-align:middle;border:0;border-inline-end:1px solid #e4e8ef;border-block-end:1px solid #e4e8ef;
+}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) :is(th,td):last-child{border-inline-end:0}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) tr:last-child>td{border-block-end:0}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) th{
+ background:#f4f6f9!important;color:#34445b!important;box-shadow:none!important;
+ font-size:.79rem;font-weight:700;letter-spacing:normal;white-space:nowrap;text-align:start;
+}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) td{
+ color:#26364c;font-size:.875rem;background:#fff;
+}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) :is(.col-amount,.col-ctc,.col-gross,.col-deductions,.col-net,.numeric){
+ text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+html body .payroll-workspace :is(.table-scroll,.py-table-scroll) :is(.col-actions,.py-actions-col){text-align:end;white-space:nowrap}
+.payroll-workspace .row-actions>button+button{margin-inline-start:4px}
+.payroll-person-label{display:grid;gap:3px;min-width:9rem;overflow-wrap:anywhere}
+.payroll-person-label strong{font-size:.875rem;font-weight:650;color:#26364c}
+.payroll-person-label small{color:#586980;font-size:.75rem;font-variant-numeric:tabular-nums}
+
+.payroll-items-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.payroll-items-note{margin:10px 0 14px;color:#536279}
+.payroll-table-empty{margin:0;padding:16px;color:#536279;border:1px solid #dde3ec;border-top:0}
+.payroll-pay-items table{min-width:690px}
+html body .payroll-workspace .payroll-month-field{width:min(100%,13rem);min-width:0;margin:0;gap:5px}
+html body .payroll-workspace .payroll-v2-controls .payroll-month-field{flex:0 0 auto}
+html body .payroll-workspace .payroll-month-field>span{color:#34445b;font-size:.82rem;font-weight:650}
+html body :is(.payroll-workspace,.wf-editor-dialog) :is(.field,form) :is(input[type="date"],input[type="month"],input[type="datetime-local"]){
+ --module-field-radius:4px;min-height:42px;border-radius:4px!important;background:#fff!important;
+}
+html body .payroll-workspace .payroll-month-field>input[type="month"]{width:100%;border-radius:4px!important;background:#fff!important;border-color:#cdd6e3!important;box-shadow:none!important}
+html body .payroll-workspace .payroll-month-field>input:hover{border-color:#adb9ca!important}
+html body .payroll-workspace .payroll-month-field>input:focus-visible{outline:2px solid #7849bf!important;outline-offset:2px}
+.payroll-workspace .payroll-month-field input::-webkit-calendar-picker-indicator:hover{background-color:transparent;filter:invert(22%) sepia(82%) saturate(2100%) hue-rotate(255deg)}
+
+html body :is(.payroll-workspace,.wf-editor-dialog) :is(.payroll-icon-action,.py-row-menu-trigger,.export-icon-only,.icon-button){
+ display:inline-grid;place-items:center;inline-size:40px;block-size:40px;min-height:0;padding:0;
+ border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;transform:none!important;
+ color:#53657d;vertical-align:middle;cursor:pointer;
+}
+html body :is(.payroll-workspace,.wf-editor-dialog) :is(.payroll-icon-action,.py-row-menu-trigger,.export-icon-only,.icon-button):is(:hover,:focus-visible,[aria-expanded="true"]):not(:disabled){
+ color:#6d28d9!important;
+}
+html body .payroll-workspace .payroll-icon-action.delete:is(:hover,:focus-visible){color:#b42318!important}
+html body :is(.payroll-workspace,.wf-editor-dialog) :is(.payroll-icon-action,.py-row-menu-trigger,.export-icon-only,.icon-button):focus-visible{
+ outline:2px solid #7849bf!important;outline-offset:-2px;
+}
+html body .payroll-workspace :is(.py-person,.py-table-footer button):hover{background:transparent}
+html body .payroll-workspace .py-person:hover>svg:last-child{color:#6d28d9}
+@media(max-width:700px){
+ html body .payroll-workspace .payroll-month-field{width:min(100%,13rem);flex:0 1 auto}
+ html body .payroll-workspace :is(.payroll-icon-action,.py-row-menu-trigger,.export-icon-only,.icon-button){inline-size:44px;block-size:44px}
+}
+@media(max-width:390px){.payroll-items-toolbar .btn{width:100%}}

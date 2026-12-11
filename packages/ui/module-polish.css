@@ -23,7 +23,7 @@
 .navigation-design :is(.workspace-main,.employee-app-main) .empty-state{padding:42px 24px;line-height:1.6}
 .navigation-design :is(.workspace-main,.employee-app-main) .record-card{padding:22px}
 .navigation-design :is(.workspace-main,.employee-app-main) .record-card h3{letter-spacing:-.015em;line-height:1.4}
-.navigation-design :is(.workspace-main,.employee-app-main) :is(.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea){border-radius:12px!important;border-color:var(--module-border);line-height:1.5}
+.navigation-design :is(.workspace-main,.employee-app-main) :is(.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea){border-radius:var(--module-field-radius,12px)!important;border-color:var(--module-border);line-height:1.5}
 .navigation-design :is(.workspace-main,.employee-app-main) :is(.field input,.field select,.field textarea):focus-visible{outline:2px solid #b69afa;outline-offset:2px}
 .navigation-design :is(.workspace-main,.employee-app-main) .field>span{line-height:1.5}
 @media(max-width:650px){

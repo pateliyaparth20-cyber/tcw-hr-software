@@ -6,6 +6,7 @@ import {AttendanceCorrections} from './attendance-corrections';
 import {useUrlTab} from './use-url-tab';
 import {PayrollOverview,PayrollEmployeeTable} from './payroll-overview';
 import {PayrollPreCheck} from './payroll-pre-check';
+import {PayrollMonthField,payrollMonthLabel} from './payroll-controls';
 import {PayrollSetupPage,TaxPanel} from './workforce-settings';
 import {isPayrollSetup,payrollSection,payrollSectionHref,payrollSetupSections} from '../payroll-navigation';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
@@ -168,7 +169,7 @@ export function PayrollPage(){
  const selectedStatus=String(selected?.status??'NOT_PREPARED');
  const payoutTarget=payout??(selectedStatus==='LOCKED'?selected:null);
  const payoutQ=useData(payoutTarget?`payroll/${payoutTarget.id}/payouts`:'payroll/disabled/payouts',!restricted&&tab==='runs'&&!!payoutTarget);
- const monthLabel=(value:string)=>new Date(value+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+ const monthLabel=payrollMonthLabel;
  const canPrepare=month<currentMonth;
  const finalized=selectedStatus==='LOCKED',reviewing=['REVIEW','APPROVED'].includes(selectedStatus),reopened=selectedStatus==='DRAFT';
  async function prepare(){if(preparing||!canPrepare||finalized||!can('payroll','CREATE'))return;setPreparing(true);try{await mutate('payroll','POST',{month});await q.refetch()}catch{}finally{setPreparing(false)}}
@@ -206,7 +207,7 @@ export function PayrollPage(){
  <header className="payroll-workspace-header"><div><span>COMPENSATION</span><h1>Payroll</h1></div>{tab==='runs'&&can('reports')&&<a className="btn secondary" href="/reports"><FileText size={16}/>Reports</a>}</header>
  <nav ref={payrollNav} aria-label="Payroll sections" className="panel payroll-workspace-nav">{[...sections,...setupLinks].map(navButton)}</nav>
  {tab==='payments'?can('payroll')?<CompanyPaymentSettings/>:<Empty title="Payment settings access required"/>:tab==='reconciliation'?can('payroll')?<PayoutReconciliation/>:<Empty title="Reconciliation access required"/>:setupSection&&isPayrollSetup(tab)?<PayrollSetupPage section={tab}/>:<>
-  <div className="payroll-v2-controls panel"><label className="field compact"><span>Payroll month</span><input type="month" max={previousMonth} value={month} disabled={preparing} onChange={e=>{if(e.target.value)setMonth(e.target.value)}}/></label><div className="payroll-v2-controls-copy"><strong>{monthLabel(month)}</strong><span>{q.isLoading?'Loading run…':q.error?'Run status unavailable':statusText}</span></div><button className="btn primary" disabled={q.isLoading||!!q.error||preparing||!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Play size={16}/>{preparing?'Preparing…':reviewing?'Recalculate payroll':reopened?'Prepare again':'Prepare payroll'}</button></div>
+  <div className="payroll-v2-controls panel"><PayrollMonthField label="Payroll Month" max={previousMonth} value={month} disabled={preparing} onChange={setMonth}/><div className="payroll-v2-controls-copy"><strong>{monthLabel(month)}</strong><span>{q.isLoading?'Loading run…':q.error?'Run status unavailable':statusText}</span></div><button className="btn primary" disabled={q.isLoading||!!q.error||preparing||!can('payroll','CREATE')||!canPrepare||finalized} onClick={prepare}><Play size={16}/>{preparing?'Preparing…':reviewing?'Recalculate payroll':reopened?'Prepare again':'Prepare payroll'}</button></div>
   <PayrollOverview items={items} gross={payrollGross} net={payrollNet} paid={paidEmployees} pending={pendingEmployees} failed={failedEmployees} reviewing={reviewing} finalized={finalized} previousGross={rows.filter(r=>r.month<month).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]?.totalGross} currency={currency} onReview={()=>document.getElementById('payroll-employee-table')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})} onApprove={()=>{if(selected&&reviewing&&can('payroll','APPROVE'))setConfirm({row:selected,action:'finalize'})}} canApprove={can('payroll','APPROVE')}/>
   {!canPrepare&&<div className="notice"><CalendarDays size={18}/><p>Payroll is prepared only after a month ends. Current-month attendance remains open, so future days can never be counted as absence or salary loss.</p></div>}
   {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<>
