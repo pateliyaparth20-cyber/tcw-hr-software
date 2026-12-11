@@ -1,3 +1,4 @@
+import {assignBranchApproval,assignedRequests,branchRule,canDecideRoute,closeBranchRoute,publicRoute,routeFor,routeMap} from './branch-approvals';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import type {AttendanceDaily,Prisma,Shift} from '@prisma/client';
 import {z} from 'zod';
@@ -67,8 +68,8 @@ export async function attendanceCorrections(db:Database,ctx:Context,method:strin
   const tid=tenant(ctx);requirePermission(ctx,'attendance','VIEW');
   if(method==='GET'&&!reviewing){
     const month=monthFormat.parse(query.month),{first,next}=monthBounds(month);
-    const employeeFilter=scope?{in:scope}:undefined;
-    const where={tenantId:tid,employeeId:employeeFilter,date:{gte:first,lt:next}};
+    const assigned=scope?await assignedRequests(db,ctx,'punch-corrections'):[];
+    const where={tenantId:tid,date:{gte:first,lt:next},...(scope?{OR:[{employeeId:{in:scope}},...(assigned.length?[{id:{in:assigned},status:'PENDING'}]:[])]}:{})};
     const onlyPending=query.status==='PENDING';
     const page=z.coerce.number().int().min(1).max(10000).parse(query.page??1),pageSize=25;
     const [requests,pendingCount,missing,locked,total]=await Promise.all([
@@ -87,10 +88,13 @@ export async function attendanceCorrections(db:Database,ctx:Context,method:strin
     ]);
     const ownPendingIds=new Set(ownPending.map(r=>r.attendanceId));
     const daysById=new Map(days.map(d=>[d.id,d])),people=new Map(employees.map(e=>[e.id,e])),shiftById=new Map(shifts.map(s=>[s.id,s])),now=Date.now();
+    const routes=await routeMap(db,tid,'punch-corrections',requests.map(r=>r.id));
     const items=await Promise.all(requests.map(async r=>{
       const e=people.get(r.employeeId),live=daysById.get(r.attendanceId);
       const projected=r.status==='PENDING'&&live&&live.employeeId===r.employeeId?await projection(db,tid,live,r.punchType,r.punchTime):null;
-      return {...r,employeeName:e?(e.firstName+' '+e.lastName).trim():'Former employee',currentPayableUnits:live?.payableUnits??null,proposedPayableUnits:projected?.payableUnits??null,canApprove:!!e&&!e.deletedAt&&!!projected&&locked?.status!=='LOCKED'&&r.status==='PENDING'&&canReviewCorrection(ctx,e.id,e.managerId),canReject:!!e&&r.status==='PENDING'&&canReviewCorrection(ctx,e.id,e.managerId,'REJECT')};
+      const route=routes.get(r.id);
+      const canReview=(action:'APPROVE'|'REJECT')=>route?canDecideRoute(ctx,route,action):!!e&&canReviewCorrection(ctx,e.id,e.managerId,action);
+      return {...r,approvalRouting:publicRoute(route),employeeName:e?(e.firstName+' '+e.lastName).trim():'Former employee',currentPayableUnits:live?.payableUnits??null,proposedPayableUnits:projected?.payableUnits??null,canApprove:!!e&&!e.deletedAt&&!!projected&&locked?.status!=='LOCKED'&&r.status==='PENDING'&&canReview('APPROVE'),canReject:!!e&&r.status==='PENDING'&&canReview('REJECT')};
     }));
     const eligible=locked?.status==='LOCKED'?[]:missing.flatMap(r=>{
       const shift=r.shiftId?shiftById.get(r.shiftId):null,day=workDate(r.date);
@@ -115,13 +119,17 @@ export async function attendanceCorrections(db:Database,ctx:Context,method:strin
       if(!await projection(tx,tid,row,data.punchType,punchTime))throw new BadRequestException('Choose the one missing IN or OUT time for a completed shift. Ask HR to review days with multiple errors or leave.');
       if(await tx.attendanceCorrectionRequest.findFirst({where:{tenantId:tid,employeeId,date:row.date,status:'PENDING'},select:{id:true}}))throw new ConflictException('A correction is already pending for this day.');
       const request=await tx.attendanceCorrectionRequest.create({data:{tenantId:tid,employeeId,attendanceId:row.id,date:row.date,punchType:data.punchType,punchTime,timezone:shift.timezone,reason:data.reason}});
+      const rule=await branchRule(tx,tid,'punch-corrections',employeeId);
+      if(rule)await assignBranchApproval(tx,ctx,'punch-corrections',request,rule);
       await audit(tx,ctx,'ATTENDANCE_CORRECTION_REQUESTED','attendance',request.id,undefined,request);
       return request;
     });
   }
   const data=reviewInput.parse(input);
   if(data.decision==='REJECTED'&&!data.note)throw new BadRequestException('Enter a reason for rejecting the request.');
-  const located=await db.attendanceCorrectionRequest.findFirst({where:{id:data.id,tenantId:tid,employeeId:scope?{in:scope}:undefined},select:{date:true,employeeId:true}});
+  const route=await routeFor(db,tid,'punch-corrections',data.id);
+  const assignedToUser=route?.assigneeUserId===ctx.user.id;
+  const located=await db.attendanceCorrectionRequest.findFirst({where:{id:data.id,tenantId:tid,employeeId:scope&&!assignedToUser?{in:scope}:undefined},select:{date:true,employeeId:true}});
   if(!located)throw new NotFoundException('Correction request not found.');
   return db.$transaction(async tx=>{
     // Recording a punch acquires the employee lock before the period lock.
@@ -130,7 +138,10 @@ export async function attendanceCorrections(db:Database,ctx:Context,method:strin
     const request=await tx.attendanceCorrectionRequest.findFirst({where:{id:data.id,tenantId:tid}});
     if(!request)throw new NotFoundException('Correction request not found.');
     const employee=await tx.employee.findFirst({where:{tenantId:tid,id:request.employeeId},select:{id:true,managerId:true,deletedAt:true}});
-    if(!employee||!canReviewCorrection(ctx,employee.id,employee.managerId,data.decision==='APPROVED'?'APPROVE':'REJECT'))throw new ForbiddenException('Only a permitted reviewer other than the request owner can make this decision.');
+    const assignment=await routeFor(tx,tid,'punch-corrections',request.id);
+    if(assignment&&request.status!=='PENDING')throw new ConflictException('This request has already been reviewed.');
+    const action=data.decision==='APPROVED'?'APPROVE':'REJECT';
+    if(!employee||!(assignment?canDecideRoute(ctx,assignment,action):canReviewCorrection(ctx,employee.id,employee.managerId,action)))throw new ForbiddenException('Only a permitted reviewer other than the request owner can make this decision.');
     if(request.status!=='PENDING')throw new ConflictException('This request has already been reviewed.');
     if(data.decision==='APPROVED'){
       if(employee.deletedAt)throw new ConflictException('This employee has been archived.');
@@ -143,6 +154,7 @@ export async function attendanceCorrections(db:Database,ctx:Context,method:strin
       const updated=await tx.attendanceDaily.update({where:{id:row.id},data:{...values,exceptionCode:'',syncedAt:new Date()}});
       await audit(tx,ctx,'ATTENDANCE_CORRECTION_APPLIED','attendance',row.id,row,{...updated,requestId:request.id,addedPunchId:created.id,deltaUnits});
     }
+    if(assignment)await closeBranchRoute(tx,assignment,data.decision);
     const updated=await tx.attendanceCorrectionRequest.update({where:{id:request.id},data:{status:data.decision,reviewedBy:ctx.user.id,reviewedAt:new Date(),reviewNote:data.note}});
     await audit(tx,ctx,'ATTENDANCE_CORRECTION_REVIEWED','attendance',request.id,request,updated);
     return updated;

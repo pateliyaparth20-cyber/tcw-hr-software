@@ -5,23 +5,23 @@ import {Context,audit,requirePermission,tenant} from './context';
 import type {Database} from '../../../packages/database';
 
 export async function approvalEnabled(tx:any,tid:string,resource:string){return (await tx.approvalPolicy.findUnique({where:{tenantId_resource:{tenantId:tid,resource}}}))?.mode==='MANAGER_HR';}
-export async function createApproval(tx:any,tid:string,resource:string,row:any){
+export async function createApproval(tx:any,tid:string,resource:string,row:any,assigned?:{assigneeUserId:string|null}){
   if(!await approvalEnabled(tx,tid,resource))return;
   const employee=await tx.employee.findFirst({where:{tenantId:tid,id:row.employeeId},select:{managerId:true}});
-  await tx.approvalRequest.create({data:{tenantId:tid,resource,requestId:row.id,managerEmployeeId:employee?.managerId??null,stage:employee?.managerId?'MANAGER':'HR'}});
+  await tx.approvalRequest.create({data:{tenantId:tid,resource,requestId:row.id,managerEmployeeId:assigned?null:employee?.managerId??null,stage:(assigned?assigned.assigneeUserId:employee?.managerId)?'MANAGER':'HR'}});
 }
 export async function approvalRows(db:any,tid:string,resource:string,rows:any[]){
   const approvals=await db.approvalRequest.findMany({where:{tenantId:tid,resource,requestId:{in:rows.map(r=>r.id)}}});
   const byId=new Map(approvals.map((r:any)=>[r.requestId,r]));return rows.map(r=>({...r,approval:byId.get(r.id)??null}));
 }
-export async function reviewApproval(tx:any,ctx:Context,resource:string,row:any,input:{decision:string;note:string}){
+export async function reviewApproval(tx:any,ctx:Context,resource:string,row:any,input:{decision:string;note:string},authorizedBranchReviewer=false){
   const tid=tenant(ctx),approval=await tx.approvalRequest.findUnique({where:{tenantId_resource_requestId:{tenantId:tid,resource,requestId:row.id}}});
   if(input.decision==='REJECTED'&&!input.note.trim())throw new BadRequestException('A rejection reason is required.');
   if(!approval)return {status:input.decision,stage:'SINGLE'};
   if(!['MANAGER','HR'].includes(approval.stage))throw new ConflictException('This request has already been reviewed.');
   const rejecting=input.decision==='REJECTED',now=new Date();
   if(approval.stage==='MANAGER'){
-    if(!ctx.user.employeeId||ctx.user.employeeId!==approval.managerEmployeeId)throw new ForbiddenException('This step requires the assigned reporting manager.');
+    if(!authorizedBranchReviewer&&(!ctx.user.employeeId||ctx.user.employeeId!==approval.managerEmployeeId))throw new ForbiddenException('This step requires the assigned reporting manager.');
     await tx.approvalRequest.update({where:{id:approval.id},data:{stage:rejecting?'REJECTED':'HR',managerReviewerId:ctx.user.id,managerNote:input.note,managerReviewedAt:now}});
     return {status:rejecting?'REJECTED':'PENDING',stage:rejecting?'REJECTED':'HR'};
   }

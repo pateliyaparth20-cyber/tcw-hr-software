@@ -1576,3 +1576,39 @@ model AttendanceCorrectionRequest {
   @@index([tenantId, employeeId, date])
   @@map("attendance_correction_requests")
 }
+
+model BranchApprovalRule {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  resource      String
+  primaryUserId String?  @map("primary_user_id") @db.Uuid
+  backupUserId  String?  @map("backup_user_id") @db.Uuid
+  reminderHours Int      @default(24) @map("reminder_hours")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, branchId, resource])
+  @@map("branch_approval_rules")
+}
+
+model BranchApprovalAssignment {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  requestId       String    @map("request_id") @db.Uuid
+  resource        String
+  employeeId      String    @map("employee_id") @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  requestedById   String    @map("requested_by_id") @db.Uuid
+  assigneeUserId  String?   @map("assignee_user_id") @db.Uuid
+  source          String
+  status          String    @default("PENDING")
+  dueAt           DateTime  @map("due_at")
+  reminderHours   Int       @map("reminder_hours")
+  remindedAt      DateTime? @map("reminded_at")
+
+  @@unique([tenantId, resource, requestId])
+  @@index([tenantId, resource, assigneeUserId, status], map: "branch_approval_assignments_assignee_idx")
+  @@index([status, remindedAt, dueAt], map: "branch_approval_assignments_due_idx")
+  @@map("branch_approval_assignments")
+}

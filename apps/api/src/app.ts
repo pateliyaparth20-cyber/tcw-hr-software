@@ -58,6 +58,7 @@ import {FieldWork} from './field-work';
 import {PeopleOperations} from './people-operations';
 import {convertCandidate} from './candidate-conversion';
 import {approvalPolicies} from './approvals';
+import {branchApprovalRules} from './branch-approvals';
 import {Appraisals} from './appraisals';
 import {employeeImport,importColumns} from './employee-import';
 import {authenticate,audit,employeeScope,platform,requirePermission,tenant,Context,EmployeePlanExpiredException} from './context';
@@ -334,6 +335,7 @@ export class Api {
     if(resource==='statutory-ids'&&method==='POST')return new WorkforceSettings(this.db).ids(ctx,body);
     if(resource==='salary-versions'&&key)return new SalaryOperations(this.db).versions(ctx,key,method,body);
     if(resource==='payroll-loans')return new SalaryOperations(this.db).loans(ctx,method,body,key);
+    if(resource==='branch-approval-rules'&&!action)return branchApprovalRules(this.db,ctx,method,body,key);
     if(resource==='approval-policies')return approvalPolicies(this.db,ctx,method,body);
     if(resource==='operations'&&key==='pending'&&method==='GET')return new PeopleOperations(this.db).pending(ctx);
     if(resource==='performance'&&['appraisal-cycles','appraisals'].includes(key)){

@@ -1,3 +1,4 @@
+import {assignBranchApproval,assignedRequests,branchRule,canDecideRoute,closeBranchRoute,handoffBranchToHr,publicRoute,routeFor,routeMap} from './branch-approvals';
 import {payslipEmailDeliveryConfigured} from './payslip-email-delivery';
 import {payslipEmailReadiness} from './payslip-email-readiness';
 import {attendanceCorrections} from './attendance-corrections';
@@ -262,9 +263,24 @@ export class Workflows {
   async leave(ctx:Context,method:string,body:any){
     const tid=tenant(ctx);requirePermission(ctx,'leave',method==='GET'?'VIEW':'CREATE');
     const scope=await employeeScope(this.db,ctx);
-    if(method==='GET'){const visibleEmployeeIds=scope??(await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null},select:{id:true}})).map(e=>e.id),where={tenantId:tid,employeeId:{in:visibleEmployeeIds}};const [list,summary]=await Promise.all([this.db.leaveRequest.findMany({where,orderBy:{createdAt:'desc'},take:500}),this.db.leaveRequest.groupBy({by:['status'],where,_count:{_all:true}})]);const people=await this.db.employee.findMany({where:{tenantId:tid,id:{in:[...new Set(list.map(r=>r.employeeId))]}},select:{id:true,firstName:true,lastName:true,employeeCode:true,designation:true,photo:true}});return {items:(await approvalRows(this.db,tid,'leave',list)).map(row=>({...row,employee:people.find(p=>p.id===row.employeeId)??null})),summary:Object.fromEntries(summary.map(r=>[r.status,r._count._all])),total:summary.reduce((sum,r)=>sum+r._count._all,0)};}
+    if(method==='GET'){
+      const assigned=scope?await assignedRequests(this.db,ctx,'leave'):[];
+      const visibleEmployeeIds=scope??(await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null},select:{id:true}})).map(e=>e.id);
+      const where={tenantId:tid,OR:[{employeeId:{in:visibleEmployeeIds}},...(assigned.length?[{id:{in:assigned},status:'PENDING'}]:[])]};
+      const [list,summary]=await Promise.all([this.db.leaveRequest.findMany({where,orderBy:{createdAt:'desc'},take:500}),this.db.leaveRequest.groupBy({by:['status'],where,_count:{_all:true}})]);
+      const [people,routes,withApprovals]=await Promise.all([
+       this.db.employee.findMany({where:{tenantId:tid,id:{in:[...new Set(list.map(r=>r.employeeId))]}},select:{id:true,firstName:true,lastName:true,employeeCode:true,designation:true,photo:true}}),
+       routeMap(this.db,tid,'leave',list.map(r=>r.id)),approvalRows(this.db,tid,'leave',list)
+      ]);
+      return {items:withApprovals.map(row=>{
+       const route=routes.get(row.id);
+       const managed=route?.status==='PENDING';
+       const sameAsFirstReviewer=row.approval?.stage==='HR'&&row.approval?.managerReviewerId===ctx.user.id;
+       return {...row,employee:people.find(p=>p.id===row.employeeId)??null,approvalRouting:publicRoute(route),...(managed&&route?{canApprove:row.status==='PENDING'&&!sameAsFirstReviewer&&canDecideRoute(ctx,route,'APPROVE'),canReject:row.status==='PENDING'&&!sameAsFirstReviewer&&canDecideRoute(ctx,route,'REJECT')}:{}),...(route&&!visibleEmployeeIds.includes(row.employeeId)?{canCancel:false}:{})};
+      }),summary:Object.fromEntries(summary.map(r=>[r.status,r._count._all])),total:summary.reduce((sum,r)=>sum+r._count._all,0)};
+    }
     const input=leaveSchema.parse(body);await assertEmployee(this.db,ctx,input.employeeId);
-    let autoApprove=false,duplicate=false;
+    let autoApprove=false,duplicate=false,routed=false;
     const after=await this.db.$transaction(async tx=>{await lockSalaryInputs(tx,tid);
       await tx.$queryRaw`SELECT id FROM employees WHERE id = ${input.employeeId}::uuid AND tenant_id = ${tid}::uuid FOR UPDATE`;
       if(input.requestKey){const existing=await tx.leaveRequest.findFirst({where:{tenantId:tid,requestKey:input.requestKey}});if(existing){if(existing.employeeId!==input.employeeId||existing.leaveTypeId!==input.leaveTypeId||+existing.startDate!==+input.startDate||+existing.endDate!==+input.endDate||existing.reason!==input.reason||(Number(existing.days)===0.5)!==input.halfDay)throw new ConflictException('Request key already belongs to a different leave request.');duplicate=true;return existing;}}
@@ -288,13 +304,16 @@ export class Workflows {
       for(let t=+input.startDate;t<=+input.endDate;t+=86400000){const day=new Date(t),dateKey=day.toISOString().slice(0,10);if(!isScheduledWorkDay(day,shift)||excluded.has(dateKey))continue;const units=Math.min(paidLeft,input.halfDay?50:100);paidDates.push({date:dateKey,units});paidLeft-=units;}
       const policySnapshot={policyId:entitlement.policy?.id??null,policyName:entitlement.policy?.name??null,annual:entitlement.annual,paidDates,unpaidDays:days-paidDays};
       const {halfDay,...values}=input;
-      autoApprove=!await approvalEnabled(tx,tid,'leave')&&['COMPANY_OWNER','HR_ADMIN','HR_EXECUTIVE'].includes(ctx.user.role.code)&&input.employeeId!==ctx.user.employeeId;
+      const rule=await branchRule(tx,tid,'leave',input.employeeId);
+      autoApprove=!rule&&!await approvalEnabled(tx,tid,'leave')&&['COMPANY_OWNER','HR_ADMIN','HR_EXECUTIVE'].includes(ctx.user.role.code)&&input.employeeId!==ctx.user.employeeId;
       const created=await tx.leaveRequest.create({data:{tenantId:tid,...values,days,paidDays,policySnapshot,...(autoApprove?{status:'APPROVED',reviewerId:ctx.user.id,reviewNote:'Assigned by HR'}:{})}});
-      if(!autoApprove)await createApproval(tx,tid,'leave',created);
-      await audit(tx,ctx,autoApprove?'LEAVE_ASSIGNED':'LEAVE_REQUESTED','leave',created.id,undefined,created);return created;
+      const assignment=rule?await assignBranchApproval(tx,ctx,'leave',created,rule):undefined;
+      routed=!!assignment;
+      if(!autoApprove)await createApproval(tx,tid,'leave',created,assignment);
+      await audit(tx,ctx,autoApprove?'LEAVE_ASSIGNED':routed?'LEAVE_BRANCH_REQUESTED':'LEAVE_REQUESTED','leave',created.id,undefined,created);return created;
     });
     if(duplicate)return after;
-    await this.notifyLeaveReporting(ctx,after,autoApprove);
+    if(!routed)await this.notifyLeaveReporting(ctx,after,autoApprove);
     if(autoApprove&&after.status==='APPROVED'){
       await this.closeOpenWorkForApprovedFullDayLeave(ctx,after);
       await this.reconcileLeaveAttendance(ctx,after);
@@ -317,6 +336,8 @@ export class Workflows {
       if(!['PENDING','APPROVED'].includes(String(current.status)))throw new ConflictException('This leave request can no longer be cancelled.');
       const locked=await tx.attendancePeriodLock.findFirst({where:{tenantId:tid,month:{in:monthsCovered(current.startDate,current.endDate)},status:'LOCKED'}});
       if(locked)throw new ConflictException(`Attendance for ${locked.month} is locked. Unlock it before cancelling this leave.`);
+      const route=await routeFor(tx,tid,'leave',current.id);
+      if(route?.status==='PENDING')await closeBranchRoute(tx,route,'CANCELLED');
       const cancellationNote=input.note?(`Cancelled: ${input.note}`):'Cancelled';
       const updated=await tx.leaveRequest.update({where:{id:current.id},data:{status:'CANCELLED',reviewNote:current.reviewNote?[current.reviewNote,cancellationNote].join('\n'):cancellationNote}});
       await audit(tx,ctx,'LEAVE_CANCELLED','leave',current.id,current,updated);
@@ -351,13 +372,18 @@ export class Workflows {
     const models:Record<string,string>={leave:'leaveRequest',expenses:'expenseClaim',travel:'travelRequest'};const model=models[type];if(!model)throw new NotFoundException();const tid=tenant(ctx);
     const input=z.object({decision:z.enum(['APPROVED','REJECTED']),note:z.string().max(1000).default('')}).strict().parse(body);requirePermission(ctx,type,input.decision==='APPROVED'?'APPROVE':'REJECT');let affectedMonths:string[]=[];
     const reviewed=await this.db.$transaction(async tx=>{
-      const table=(tx as any)[model];const before=await table.findFirst({where:{id:id.parse(recordId),tenantId:tid}});if(!before)throw new NotFoundException();await assertEmployee(tx,ctx,before.employeeId);
+      const table=(tx as any)[model];const before=await table.findFirst({where:{id:id.parse(recordId),tenantId:tid}});if(!before)throw new NotFoundException();
+      const route=type==='leave'?await routeFor(tx,tid,'leave',recordId):null;
+      if(route?.status==='PENDING'){if(!canDecideRoute(ctx,route,input.decision==='APPROVED'?'APPROVE':'REJECT'))throw new ForbiddenException('Only the assigned approver can review this request.');}
+      else await assertEmployee(tx,ctx,before.employeeId);
       if(before.employeeId===ctx.user.employeeId)throw new ForbiddenException('You cannot approve your own request.');
       if(type==='leave'){affectedMonths=monthsCovered(before.startDate,before.endDate);for(const month of affectedMonths)await lockPayrollPeriod(tx,tid,month);const locked=await tx.attendancePeriodLock.findFirst({where:{tenantId:tid,month:{in:affectedMonths},status:'LOCKED'}});if(locked)throw new ConflictException(`Attendance for ${locked.month} is locked. Unlock it before reviewing this leave.`);}
       const tableName={leave:'leave_requests',expenses:'expense_claims',travel:'travel_requests'}[type]!;
       await tx.$queryRawUnsafe(`SELECT id FROM ${tableName} WHERE id = $1::uuid AND tenant_id = $2::uuid FOR UPDATE`,recordId,tid);
       const current=await table.findFirst({where:{id:recordId,tenantId:tid}});if(current.status!=='PENDING')throw new ConflictException('This request has already been reviewed.');
-      const decision=await reviewApproval(tx,ctx,type,current,input);
+      if(route?.status==='PENDING')await closeBranchRoute(tx,route,input.decision);
+      const decision=await reviewApproval(tx,ctx,type,current,input,route?.status==='PENDING');
+      if(route?.status==='PENDING'&&decision.status==='PENDING')await handoffBranchToHr(tx,route,ctx.user.id);
       const data=type==='leave'?{status:decision.status,reviewerId:ctx.user.id,reviewNote:input.note}:{status:decision.status,reviewedBy:ctx.user.id};
       const result=await table.updateMany({where:{id:recordId,tenantId:tid,status:'PENDING'},data});if(result.count!==1)throw new ConflictException('This request has already been reviewed.');
       await audit(tx,ctx,`${type.toUpperCase()}_${decision.status==='PENDING'?'MANAGER_APPROVED':input.decision}`,type,recordId,before,data);const user=await tx.user.findFirst({where:{tenantId:tid,employeeId:before.employeeId}});if(user){const notice=await tx.notification.create({data:{tenantId:tid,userId:user.id,title:`${type} ${decision.status==='PENDING'?'manager approved':input.decision.toLowerCase()}`,message:decision.status==='PENDING'?'Reporting manager approved. Final HR review is pending.':'Your request has been reviewed.'}});sendPush(this.db,{tenantId:tid,userId:user.id,title:notice.title,body:notice.message,url:type==='leave'?'/leave':'/notifications',tag:'tcw-'+notice.id}).catch(()=>{});}return table.findUnique({where:{id:recordId}});
