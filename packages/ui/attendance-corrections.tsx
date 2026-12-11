@@ -5,7 +5,7 @@ import {Badge,Failure,Modal,useApp,useData} from './core';
 import './attendance-corrections.css';
 
 type Eligible={id:string;date:string;timezone:string};
-type Correction={id:string;date:string;employeeName:string;punchType:'IN'|'OUT';punchTime:string;timezone:string;reason:string;status:string;reviewNote?:string|null;currentPayableUnits?:number|null;proposedPayableUnits?:number|null;canApprove:boolean;canReject:boolean};
+type Correction={id:string;date:string;employeeName:string;punchType:'IN'|'OUT';punchTime:string;timezone:string;reason:string;status:string;reviewNote?:string|null;currentPayableUnits?:number|null;proposedPayableUnits?:number|null;canApprove:boolean;canReject:boolean;approvalRouting?:{source:string;status:string}|null};
 const days=(n:number)=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(n/100);
 const time=(r:Correction)=>new Intl.DateTimeFormat('en-IN',{timeZone:r.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(r.punchTime));
 
@@ -72,7 +72,7 @@ export function AttendanceCorrections({month,readiness=false,onPending,onMonthCh
           <td role="cell" data-label="Requested punch"><strong>{row.punchType} · {time(row)}</strong><small>{row.timezone}</small><small>{row.reason}</small></td>
           <td role="cell" data-label="Status"><Badge value={row.status}/>{row.reviewNote&&<small>{row.reviewNote}</small>}</td>
           {!selfService&&<><td role="cell" data-label="Payable days">{row.proposedPayableUnits!=null&&row.currentPayableUnits!=null?<>{days(row.currentPayableUnits)} → {days(row.proposedPayableUnits)}<small>Estimated if approved</small></>:row.status==='PENDING'?'Needs manual review':'—'}</td>
-          <td role="cell" data-label="Review"><div className="correction-actions">{row.canApprove&&<button className="btn primary" onClick={()=>{setReview({row,decision:'APPROVED'});setReviewNote('');setError('')}}>Approve</button>}{row.canReject&&<button className="btn secondary" onClick={()=>{setReview({row,decision:'REJECTED'});setReviewNote('');setError('')}}>Reject</button>}{!row.canApprove&&!row.canReject?'—':null}</div></td></>}
+          <td role="cell" data-label="Review"><div className="correction-actions">{row.canApprove&&<button className="btn primary" onClick={()=>{setReview({row,decision:'APPROVED'});setReviewNote('');setError('')}}>Approve</button>}{row.canReject&&<button className="btn secondary" onClick={()=>{setReview({row,decision:'REJECTED'});setReviewNote('');setError('')}}>Reject</button>}{!row.canApprove&&!row.canReject?(row.approvalRouting?.status==='PENDING'?(row.approvalRouting.source==='BACKUP'?'Waiting For Backup':row.approvalRouting.source==='HR_QUEUE'?'Waiting For HR':'Waiting For Approver'):'—'):null}</div></td></>}
         </tr>)}</tbody>
       </table></div>}
       {(page>1||page*(q.data?.pageSize??25)<(q.data?.total??0))&&<div className="correction-actions"><button className="btn secondary" disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page}</span><button className="btn secondary" disabled={page*(q.data?.pageSize??25)>=(q.data?.total??0)} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
