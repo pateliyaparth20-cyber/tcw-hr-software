@@ -21,6 +21,7 @@ import './company-profile.css';
 import './my-profile-refined.css';
 import {SettingsWorkspace,useSettingsWizard} from './settings-workspace';
 import {ApprovalSettings} from './hr-operations';
+import {BranchApprovalRules} from './branch-approval-rules';
 export {SoftwareUpdatePage} from './software-update';
 const ProfileContactField=dynamic(()=>import('./profile-contact-field').then(mod=>mod.ProfileContactField));
 export function PaymentSettingsCard(){
@@ -30,7 +31,7 @@ export function PaymentSettingsCard(){
  return <section className="ps-card" id="manual-upi"><header className="ps-card-head"><span className="ps-icon"><QrCode size={22}/></span><div><span className="ps-eyebrow">MANUAL PAYMENTS</span><h2>UPI & tax settings</h2></div></header>{q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:<form className="ps-card-body ps-upi-form" onSubmit={save}><label className="ps-field">UPI ID<input value={upiId} maxLength={120} onChange={e=>setUpiId(e.target.value)} placeholder="yourname@bank"/><small>Your receiving UPI address, used for payment QR codes.</small></label><label className="ps-field">Payee name<input required value={payeeName} maxLength={120} onChange={e=>setPayeeName(e.target.value)} placeholder="TCW HR Software"/></label><label className="ps-field">GST percentage<div className="ps-unit-field"><input required type="number" min="0" max="100" step="0.01" value={gstPercent} onChange={e=>setGstPercent(Number(e.target.value))}/><span>%</span></div></label><label className="ps-toggle ps-tax-toggle"><input type="checkbox" checked={inclusive} onChange={e=>setInclusive(e.target.checked)}/><span><strong>Prices include GST</strong><small>Turn off to add GST at checkout.</small></span></label><div className="ps-info"><ShieldCheck size={17}/><span>Direct transfers need UTR verification before paid access is updated.</span></div>{error&&<p className="ps-error" role="alert">{error}</p>}<button className="ps-button ps-button-secondary" disabled={saving||!payeeName.trim()}>{saving?'Saving…':'Save UPI & tax settings'}<Check size={16}/></button></form>}</section>;
 }
 export function PlatformSettingsPage(){return <SettingsWorkspace platform><div className="sw-payments-layout"><SubscriptionGatewaySettings/><PaymentSettingsCard/></div><section id="cloud-storage" className="sw-section"><CloudDriveComingSoon/></section><section id="default-branding" className="sw-section"><DefaultLogoSettings/></section><section id="loading-appearance" className="sw-section"><LoadingSettings/></section></SettingsWorkspace>}
-export function CompanySettingsWorkspace(){const saveApprovals=useRef<()=>Promise<void>>(async()=>{});return <SettingsWorkspace><CompanySettings onAfterSave={()=>saveApprovals.current()}/><section id="approval-workflows" className="sw-section"><ApprovalSettings deferred onSaveReady={save=>{saveApprovals.current=save}}/></section></SettingsWorkspace>}
+export function CompanySettingsWorkspace(){const saveApprovals=useRef<()=>Promise<void>>(async()=>{});return <SettingsWorkspace><CompanySettings onAfterSave={()=>saveApprovals.current()}/><section id="approval-workflows" className="sw-section"><ApprovalSettings deferred onSaveReady={save=>{saveApprovals.current=save}}/><BranchApprovalRules/></section></SettingsWorkspace>}
 
 
 const companyProfileSections=[
