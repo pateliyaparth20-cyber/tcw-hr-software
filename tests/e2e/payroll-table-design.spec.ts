@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {defaultPayrollSettings} from '../../packages/workforce-rules';
 
-test('Pay Items and Employee Salaries use aligned square tables and icon-only hover',async({page})=>{
+test('Pay Items and Employee Salaries use soft table surfaces, row separators and icon-only hover',async({page})=>{
  const month=new Date().toISOString().slice(0,7);
  const employee={id:'emp-fixture',employeeCode:'E-101',firstName:'aarti',lastName:'van Shah',status:'ACTIVE',monthlySalary:4500000};
  const payItem={id:'record-fixture',employeeId:employee.id,name:'Q4 bonus',kind:'EARNING',month,amount:315000,status:'PENDING',updatedAt:'2026-01-01T00:00:00.000Z'};
@@ -28,8 +28,9 @@ test('Pay Items and Employee Salaries use aligned square tables and icon-only ho
  await expect(table.getByText('Earning',{exact:true})).toBeVisible();
  const picker=page.getByLabel('Pay Item Month');
  await expect(picker).toHaveValue(month);
- expect(await picker.evaluate(el=>({width:el.getBoundingClientRect().width,radius:getComputedStyle(el).borderRadius}))).toEqual({width:208,radius:'4px'});
- expect(await table.locator('..').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('0px');
+ expect(await picker.evaluate(el=>({width:el.getBoundingClientRect().width,radius:getComputedStyle(el).borderRadius}))).toEqual({width:208,radius:'10px'});
+ expect(await page.locator('.payroll-pay-item-results').evaluate(el=>getComputedStyle(el).borderRadius)).toBe('14px');
+ expect(await table.getByRole('columnheader').first().evaluate(el=>({column:getComputedStyle(el).borderInlineEndWidth,row:getComputedStyle(el).borderBlockEndWidth}))).toEqual({column:'0px',row:'1px'});
  const edit=table.getByRole('button',{name:'Edit pay item'});
  const style=()=>edit.evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor,shadow:getComputedStyle(el).boxShadow}));
  const initial=await style();
@@ -50,9 +51,11 @@ test('Pay Items and Employee Salaries use aligned square tables and icon-only ho
  await table.getByRole('button',{name:'Delete pay item'}).click();
  await expect(page.getByRole('dialog',{name:'Delete pay item?',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
- await page.setViewportSize({width:390,height:850});
- await expect(table).toBeVisible();
- expect(await table.locator('..').evaluate(el=>el.scrollWidth>el.clientWidth&&el.getBoundingClientRect().right<=390)).toBe(true);
+ for(const width of [390,320]){
+  await page.setViewportSize({width,height:850});
+  await expect(table).toBeVisible();
+  expect(await table.locator('..').evaluate((el,w)=>el.scrollWidth>el.clientWidth&&el.getBoundingClientRect().right<=w,width)).toBe(true);
+ }
  await picker.fill('2024-05');
  await expect(page.getByRole('status').filter({hasText:'No Pay Items For May 2024.'})).toBeVisible();
  await expect(table.getByRole('columnheader')).toHaveCount(7);
