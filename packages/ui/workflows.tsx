@@ -9,6 +9,7 @@ import {PayrollSetupPage,TaxPanel} from './workforce-settings';
 import {isPayrollSetup,payrollSection,payrollSectionHref,payrollSetupSections} from '../payroll-navigation';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import './payroll-workspace.css';
+import {Banknote,Landmark,Building2,Layers3,ShieldCheck,ReceiptText,SlidersHorizontal,ListPlus} from 'lucide-react';
 import {PayrollReleaseDialog} from './payroll-release-dialog';
 import {PayrollFinalizeDialog} from './payroll-finalize-dialog';
 import {PayrollStatutoryReview} from './payroll-statutory-review';
@@ -137,6 +138,10 @@ export function AttendancePage(){
  {removeAttendance&&<Confirm title="Delete attendance day?" description={`This permanently removes only this day's attendance row, IN / OUT punches and calculated data for ${employeeName(removeAttendance.employeeId,removeAttendance)} on ${displayDate(removeAttendance.date)}. If the employee punches IN again later, a brand-new attendance day starts. Synced or locked days cannot be deleted.`} onClose={()=>setRemoveAttendance(null)} onConfirm={async()=>{await mutate(`attendance/${removeAttendance.id}`,'DELETE');setRemoveAttendance(null);await q.refetch()}}/>}
  </>;
 }
+const payrollNavIcons:Record<string,typeof FileText>={
+ runs:Banknote,payments:Landmark,reconciliation:ClipboardCheck,company:Building2,structure:Layers3,
+ statutory:ShieldCheck,'income-tax':ReceiptText,rules:SlidersHorizontal,contracts:Users,items:ListPlus,
+};
 export function PayrollPage(){
  const{can,mutate,currency,session}=useApp();
  const restricted=['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(session.user.role);
@@ -191,7 +196,10 @@ export function PayrollPage(){
  const statusBadge=!selected?'OPEN':reopened?'DRAFT':reviewing?'REVIEW':finalized?'FINALIZED':selectedStatus;
  const sections=[{id:'runs',label:'Payroll runs'},...(can('payroll')?[{id:'payments',label:'Payment Settings'},{id:'reconciliation',label:'Reconciliation'}]:[])];
  const setupLinks=can('payroll','MANAGE')?payrollSetupSections:[];
- const navButton=({id,label}:{id:string;label:string})=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>;
+ const navButton=({id,label}:{id:string;label:string})=>{
+  const Icon=payrollNavIcons[id]??FileText;
+  return <button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}><Icon size={15} aria-hidden="true"/><span>{label}</span></button>;
+ };
  return <div className="payroll-workspace">
  <header className="payroll-workspace-header"><div><span>COMPENSATION</span><h1>Payroll</h1></div>{tab==='runs'&&can('reports')&&<a className="btn secondary" href="/reports"><FileText size={16}/>Reports</a>}</header>
  <nav ref={payrollNav} aria-label="Payroll sections" className="panel payroll-workspace-nav">{[...sections,...setupLinks].map(navButton)}</nav>

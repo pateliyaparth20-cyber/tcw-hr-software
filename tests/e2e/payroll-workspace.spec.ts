@@ -34,6 +34,14 @@ test('payroll exposes all seven setup views directly and preserves existing sett
  await page.reload();await expect(page.getByRole('heading',{name:'Deductions',exact:true})).toBeVisible();
  await expect(nav.getByRole('group')).toHaveCount(0);
  await expect(nav.getByRole('button')).toHaveCount(10);
+ await expect(nav.locator('button svg[aria-hidden="true"]')).toHaveCount(10);
+ const activeStyle=async()=>nav.locator('button[aria-current="page"]').evaluate(el=>{
+  const style=getComputedStyle(el),svg=getComputedStyle(el.querySelector('svg')!),label=getComputedStyle(el.querySelector('span')!);
+  return {foreground:style.color,icon:svg.stroke,text:label.color,backgroundColor:style.backgroundColor,shadow:style.boxShadow,border:style.borderTopWidth};
+ });
+ const purple='rgb(101, 41, 185)';
+ const textAndIconOnly={foreground:purple,icon:purple,text:purple,backgroundColor:'rgba(0, 0, 0, 0)',shadow:'none',border:'0px'};
+ expect(await activeStyle()).toEqual(textAndIconOnly);
  const measure=async()=>nav.evaluate(el=>{
   const buttons=Array.from(el.querySelectorAll('button')),first=buttons[0].getBoundingClientRect(),last=buttons.at(-1)!.getBoundingClientRect(),bar=el.getBoundingClientRect();
   return {oneLine:buttons.every(button=>Math.abs(button.getBoundingClientRect().top-first.top)<1),scrollable:el.scrollWidth>el.clientWidth,lastVisible:last.left>=bar.left&&last.right<=bar.right+1};
@@ -44,6 +52,7 @@ test('payroll exposes all seven setup views directly and preserves existing sett
   const link=nav.getByRole('button',{name:label,exact:true});
   await link.click();
   await expect(link).toHaveAttribute('aria-current','page');
+  expect(await activeStyle()).toEqual(textAndIconOnly);
   await expect(page.locator('.payroll-setup-header').getByRole('heading',{name:label,exact:true})).toBeVisible();
   expect(await measure()).toMatchObject({oneLine:true,scrollable:true});
  }

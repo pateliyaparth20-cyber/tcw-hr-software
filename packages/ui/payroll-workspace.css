@@ -3,9 +3,9 @@
 .payroll-workspace-header span{display:block;font-size:.68rem;letter-spacing:.12em;font-weight:700;color:#59417d}
 .payroll-workspace-header h1{margin:3px 0 0;line-height:1.15;font-size:clamp(1.65rem,3vw,2.2rem);color:#211735}
 .payroll-workspace-nav{display:flex;align-items:center;flex-flow:row nowrap;gap:3px;padding:6px 8px;margin-bottom:20px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#bea9d7 transparent;scroll-padding-inline:8px}
-.payroll-workspace-nav button{flex:0 0 auto;white-space:nowrap;border:1px solid transparent;border-radius:8px;background:transparent;color:#55466b;font:inherit;font-size:.8rem;font-weight:600;line-height:1.35;min-height:43px;padding:8px clamp(7px,.7vw,11px);cursor:pointer}
-.payroll-workspace-nav button:hover{background:#f7f3fc;color:#492683}
-.payroll-workspace-nav button[aria-current="page"]{background:#efe6fc;color:#512092;border-color:#ddd0f5}
+.payroll-workspace-nav button{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;white-space:nowrap;appearance:none;border:0;background:transparent;box-shadow:none;color:#55466b;font:inherit;font-size:.8rem;font-weight:600;line-height:1.35;min-height:43px;padding:8px clamp(5px,.55vw,9px);cursor:pointer}
+.payroll-workspace-nav button svg{flex-shrink:0;stroke:currentColor}
+.payroll-workspace-nav button:hover,.payroll-workspace-nav button[aria-current="page"]{background:transparent;box-shadow:none;color:#6529b9}
 .payroll-workspace-nav button:focus-visible{outline:2px solid #7849bf;outline-offset:-2px}
 .payroll-setup-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:17px 20px}
 .payroll-setup-header h2{margin:0;color:#241936;font-size:1.125rem}
