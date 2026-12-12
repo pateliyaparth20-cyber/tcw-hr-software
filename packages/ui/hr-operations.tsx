@@ -1,9 +1,9 @@
 'use client';
 import './hr-operations.css';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import {Upload,History,ClipboardCheck,GraduationCap,Wallet,ArrowRight,ShieldCheck} from 'lucide-react';
-import {Row} from './config';
+import {Upload,History,ClipboardCheck,GraduationCap,Wallet,ArrowRight,ShieldCheck,CalendarDays,UserRound,Pencil,Laptop,LockKeyhole,CircleCheck,Plus} from 'lucide-react';
+import {Field,Row} from './config';
 import {api,useApp,useData,PageTitle,Modal,RecordForm,Table,Loading,Failure,Empty,Badge,Confirm,currencyValue,displayDate} from './core';
 
 export function SalaryWorkspace(){
@@ -73,14 +73,85 @@ export function ApprovalSettings({deferred=false,onSaveReady}:{deferred?:boolean
   </section>;
 }
 
-export function EmployeeTasksModal({employee,onClose}:{employee:Row;onClose:()=>void}){
-  const {mutate,can}=useApp(),q=useData(`employees/${employee.id}/tasks`),[kind,setKind]=useState('JOINING'),[add,setAdd]=useState(false),[busy,setBusy]=useState(false);
+const exitMilestones=[
+  {title:'Asset Return',task:'Collect assigned equipment',Icon:Laptop},
+  {title:'Access Closure',task:'Revoke app access',Icon:LockKeyhole},
+  {title:'Final Settlement',task:'Review payroll and final settlement',Icon:Wallet},
+];
+const taskState=(row:Row,today:string)=>row.completed?'Completed':row.dueDate&&today&&String(row.dueDate).slice(0,10)<today?'Overdue':'Pending';
+const checklistDate=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
+const taskOwnerLabel=(row:Row)=>row.owner?[row.owner.firstName,row.owner.lastName].filter(Boolean).join(' '):row.ownerEmployeeId?'Responsibility Needs Review':'Unassigned';
+const employeeOption=(r:Row)=>({value:String(r.id),label:`${r.firstName} ${r.lastName} · ${r.employeeCode}`});
+
+export function EmployeeTasksModal({employee,onClose,initialKind='JOINING'}:{employee:Row;onClose:()=>void;initialKind?:'JOINING'|'EXIT'}){
+  const id=String(employee.id),path=`employees/${id}/tasks`;
+  const {mutate,can}=useApp(),q=useData(path),editable=can('employees','EDIT');
+  const [kind,setKind]=useState(initialKind),[form,setForm]=useState<Row|null|undefined>(undefined),[busy,setBusy]=useState(false),[search,setSearch]=useState(''),[searchQuery,setSearchQuery]=useState('');
+  const editorHeading=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{const tm=setTimeout(()=>setSearchQuery(search.trim()),250);return()=>clearTimeout(tm)},[search]);
+  useEffect(()=>{if(form!==undefined)editorHeading.current?.focus()},[form]);
+  const owners=useData(path+'?ownerSearch='+encodeURIComponent(searchQuery),editable&&form!==undefined);
   const rows:Row[]=(q.data?.items??[]).filter((r:Row)=>r.kind===kind);
-  return <Modal title={employee.firstName+' '+employee.lastName+' · Checklists'} onClose={onClose} wide><div className="modal-body hr-checklist"><div className="tabs">{['JOINING','EXIT'].map(k=><button key={k} className={kind===k?'active':''} onClick={()=>setKind(k)}>{k==='JOINING'?'Joining':'Exit'}</button>)}</div>
-    <div className="row-between"><p>{rows.filter(r=>r.completed).length} of {rows.length} tasks complete</p>{can('employees','EDIT')&&<div className="hr-import-tools"><button className="btn secondary small" disabled={busy} onClick={async()=>{setBusy(true);try{await mutate(`employees/${employee.id}/tasks`,'POST',{kind})}catch{}finally{setBusy(false)}}}>Start standard checklist</button><button className="btn secondary small" onClick={()=>setAdd(v=>!v)}>Add task</button></div>}</div>
-    {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:rows.length?<div className="hr-task-list">{rows.map(r=><label key={r.id}><input type="checkbox" checked={r.completed} disabled={busy||!can('employees','EDIT')} onChange={async e=>{setBusy(true);try{await mutate(`employees/${employee.id}/tasks`,'PATCH',{taskId:r.id,completed:e.target.checked,expectedUpdatedAt:r.updatedAt})}catch{}finally{setBusy(false)}}}/><span><strong>{r.title}</strong><small>{r.completed?'Completed '+displayDate(r.completedAt):r.dueDate?'Due '+displayDate(r.dueDate):'Pending'}</small></span></label>)}</div>:<Empty title="Checklist not started" description="Start the standard checklist or add your own tasks."/>}
-    {can('documents','CREATE')&&<div className="hr-letter-links">{['appointment','experience','relieving'].map(k=><a key={k} className="btn secondary small" href={`/api/employees/${employee.id}/letter?kind=${k}`}>{k[0].toUpperCase()+k.slice(1)} letter PDF</a>)}<small>Experience and relieving letters require completed offboarding.</small></div>}
-  </div>{add&&<RecordForm fields={[{key:'title',label:'Task title',required:true},{key:'dueDate',label:'Due date',type:'date'}]} onCancel={()=>setAdd(false)} onSave={async body=>{await mutate(`employees/${employee.id}/tasks`,'POST',{...body,kind});setAdd(false)}} submit="Add checklist task"/>}</Modal>;
+  const today=String(q.data?.today??''),complete=rows.filter(r=>r.completed).length,pending=rows.length-complete,overdue=rows.filter(r=>taskState(r,today)==='Overdue').length;
+  const openForm=(row:Row|null)=>{setSearch('');setSearchQuery('');setForm(row)};
+  const closeForm=()=>setForm(undefined);
+  const changeTab=(k:'JOINING'|'EXIT')=>{setKind(k);closeForm()};
+  const update=async(method:string,body:Row)=>{setBusy(true);try{await mutate(path,method,body)}finally{setBusy(false)}};
+  const patch=(row:Row,data:Row)=>update('PATCH',{taskId:row.id,expectedUpdatedAt:row.updatedAt,...data});
+  const ownerChoices=(owners.data?.items??[]).map(employeeOption);
+  const fields:Field[]=[
+    ...(form===null?[{key:'title',label:'Task Title',required:true}]:[]),
+    {key:'ownerEmployeeId',label:'Responsible Person',type:'select',choices:ownerChoices,emptyLabel:'Unassigned',currentLabel:form?taskOwnerLabel(form):undefined},
+    {key:'dueDate',label:'Due Date',type:'date'},
+  ];
+  const employeeName=employee.name??[employee.firstName,employee.lastName].filter(Boolean).join(' ');
+  return <Modal title="Joiner & Exit Checklists" onClose={onClose} wide className="employee-checklist-dialog">
+    <div className="modal-body hr-checklist">
+      {employeeName&&<div className="employee-checklist-person"><UserRound size={17} aria-hidden="true"/><strong data-ui-verbatim>{employeeName}</strong>{employee.employeeCode&&<small data-ui-verbatim>{employee.employeeCode}</small>}</div>}
+      <div className="employee-checklist-tabs" role="group" aria-label="Checklist Type">
+        <button type="button" aria-pressed={kind==='JOINING'} disabled={busy} onClick={()=>changeTab('JOINING')}>Joining Checklist</button>
+        <button type="button" aria-pressed={kind==='EXIT'} disabled={busy} onClick={()=>changeTab('EXIT')}>Exit Checklist</button>
+      </div>
+      {q.isLoading?<Loading/>:q.error?<Failure error={q.error} retry={()=>q.refetch()}/>:<>
+        <div className="employee-checklist-toolbar">
+          <div className="employee-checklist-counts" aria-live="polite"><strong>{complete} Of {rows.length} Completed</strong><span>{pending} Pending{overdue>0?` · ${overdue} Overdue`:''}</span></div>
+          {editable&&<div className="employee-checklist-actions">
+            <button type="button" className="btn secondary small" disabled={busy} onClick={()=>update('POST',{kind}).catch(()=>{})}>Start Standard Checklist</button>
+            <button type="button" className="btn primary small" disabled={busy} onClick={()=>openForm(null)}><Plus size={16} aria-hidden="true"/>Add Task</button>
+          </div>}
+        </div>
+        {kind==='EXIT'&&<section className="employee-clearance" aria-label="Exit Checklist Milestones">
+          <div className="employee-clearance-grid">{exitMilestones.map(({title,task,Icon})=>{
+            const row=rows.find(r=>r.title===task),state=row?taskState(row,today):'Not Started';
+            return <div key={task}><Icon size={18} aria-hidden="true"/><strong>{title}</strong><span data-state={state}>{state==='Completed'?'Marked Complete':state}</span></div>;
+          })}</div>
+          <p>Checklist Marks Don't Return Assets, Disable Access, Or Run Payroll.</p>
+        </section>}
+        {editable&&form!==undefined&&<section aria-label={form?'Edit Checklist Task':'Add Checklist Task'} className="employee-checklist-editor">
+          <h3 tabIndex={-1} ref={editorHeading}>{form?'Edit Checklist Task':'Add Checklist Task'}</h3>
+          {form&&<p data-ui-verbatim>{form.title}</p>}
+          <label className="field employee-checklist-search"><span>Find Responsible Person</span><input type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search Name Or Employee Code" disabled={busy}/></label>
+          {owners.isLoading?<p role="status">Finding People…</p>:owners.error?<p role="alert">Can't Load People. <button type="button" className="text-button" onClick={()=>owners.refetch()}>Retry</button></p>:!ownerChoices.length?<p role="status">No Matching People.</p>:null}
+          <RecordForm key={form?.id??'new'} fields={fields} initial={form??undefined} onCancel={closeForm} onSave={async body=>{
+            if(form)await patch(form,body);else await update('POST',{...body,kind});
+            closeForm();
+          }} submit={form?'Save Task Details':'Add Checklist Task'}/>
+        </section>}
+        {rows.length?<ul className="employee-checklist-tasks" aria-label="Checklist Tasks">{rows.map(row=>{
+          const state=taskState(row,today);
+          return <li key={row.id}>
+            <div className="employee-checklist-task-title"><strong data-ui-verbatim>{row.title}</strong><span className="employee-checklist-status" data-state={state}>{state}</span></div>
+            <dl><div><dt>Responsible Person</dt><dd data-ui-verbatim>{taskOwnerLabel(row)}</dd></div><div><dt>Due Date</dt><dd>{row.dueDate?checklistDate.format(new Date(row.dueDate)):'No Due Date'}</dd></div></dl>
+            {editable&&<div className="employee-checklist-row-actions">
+              <button type="button" className="text-button" aria-label={`Edit Task: ${row.title}`} disabled={busy} onClick={()=>openForm(row)}><Pencil size={15} aria-hidden="true"/>Edit</button>
+              <button type="button" className="text-button" aria-label={`${row.completed?'Reopen':'Mark Complete'}: ${row.title}`} disabled={busy} onClick={()=>patch(row,{completed:!row.completed}).catch(()=>q.refetch())}><CircleCheck size={15} aria-hidden="true"/>{row.completed?'Reopen':'Mark Complete'}</button>
+            </div>}
+          </li>;
+        })}</ul>:<Empty title="Checklist Not Started" description="Start The Standard Checklist Or Add Your Own Tasks."/>}
+      </>}
+      {can('documents','CREATE')&&<div className="hr-letter-links">{['Appointment','Experience','Relieving'].map(k=><a key={k} className="btn secondary small" href={`/api/employees/${id}/letter?kind=${k.toLowerCase()}`}>{k} Letter PDF</a>)}<small>Experience And Relieving Letters Require Completed Offboarding.</small></div>}
+    </div>
+  </Modal>;
 }
 
 export function AssetHistoryModal({asset,onClose}:{asset:Row;onClose:()=>void}){

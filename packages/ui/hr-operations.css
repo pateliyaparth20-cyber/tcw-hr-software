@@ -39,3 +39,48 @@
 
 /* Keep wide import columns inside a keyboard-accessible two-axis preview. */
 .hr-import-preview{min-width:0;max-width:100%;max-height:360px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto;border:1px solid #e7dcf4;border-radius:10px;-webkit-overflow-scrolling:touch}.hr-import-preview:focus-visible{outline:2px solid #6d28d9;outline-offset:3px}.hr-import-preview>.table-scroll{overflow:visible!important;width:max-content;min-width:100%}.hr-import-preview table{min-width:2000px;table-layout:auto;white-space:nowrap}.hr-import-preview th{position:sticky;top:0;z-index:1;background:#f4edfc}.hr-import-preview .col-errors{min-width:280px;max-width:480px;white-space:normal;overflow-wrap:anywhere}.hr-import-preview::-webkit-scrollbar{width:12px;height:12px}.hr-import-preview::-webkit-scrollbar-thumb{background:#b79adc;border:3px solid #f5f0fb;border-radius:12px}.hr-import-preview::-webkit-scrollbar-track{background:#f5f0fb}
+
+/* Joiner and Exit use the same checklist surface in People and Offboarding. */
+.employee-checklist-dialog .hr-checklist{--checklist-line:#e7e3f1;--checklist-ink:#302445;--checklist-muted:#58637a;--checklist-accent:#652bbb;gap:16px}
+.employee-checklist-person{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--checklist-ink);overflow-wrap:anywhere}
+.employee-checklist-person small,.employee-checklist-counts span{color:var(--checklist-muted);font-size:.8rem}
+.employee-checklist-person svg,.employee-clearance-grid svg{color:var(--checklist-accent);flex:none}
+.employee-checklist-tabs,.employee-checklist-toolbar,.employee-checklist-actions,.employee-checklist-row-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.employee-checklist-tabs{flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid var(--checklist-line)}
+.employee-checklist-tabs button,.employee-checklist-row-actions button{min-height:42px;padding:0 5px;background:transparent;box-shadow:none}
+.employee-checklist-tabs button{white-space:nowrap;color:var(--checklist-muted);border-bottom:2px solid transparent;border-radius:0}
+.employee-checklist-tabs button[aria-pressed=true]{color:var(--checklist-accent);border-bottom-color:currentColor;font-weight:700}
+.employee-checklist-tabs button:focus-visible,.employee-checklist-row-actions button:focus-visible{outline:2px solid var(--checklist-accent);outline-offset:-2px}
+.employee-checklist-toolbar{justify-content:space-between}
+.employee-checklist-counts{display:grid;gap:4px;color:var(--checklist-ink);font-variant-numeric:tabular-nums}
+.employee-clearance{display:grid;gap:8px}
+.employee-clearance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.employee-clearance-grid>div,.employee-checklist-editor{min-width:0;padding:12px;border:1px solid var(--checklist-line);border-radius:12px;background:#faf9fc}
+.employee-clearance-grid>div{display:grid;justify-items:start;gap:5px;overflow-wrap:anywhere;color:var(--checklist-ink);font-size:.82rem}
+.employee-clearance-grid span,.employee-checklist-status{font-size:.74rem;font-weight:650;color:var(--checklist-muted)}
+.employee-checklist-dialog [data-state=Completed]{color:#157653}
+.employee-checklist-dialog [data-state=Overdue]{color:#a0253f}
+.employee-clearance p,.employee-checklist-editor p{margin:0;color:var(--checklist-muted);font-size:.77rem}
+.employee-checklist-editor{display:grid;gap:8px}
+.employee-checklist-editor h3{margin:0;color:var(--checklist-ink);font-size:1rem}
+.employee-checklist-editor .form-grid{padding:6px 0;gap:10px}
+.employee-checklist-editor .form-actions-end{padding:10px 0 0}
+.employee-checklist-search{max-width:340px}
+.employee-checklist-tasks{list-style:none;margin:0;padding:0;border:1px solid var(--checklist-line);border-radius:12px}
+.employee-checklist-tasks li{display:grid;gap:9px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.employee-checklist-tasks li+li{border-top:1px solid var(--checklist-line)}
+.employee-checklist-task-title{display:flex;justify-content:space-between;align-items:start;gap:8px;color:var(--checklist-ink)}
+.employee-checklist-status{white-space:nowrap}
+.employee-checklist-tasks dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.employee-checklist-tasks dt{font-size:.73rem;color:var(--checklist-muted)}
+.employee-checklist-tasks dd{margin:2px 0 0;font-size:.85rem;color:var(--checklist-ink)}
+.employee-checklist-row-actions button{display:inline-flex;gap:5px;align-items:center}
+.employee-checklist-row-actions button:hover,.employee-checklist-tabs button:hover{background:transparent;color:var(--checklist-accent)}
+@media(max-width:500px){
+ .employee-checklist-dialog .hr-checklist{padding:12px;gap:12px}
+ .employee-checklist-toolbar{align-items:flex-start;flex-direction:column}
+ .employee-clearance-grid{grid-template-columns:minmax(0,1fr)}
+ .employee-clearance-grid>div{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+ .employee-checklist-editor .form-grid{grid-template-columns:minmax(0,1fr)}
+ .employee-checklist-editor input,.employee-checklist-editor select{font-size:16px}
+}
