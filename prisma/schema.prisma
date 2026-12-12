@@ -795,6 +795,7 @@ model EmployeeTask {
   id String @id @default(uuid()) @db.Uuid
   tenantId String @map("tenant_id") @db.Uuid
   employeeId String @map("employee_id") @db.Uuid
+  ownerEmployeeId String? @map("owner_employee_id") @db.Uuid
   kind String @default("JOINING")
   title String
   completed Boolean @default(false)

@@ -350,7 +350,10 @@ export class Api {
       res.setHeader('Content-Type',format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv; charset=utf-8');res.setHeader('Content-Disposition',`attachment; filename="employee-import-template.${format}"`);res.setHeader('Cache-Control','private, no-store');res.end(format==='xlsx'?toXlsx([sample],'Employees'):toCsv([sample]));return;
     }
     if(resource==='employees'&&key==='import'&&method==='POST')return employeeImport(this.db,ctx,body,action==='commit');
-    if(resource==='employees'&&key&&action==='tasks')return new PeopleOperations(this.db).tasks(ctx,key,method,body);
+    if(resource==='employees'&&key&&action==='tasks'){
+      res.setHeader('Cache-Control','private, no-store');
+      return new PeopleOperations(this.db).tasks(ctx,key,method,body,req.query.ownerSearch);
+    }
     if(resource==='employees'&&key&&action==='letter'&&method==='GET'){
       const bytes=await new PeopleOperations(this.db).letter(ctx,key,String(req.query.kind??'appointment'));res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="employee-letter.pdf"');res.setHeader('Cache-Control','private, no-store');res.end(bytes);return;
     }

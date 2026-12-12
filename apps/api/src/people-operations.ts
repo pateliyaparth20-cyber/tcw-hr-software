@@ -71,21 +71,57 @@ export class PeopleOperations {
     const [employee,course,company]=await Promise.all([this.db.employee.findFirst({where:{id:record.employeeId,tenantId:tid}}),this.db.course.findFirst({where:{id:record.courseId,tenantId:tid}}),this.db.tenant.findUnique({where:{id:tid}})]);if(!employee||!course)throw new NotFoundException();
     return toPdf([{employee:`${employee.firstName} ${employee.lastName}`,employeeCode:employee.employeeCode,course:course.title,trainer:course.trainer,completed:record.completedAt?.toISOString().slice(0,10),score:record.score,certificate:record.id}],`${company?.name??'Company'} - Training completion`);
   }
-  async tasks(ctx:Context,employeeId:string,method:string,body?:unknown){
+  async tasks(ctx:Context,employeeId:string,method:string,body?:unknown,ownerSearch?:unknown){
     const tid=tenant(ctx);id.parse(employeeId);requirePermission(ctx,'employees',method==='GET'?'VIEW':'EDIT');await assertEmployee(this.db,ctx,employeeId);
     if(restrictedRoles.has(ctx.user.role.code))throw new ForbiddenException('Joining and exit checklists are managed by HR.');
-    if(method==='GET')return {items:await this.db.employeeTask.findMany({where:{tenantId:tid,employeeId},orderBy:[{kind:'asc'},{createdAt:'asc'}]})};
+    const ownerFields={id:true,firstName:true,lastName:true,employeeCode:true} as const;
+    const assignable={tenantId:tid,deletedAt:null,status:{in:['ACTIVE','PROBATION','NOTICE']}};
+    if(method==='GET'){
+      if(ownerSearch!==undefined){
+        requirePermission(ctx,'employees','EDIT');
+        const terms=z.string().trim().max(100).parse(ownerSearch).split(/\s+/).filter(Boolean).slice(0,6);
+        const query:Prisma.EmployeeWhereInput={...assignable,AND:terms.map(term=>({OR:[
+          {firstName:{contains:term,mode:'insensitive'}},{lastName:{contains:term,mode:'insensitive'}},{employeeCode:{contains:term,mode:'insensitive'}}
+        ]}))};
+        return {items:await this.db.employee.findMany({where:query,select:ownerFields,orderBy:[{firstName:'asc'},{lastName:'asc'},{id:'asc'}],take:30})};
+      }
+      const [items,company]=await Promise.all([
+        this.db.employeeTask.findMany({where:{tenantId:tid,employeeId},orderBy:[{kind:'asc'},{createdAt:'asc'},{id:'asc'}]}),
+        this.db.tenant.findUniqueOrThrow({where:{id:tid},select:{timezone:true}})
+      ]);
+      const ownerIds=[...new Set(items.flatMap(task=>task.ownerEmployeeId?[task.ownerEmployeeId]:[]))];
+      const owners=ownerIds.length?await this.db.employee.findMany({where:{tenantId:tid,id:{in:ownerIds},deletedAt:null},select:ownerFields}):[];
+      const byId=new Map(owners.map(owner=>[owner.id,owner]));
+      return {today:localDate(new Date(),company.timezone),items:items.map(task=>({...task,owner:task.ownerEmployeeId?byId.get(task.ownerEmployeeId)??null:null}))};
+    }
     return this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM employees WHERE id = ${employeeId}::uuid AND tenant_id = ${tid}::uuid FOR UPDATE`;
+      await assertEmployee(tx,ctx,employeeId);
+      async function validateOwner(ownerEmployeeId:string|null|undefined){
+        if(ownerEmployeeId&&!await tx.employee.findFirst({where:{...assignable,id:ownerEmployeeId},select:{id:true}}))throw new BadRequestException('Choose an active responsible person in this company.');
+      }
       if(method==='POST'){
-        const input=z.object({kind:z.enum(['JOINING','EXIT']),title:z.string().trim().min(1).max(200).optional(),dueDate:date.nullable().optional()}).strict().parse(body);
-        if(input.title){const after=await tx.employeeTask.create({data:{tenantId:tid,employeeId,kind:input.kind,title:input.title,dueDate:input.dueDate}});await audit(tx,ctx,'CHECKLIST_TASK_ADDED','employees',after.id,undefined,after);return after;}
+        const input=z.object({kind:z.enum(['JOINING','EXIT']),title:z.string().trim().min(1).max(200).optional(),dueDate:date.nullable().optional(),ownerEmployeeId:id.nullable().optional()}).strict().parse(body);
+        if(input.title){
+          await validateOwner(input.ownerEmployeeId);
+          const after=await tx.employeeTask.create({data:{tenantId:tid,employeeId,kind:input.kind,title:input.title,dueDate:input.dueDate,ownerEmployeeId:input.ownerEmployeeId}});
+          await audit(tx,ctx,'CHECKLIST_TASK_ADDED','employees',after.id,undefined,after);return after;
+        }
+        if(input.dueDate!==undefined||input.ownerEmployeeId!==undefined)throw new BadRequestException('Enter a task title before setting its details.');
         await startEmployeeChecklist(tx,ctx,employeeId,input.kind);return {ok:true};
       }
       if(method==='PATCH'){
-        const input=z.object({taskId:id,completed:z.boolean(),expectedUpdatedAt:z.iso.datetime()}).strict().parse(body);
-        const before=await tx.employeeTask.findFirst({where:{id:input.taskId,tenantId:tid,employeeId}});if(!before)throw new NotFoundException('Task not found.');if(before.updatedAt.toISOString()!==input.expectedUpdatedAt)throw new ConflictException('Task changed. Refresh first.');
-        const after=await tx.employeeTask.update({where:{id:before.id},data:{completed:input.completed,completedAt:input.completed?new Date():null,completedBy:input.completed?ctx.user.id:null}});await audit(tx,ctx,'CHECKLIST_TASK_UPDATED','employees',after.id,before,after);return after;
+        const input=z.object({taskId:id,completed:z.boolean().optional(),dueDate:date.nullable().optional(),ownerEmployeeId:id.nullable().optional(),expectedUpdatedAt:z.iso.datetime()}).strict()
+          .refine(v=>v.completed!==undefined||v.dueDate!==undefined||v.ownerEmployeeId!==undefined,'Choose a checklist change.').parse(body);
+        const before=await tx.employeeTask.findFirst({where:{id:input.taskId,tenantId:tid,employeeId}});
+        if(!before)throw new NotFoundException('Task not found.');
+        if(before.updatedAt.toISOString()!==input.expectedUpdatedAt)throw new ConflictException('Task changed. Refresh first.');
+        if(input.ownerEmployeeId!==undefined&&input.ownerEmployeeId!==before.ownerEmployeeId)await validateOwner(input.ownerEmployeeId);
+        const completion:Prisma.EmployeeTaskUncheckedUpdateInput=input.completed===undefined||input.completed===before.completed?{}:{
+          completed:input.completed,completedAt:input.completed?new Date():null,completedBy:input.completed?ctx.user.id:null
+        };
+        const after=await tx.employeeTask.update({where:{id:before.id},data:{...completion,dueDate:input.dueDate,ownerEmployeeId:input.ownerEmployeeId}});
+        await audit(tx,ctx,'CHECKLIST_TASK_UPDATED','employees',after.id,before,after);return after;
       }
       throw new BadRequestException('Unsupported checklist operation.');
     });
