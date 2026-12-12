@@ -1,7 +1,8 @@
 import {expect,test} from '@playwright/test';
+import {defaultLeaveSettings} from '../../packages/workforce-rules';
 
 const fixtureEmployee={id:'leave-employee',firstName:'Casey',lastName:'Patel',employeeCode:'L001',designation:'Designer'};
-const type={id:'annual',name:'Annual leave',annualDays:12,paid:true};
+const type={id:'annual',name:'annual LEAVE',annualDays:12,paid:true};
 const row={id:'leave-fixture',employeeId:fixtureEmployee.id,employee:fixtureEmployee,leaveTypeId:type.id,startDate:'2027-01-08',endDate:'2027-01-08',days:1,status:'PENDING',reason:'Family appointment',createdAt:'2027-01-05T10:00:00Z'};
 
 test('Time Off uses full width when empty and supports mobile requests and reviews',async({page})=>{
@@ -18,6 +19,8 @@ test('Time Off uses full width when empty and supports mobile requests and revie
   const path=new URL(route.request().url()).pathname,method=route.request().method();
   if(path==='/api/auth/me')return route.fulfill({json:{user,csrf:'fixture',company}});
   if(path==='/api/employees')return route.fulfill({json:{items:[fixtureEmployee],total:1}});
+  if(path==='/api/leave-policies')return route.fulfill({json:{value:defaultLeaveSettings,expectedId:null}});
+  if(path==='/api/leave-settings-directory')return route.fulfill({json:{employees:[fixtureEmployee],types:[type],departments:[]}});
   if(path==='/api/leave-types')return route.fulfill({json:{items:[type]}});
   if(path==='/api/leave/balances')return route.fulfill({json:{items:[{...type,remaining:11,approved:0,pending:1,annual:12}],paidTaken:0,unpaidTaken:0}});
   if(path==='/api/leave'&&method==='GET')return route.fulfill({json:{items:rows,total:rows.length}});
@@ -62,7 +65,14 @@ test('Time Off uses full width when empty and supports mobile requests and revie
  await expect(view.getByText('No matching time off requests',{exact:true})).toBeVisible();
  await expect(view.getByRole('heading',{name:'Time Off Details'})).toHaveCount(0);
  await view.getByRole('button',{name:'Reset filters',exact:true}).click();
- await view.getByRole('tab',{name:'Pending (1)',exact:true}).click();
+ const filter=view.getByRole('group',{name:'Filter Requests By Status'});
+ const all=filter.getByRole('button',{name:'All Requests (1)',exact:true});
+ const pendingFilter=filter.getByRole('button',{name:'Pending (1)',exact:true});
+ await all.focus();
+ await page.keyboard.press('Tab');
+ await expect(pendingFilter).toBeFocused();
+ await page.keyboard.press('Space');
+ await expect(pendingFilter).toHaveAttribute('aria-pressed','true');
 
  for(const width of [390,320]){
   await page.setViewportSize({width,height:844});
@@ -73,13 +83,15 @@ test('Time Off uses full width when empty and supports mobile requests and revie
   });
   expect(sizes).toEqual({grid:'grid',tableFits:true,bodyFits:true});
  }
+ await expect(list.locator('.leave-card-label').first()).toHaveText('Leave Type');
+ await expect(list.locator('.leave-cell-type [data-ui-verbatim]')).toHaveJSProperty('innerText','annual LEAVE');
  await view.screenshot({path:'/tmp/leave-mobile.png',animations:'disabled'});
  await list.getByRole('row',{name:/Casey Patel/}).click();
  const details=view.getByRole('complementary',{name:'Time Off Details'});
  await expect(details).toBeFocused();
  await details.getByRole('button',{name:'Approve',exact:true}).click();
  await page.getByRole('dialog',{name:'Approve request'}).getByRole('button',{name:'Approve Request',exact:true}).click();
- await expect(view.getByRole('tab',{name:'Approved (1)',exact:true})).toBeVisible();
+ await expect(filter.getByRole('button',{name:'Approved (1)',exact:true})).toBeVisible();
  expect(writes[0]).toMatchObject({path:'/api/leave/leave-fixture/review',body:{decision:'APPROVED'}});
 
  await view.getByRole('button',{name:'Request Time Off',exact:true}).click();
@@ -97,4 +109,15 @@ test('Time Off uses full width when empty and supports mobile requests and revie
  await expect(dialog).toHaveCount(0);
  expect(writes[1].body.requestKey).toBeTruthy();
  expect(writes[2].body.requestKey).toBe(writes[1].body.requestKey);
+ const nav=view.getByRole('navigation',{name:'Time Off Sections'});
+ await nav.getByRole('button',{name:'Leave Policies',exact:true}).click();
+ await expect(nav.getByRole('button',{name:'Leave Policies',exact:true})).toHaveAttribute('aria-current','page');
+ await expect(view.getByRole('heading',{name:'Leave Policies',exact:true})).toBeVisible();
+ await expect(view.getByLabel('Effective Month')).toBeVisible();
+ await nav.getByRole('button',{name:'Leave Types',exact:true}).click();
+ await expect(nav.getByRole('button',{name:'Leave Types',exact:true})).toHaveAttribute('aria-current','page');
+ await expect(view.getByText('annual LEAVE',{exact:true})).toBeVisible();
+ await nav.getByRole('button',{name:'Requests',exact:true}).click();
+ await expect(view.getByRole('region',{name:'Requests',exact:true})).toBeVisible();
+ expect(writes).toHaveLength(3);
 });

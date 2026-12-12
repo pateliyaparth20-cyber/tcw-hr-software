@@ -9,7 +9,7 @@ import {Plus,Search,Download,SlidersHorizontal,Pencil,Trash2,ChevronLeft,Chevron
 import {modules,Row,Field,readable} from './config';
 import {useApp,useData,api,PageTitle,Stat,Table,Modal,RecordForm,Confirm,Loading,Failure,Empty,Badge,Avatar,currencyValue,displayDate} from './core';
 import {RecruitmentDashboard} from './recruitment';
-import {TimeOffDashboard} from './time-off';
+import {LeaveWorkspaceHeader,LeaveWorkspaceNav,TimeOffDashboard} from './time-off';
 import {OrganizationChart} from './organization-chart';
 import {AttendanceMachineCatalogModal,DeviceNativeSetupModal,DevicePunchModal,DeviceMappingModal,DeviceLogModal} from './device-tools';
 export {AttendanceMachineCatalogModal,DeviceNativeSetupModal,DevicePunchModal,DeviceMappingModal,DeviceLogModal} from './device-tools';
@@ -134,4 +134,14 @@ export function EmployeeAppAccessModal({employee,onClose}:{employee:Row;onClose:
 function usePageTab(path:string,allowed:string[],fallback:string){const params=useSearchParams(),router=useRouter();const requested=params.get('tab')??'';const tab=allowed.includes(requested)?requested:fallback;const setTab=(next:string)=>{const query=new URLSearchParams(params.toString());query.set('tab',next);router.replace(`${path}?${query.toString()}`,{scroll:false})};return [tab,setTab] as const;}
 export {Organization} from './organization';
 export function Recruitment(){return <RecruitmentDashboard/>}
-export function LeavePage(){const{can}=useApp();const allowed=can('leave','MANAGE')?['leave','leave-policies','leave-types']:['leave'];const[tab,setTab]=usePageTab('/leave',allowed,'leave');if(tab==='leave')return <TimeOffDashboard onOpenPolicies={can('leave','MANAGE')?()=>setTab('leave-policies'):undefined}/>;return <><div className="leave-policy-workspace-head"><div><button type="button" className="btn secondary leave-policy-back" aria-label="Back to Time Off" title="Back to Time Off" onClick={()=>setTab('leave')}>← Back</button><div><small>TIME OFF SETTINGS</small><h1>Leave Policies</h1></div></div></div><div className="tabs"><button className={tab==='leave-policies'?'active':''} onClick={()=>setTab('leave-policies')}>Policies & assignments</button><button className={tab==='leave-types'?'active':''} onClick={()=>setTab('leave-types')}>Leave types</button></div>{tab==='leave-policies'?<LeavePolicySettings/>:<ModulePage key={tab} name={tab}/>}</>}
+export function LeavePage(){
+ const {can}=useApp(),manage=can('leave','MANAGE');
+ const [tab,setTab]=usePageTab('/leave',manage?['leave','leave-policies','leave-types']:['leave'],'leave');
+ const nav=manage?<LeaveWorkspaceNav section={tab} onSelect={setTab}/>:null;
+ if(tab==='leave')return <TimeOffDashboard navigation={nav}/>;
+ return <div className="timeoff-v3 timeoff-v4 leave-workspace leave-setup-workspace">
+  <LeaveWorkspaceHeader/>
+  {nav}
+  {tab==='leave-policies'?<LeavePolicySettings/>:<ModulePage key={tab} name={tab}/>}
+ </div>;
+}
