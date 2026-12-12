@@ -36,15 +36,28 @@ export class PayrollPayments{
   const after=await tx.payrollPaymentSchedule.update({where:{id:s.id},data:{status:'CANCELLED',finishedAt:new Date()}});await audit(tx,ctx,'PAYROLL_PAYMENT_SCHEDULE_CANCELLED','payroll',runId,{scheduleId:s.id},after);return after;
  });}
  async manual(ctx:Context,runId:string,body:unknown){
-  paymentPermission(ctx);const tid=tenant(ctx),input=z.object({employeeId:z.string().uuid(),expectedNet:z.number().int().positive(),mode:z.enum(['BANK_TRANSFER','CASH','CHEQUE']),reference:z.string().trim().min(3).max(120),paidAt:z.iso.datetime({offset:true}),note:z.string().trim().max(1000).default(''),expectedPayoutUpdatedAt:z.iso.datetime().optional(),confirm:z.literal(true)}).strict().parse(body);
+  paymentPermission(ctx);const tid=tenant(ctx),input=z.object({employeeId:z.string().uuid(),expectedNet:z.number().int().positive(),mode:z.enum(['BANK_TRANSFER','UPI','CASH','CHEQUE']),reference:z.string().trim().min(3).max(120),paidAt:z.iso.datetime({offset:true}),note:z.string().trim().max(1000).default(''),expectedPayoutUpdatedAt:z.iso.datetime().optional(),confirm:z.literal(true)}).strict().parse(body);
+  const bankReference=input.mode==='BANK_TRANSFER'||input.mode==='UPI';
   const paidAt=new Date(input.paidAt);if(paidAt>new Date())throw new BadRequestException('An actual payment date cannot be in the future. Use scheduling for future bank payments.');
   return this.db.$transaction(async tx=>{
-   await lockPayrollRun(tx,tid,runId);const run=await tx.payrollRun.findFirst({where:{id:runId,tenantId:tid}});if(!run)throw new NotFoundException('Payroll run not found.');if(run.status!=='LOCKED')throw new ConflictException('Finalize payroll before recording payment.');
+   // Use the same lock order as automatic payout approval. Serialize reference checks across company runs.
+   await lockCompanyPayments(tx,tid);await lockPayrollRun(tx,tid,runId);const run=await tx.payrollRun.findFirst({where:{id:runId,tenantId:tid}});if(!run)throw new NotFoundException('Payroll run not found.');if(run.status!=='LOCKED')throw new ConflictException('Finalize payroll before recording payment.');
    if(await tx.payrollPaymentSchedule.count({where:{tenantId:tid,runId,status:{in:activeScheduleStatuses}}}))throw new ConflictException('Cancel the active salary schedule before recording an outside payment.');
    const item=await tx.payrollItem.findFirst({where:{tenantId:tid,runId,employeeId:input.employeeId}});if(!item||item.net!==input.expectedNet)throw new ConflictException('Salary amount changed or employee was not found. Refresh payroll.');
    const existing=await tx.payrollPayout.findUnique({where:{tenantId_runId_employeeId:{tenantId:tid,runId,employeeId:input.employeeId}}});
    if(existing&&(!existing.providerRef||!['failed','reversed','rejected','cancelled'].includes(existing.status)||input.expectedPayoutUpdatedAt!==existing.updatedAt.toISOString()))throw new ConflictException('A transfer already exists for this employee. Reconcile it before any further payment.');
-   const data={tenantId:tid,runId,employeeId:item.employeeId,employeeCode:item.employeeCode,employeeName:item.employeeName,amount:item.net,provider:'MANUAL',mode:input.mode,status:'PAID',utr:input.mode==='BANK_TRANSFER'?input.reference:null,reference:input.reference,initiatedBy:ctx.user.id,details:{paidAt:paidAt.toISOString(),note:input.note,evidence:'Company administrator confirmed outside payment',...(existing?{previousTransfer:{provider:existing.provider,status:existing.status,providerRef:existing.providerRef,reference:existing.reference,utr:existing.utr}}:{})}};
+   if(bankReference){
+    const matched=await tx.$queryRaw<{id:string}[]>`
+     SELECT id FROM payroll_payouts
+     WHERE tenant_id=${tid}::uuid
+       AND (LOWER(BTRIM(utr))=LOWER(${input.reference})
+        OR LOWER(BTRIM(details->'previousTransfer'->>'utr'))=LOWER(${input.reference})
+        OR (provider='MANUAL' AND mode IN ('BANK_TRANSFER','UPI') AND LOWER(BTRIM(reference))=LOWER(${input.reference})))
+     LIMIT 1
+    `;
+    if(matched.length)throw new ConflictException('This bank or UPI reference is already recorded in this company. Check the original payment before continuing.');
+   }
+   const data={tenantId:tid,runId,employeeId:item.employeeId,employeeCode:item.employeeCode,employeeName:item.employeeName,amount:item.net,provider:'MANUAL',mode:input.mode,status:'PAID',utr:bankReference?input.reference:null,reference:input.reference,initiatedBy:ctx.user.id,details:{paidAt:paidAt.toISOString(),note:input.note,evidence:'Company administrator confirmed outside payment',...(existing?{previousTransfer:{provider:existing.provider,status:existing.status,providerRef:existing.providerRef,reference:existing.reference,utr:existing.utr}}:{})}};
    const row=existing?await tx.payrollPayout.update({where:{id:existing.id},data:{...data,providerRef:null,error:null}}):await tx.payrollPayout.create({data});
    await audit(tx,ctx,'PAYROLL_MANUAL_PAYMENT_RECORDED','payroll',runId,existing??undefined,{payoutId:row.id,employeeId:item.employeeId,amount:item.net,mode:input.mode,reference:input.reference,paidAt:paidAt.toISOString()});return row;
   });
