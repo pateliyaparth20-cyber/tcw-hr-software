@@ -21,6 +21,7 @@ export function buildEmailHtml(payload:any){
     return emailShell('Welcome to your HR workspace',content,{label:'Sign in to TCW HR Software',url:login});
   }
   if(payload.type==='PAYSLIP_EMAIL')return emailShell('Your payslip is ready','<p>A finalized payslip is available in your TCW Employee account. Sign in to view it securely.</p>',{label:'Open My payslips',url:'https://employee.techcyberwarrior.in/payroll'});
+  if(payload.type==='PAYSLIP_EMAIL_TEST')return emailShell('TCW Payslip Email Delivery Test','<p>This is a test of TCW HR Software email delivery. No payslip was generated. This message contains no employee or salary data.</p>',{label:'Open My payslips',url:'https://employee.techcyberwarrior.in/payroll'});
   if(payload.type==='SUBSCRIPTION_RECEIPT')return emailShell('Payment received',`<p style="white-space:pre-line">${escapeHtml(payload.text??'')}</p>`,{label:'Open billing & download invoice',url:String(payload.invoiceUrl??'')});
   if(['SIGNUP_VERIFICATION','CONTACT_VERIFICATION','ROLE_CONTACT_VERIFICATION'].includes(payload.type)){
     const where=payload.type==='SIGNUP_VERIFICATION'?'the TCW HR Software registration page':payload.type==='ROLE_CONTACT_VERIFICATION'?'the first sign-in screen in TCW HR Software':'My profile in TCW HR Software';
@@ -34,13 +35,18 @@ export function buildEmailHtml(payload:any){
   const content=`<p style="margin:0;color:#60758a;font-size:14px;line-height:1.7;white-space:pre-line">${escapeHtml(payload.text??'')}</p>`;
   return emailShell(String(payload.subject??'TCW HR Software'),content);
 }
+
+const resendEmailsUrl='https://api.resend.com/emails';
+export function requestResendEmail(payload:{to:unknown;subject?:unknown;text?:unknown},html:string,resendKey:string,idempotencyKey?:string,request=fetch){
+  return request(resendEmailsUrl,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${resendKey}`,'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body:JSON.stringify({from:'TCW HR Software <noreply@techcyberwarrior.in>',to:[String(payload.to)],subject:String(payload.subject??'TCW HR Software'),text:String(payload.text??''),html})});
+}
 export async function sendEmail(payload:any,idempotencyKey?:string){
   const html=buildEmailHtml(payload);
   const resendKey=process.env.RESEND_API_KEY?.trim();
   let resendError='';
   if(resendKey){
     try{
-      const response=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${resendKey}`,'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body:JSON.stringify({from:'TCW HR Software <noreply@techcyberwarrior.in>',to:[String(payload.to)],subject:String(payload.subject??'TCW HR Software'),text:String(payload.text??''),html})});
+      const response=await requestResendEmail(payload,html,resendKey,idempotencyKey);
       if(response.ok)return;
       let detail='';try{detail=await response.text()}catch{}
       resendError=`Resend API failed (${response.status})${detail?`: ${detail.slice(0,180)}`:''}`;

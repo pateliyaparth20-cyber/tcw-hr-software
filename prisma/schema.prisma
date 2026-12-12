@@ -25,6 +25,8 @@ model Tenant {
   reportPreferences ReportPreference[]
   appraisalCycles AppraisalCycle[]
 
+  payrollStatutoryFilingEvents PayrollStatutoryFilingEvent[]
+
   @@map("tenants")
 }
 
@@ -1612,4 +1614,25 @@ model BranchApprovalAssignment {
   @@index([tenantId, resource, assigneeUserId, status], map: "branch_approval_assignments_assignee_idx")
   @@index([status, remindedAt, dueAt], map: "branch_approval_assignments_due_idx")
   @@map("branch_approval_assignments")
+}
+
+model PayrollStatutoryFilingEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  runId            String   @map("run_id") @db.Uuid
+  month            String
+  finalizedAt      DateTime @map("finalized_at")
+  authority        String
+  scopeKey         String   @map("scope_key")
+  scopeLabel       String   @map("scope_label")
+  filingReference  String?  @map("filing_reference")
+  paymentReference String?  @map("payment_reference")
+  revision         Int
+  recordedBy       String   @map("recorded_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@unique([tenantId, month, authority, scopeKey, revision], map: "payroll_statutory_filing_events_revision_key")
+  @@index([tenantId, month, createdAt], map: "payroll_statutory_filing_events_history_idx")
+  @@map("payroll_statutory_filing_events")
 }
