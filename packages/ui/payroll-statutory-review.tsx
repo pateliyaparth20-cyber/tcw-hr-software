@@ -1,11 +1,12 @@
 'use client';
 
 import {currencyValue,Table} from './core';
+import {PayrollStatutoryFiling} from './payroll-statutory-filing';
 import {reviewCategories,summarizeStatutoryLabels} from '../payroll-engine/statutory-review';
 
 const names={pf:'Provident Fund (including employer EPS)',esi:'Employee State Insurance',pt:'Professional Tax',tds:'Salary TDS'};
 
-export function PayrollStatutoryReview({run,items,currency='INR',onSettings}:{run:{status?:unknown};items:readonly {components?:unknown}[];currency?:string;onSettings?:()=>void}){
+export function PayrollStatutoryReview({run,items,currency='INR',onSettings}:{run:{id?:unknown;status?:unknown};items:readonly {components?:unknown}[];currency?:string;onSettings?:()=>void}){
  if(run.status!=='LOCKED')return null;
  const summary=summarizeStatutoryLabels(items);
  const rows=reviewCategories.map(key=>({id:key,category:names[key],...summary.amounts[key]}));
@@ -24,6 +25,7 @@ export function PayrollStatutoryReview({run,items,currency='INR',onSettings}:{ru
     <li>Check the applicable registrations, employee IDs, work states and wage bases with your payroll team.</li>
     <li>Use the official portal for each applicable return or payment. Keep its accepted return, challan or receipt with your payroll records.</li>
    </ul>
+   {typeof run.id==='string'&&<PayrollStatutoryFiling key={run.id} runId={run.id}/>}
   </div>
  </section>;
 }

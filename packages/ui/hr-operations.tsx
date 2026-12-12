@@ -4,6 +4,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {Upload,History,ClipboardCheck,GraduationCap,Wallet,ArrowRight,ShieldCheck,CalendarDays,UserRound,Pencil,Laptop,LockKeyhole,CircleCheck,Plus} from 'lucide-react';
 import {Field,Row} from './config';
+import {PayrollBankStatement} from './payroll-bank-statement';
 import {api,useApp,useData,PageTitle,Modal,RecordForm,Table,Loading,Failure,Empty,Badge,Confirm,currencyValue,displayDate} from './core';
 
 export function SalaryWorkspace(){
@@ -38,10 +39,11 @@ export function SalaryWorkspace(){
 }
 
 export function PayoutReconciliation(){
-  const {can,mutate,currency}=useApp(),q=useData('payout-reconciliation'),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[recover,setRecover]=useState<Row|null>(null),[providerRef,setProviderRef]=useState('');
+  const {can,mutate,currency,session}=useApp(),q=useData('payout-reconciliation'),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[recover,setRecover]=useState<Row|null>(null),[providerRef,setProviderRef]=useState('');
   const rows:Row[]=q.data?.items??[],filtered=rows.filter(r=>!status||String(r.status).toUpperCase()===status);
   return <div className="hr-operations"><PageTitle title="Payment reconciliation"/>
     <section className="panel hr-operation-intro"><ShieldCheck size={23}/><div><strong>Verify unresolved transfers before taking another action</strong><p>Status checks read the provider; they do not send money. Transfers without a provider ID require a provider-dashboard check using the reference below. Repeated Pay requests never resend an existing transfer.</p></div></section>
+    {!q.isLoading&&!q.error&&q.data?.items&&(currency==='INR'?<PayrollBankStatement key={session.company?.id??session.user.id} records={q.data.items} timezone={session.company?.timezone}/>:<section className="panel hr-operation-intro"><p>Bank Statement Match currently supports INR payroll only.</p></section>)}
     <section className="panel"><div className="toolbar"><label className="field compact"><span>Transfer status</span><select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(rows.map(r=>String(r.status).toUpperCase()))].map(s=><option key={s}>{s}</option>)}</select></label>{can('payroll','EXPORT')&&can('reports','EXPORT')&&<a className="btn secondary" href="/api/reports/salary-payments">Export payment register</a>}</div>
       {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:filtered.length?<Table columns={['month','employeeName','employeeCode','amount','status','id','providerRef','reference','utr','error']} rows={filtered} cell={(r,k)=>k==='amount'?currencyValue(r.amount,currency):k==='status'?<Badge value={r.status}/>:undefined} actions={r=>can('payroll','APPROVE')&&r.providerRef?<button className="btn secondary small" disabled={busy} onClick={async()=>{setBusy(true);try{await mutate(`payroll/${r.runId}/payout-sync`,'POST',{})}catch{}finally{setBusy(false)}}}>Check provider status</button>:can('payroll','APPROVE')&&['UNKNOWN','INITIATING'].includes(r.status)?<button className="btn secondary small" onClick={()=>{setRecover(r);setProviderRef('')}}>Recover bank reference</button>:<small>{r.provider==='MANUAL'?'Recorded outside payment':'Verify in provider dashboard'}</small>}/>:<Empty title="No transfers in this view" description="Salary transfers appear here after payout initiation."/>}
     </section>

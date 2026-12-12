@@ -1,0 +1,21 @@
+.wf-statutory-tracker{border-top:1px solid var(--line,#ece4f3);margin-top:1rem;padding-top:1rem;min-width:0}
+.wf-statutory-tracker summary{font-weight:650;cursor:pointer;width:fit-content;max-width:100%}
+.wf-statutory-content{display:grid;gap:.85rem;padding-top:.75rem}
+.wf-statutory-content p,.wf-statutory-content h4{margin:0}
+.wf-statutory-toolbar{display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap}
+.wf-statutory-toolbar .field{min-width:0;max-width:100%;flex:0 1 18rem;margin:0}
+.wf-statutory-toolbar .btn{white-space:normal}
+.wf-statutory-records{display:grid;gap:.7rem;min-width:0}
+.wf-statutory-subtitle{justify-content:space-between;align-items:center}
+.wf-statutory-record{border-top:1px solid var(--line,#ece4f3);display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem;padding:.8rem 0;flex-wrap:wrap}
+.wf-statutory-record>div{min-width:0;overflow-wrap:anywhere}
+.wf-statutory-record dl{display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;margin:.5rem 0 0}
+.wf-statutory-record dt{font-size:.84em;font-weight:650}
+.wf-statutory-record dd{margin:0}
+.wf-statutory-editor{border:1px solid var(--line,#ece4f3);border-radius:1rem;padding:1rem;display:grid;gap:.9rem;min-width:0}
+.wf-statutory-fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.wf-statutory-fields .field{min-width:0;margin:0}
+.wf-statutory-confirm{display:flex;align-items:flex-start;gap:.5rem}
+.wf-statutory-confirm input{width:auto;flex-shrink:0;margin-top:.2rem}
+.wf-statutory-history{padding-top:.6rem;overflow-wrap:anywhere}
+.wf-statutory-history li{margin-block:.35rem}

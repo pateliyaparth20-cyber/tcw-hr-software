@@ -1,0 +1,18 @@
+.payroll-bank-statement{min-width:0;padding:22px;display:grid;gap:16px}
+.bank-statement-header{display:flex;align-items:flex-start;gap:12px}.bank-statement-header>svg{flex:none;color:#6e28c8;margin-top:2px}
+.bank-statement-header h2,.bank-statement-results h3{margin:0;font-size:17px}
+.bank-statement-header p,.bank-statement-results p{margin:4px 0 0;color:#5d6579;line-height:1.5;font-size:13px}
+.bank-statement-tools,.bank-statement-results-header{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
+.bank-statement-results-header{justify-content:space-between;margin-bottom:12px}
+.bank-statement-tools .field,.bank-statement-results-header .field{margin:0}
+.bank-statement-file{min-width:0;flex:1 1 230px;max-width:380px}.bank-statement-file input{min-width:0;width:100%}
+.bank-statement-actions{display:flex;gap:8px;flex-wrap:wrap}
+.payroll-bank-statement>.form-help{margin:0}
+.bank-statement-results{min-width:0;border-top:1px solid #e9e3f3;padding-top:16px}
+.bank-statement-table{max-width:100%;overflow:auto;border-radius:12px;outline-offset:2px}
+.bank-statement-table>.table-scroll{overflow:visible;width:max-content;min-width:100%}.bank-statement-table table{min-width:760px}
+.bank-statement-table td{vertical-align:top}.bank-statement-table td small{display:block;color:#5d6579}
+.bank-statement-table .col-utr,.bank-statement-table .col-reviewNote{max-width:230px;overflow-wrap:anywhere}
+.bank-statement-table .col-payrollAmount,.bank-statement-table .col-statementDebit{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bank-match-status{color:#854c12}.bank-match-status[data-matched=true]{color:#187150}
+@media(max-width:560px){.payroll-bank-statement{padding:15px}.bank-statement-tools>.field,.bank-statement-results-header>.field{width:100%;max-width:none;flex:none}.bank-statement-actions{width:100%}}
