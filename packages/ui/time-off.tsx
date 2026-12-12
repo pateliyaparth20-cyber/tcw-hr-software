@@ -188,11 +188,11 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
     </LeaveWorkspaceHeader>
     {navigation}
 
-    <section className="timeoff-v3-stats" aria-label="Time off overview">
-      <article className="timeoff-v3-stat total"><span className="timeoff-v3-stat-icon"><CalendarDays size={20} aria-hidden="true"/></span><div><small>Total Requests</small><strong>{total}</strong></div></article>
-      <article className="timeoff-v3-stat pending"><span className="timeoff-v3-stat-icon"><Clock3 size={20} aria-hidden="true"/></span><div><small>Pending Approval</small><strong>{pending}</strong></div></article>
-      <article className="timeoff-v3-stat approved"><span className="timeoff-v3-stat-icon"><CheckCircle2 size={20} aria-hidden="true"/></span><div><small>Approved</small><strong>{approved}</strong></div></article>
-      <article className="timeoff-v3-stat rejected"><span className="timeoff-v3-stat-icon"><XCircle size={20} aria-hidden="true"/></span><div><small>Rejected</small><strong>{rejected}</strong></div></article>
+    <section className="dashboard-metrics leave-summary-metrics" aria-label="Time Off Overview">
+      <article className="dashboard-metric total"><div><CalendarDays size={20} aria-hidden="true"/><span>Total Requests</span></div><strong>{total}</strong></article>
+      <article className="dashboard-metric pending"><div><Clock3 size={20} aria-hidden="true"/><span>Pending Approval</span></div><strong>{pending}</strong></article>
+      <article className="dashboard-metric approved"><div><CheckCircle2 size={20} aria-hidden="true"/><span>Approved</span></div><strong>{approved}</strong></article>
+      <article className="dashboard-metric rejected"><div><XCircle size={20} aria-hidden="true"/><span>Rejected</span></div><strong>{rejected}</strong></article>
     </section>
 
     <div className={'timeoff-v3-layout'+(selected&&!detailClosed?' has-detail':'')}>
