@@ -7,12 +7,11 @@
 .leave-workspace .timeoff-v3-head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;width:auto}
 .leave-workspace .timeoff-v3-button{display:inline-flex;width:auto;min-height:42px;justify-content:center;border-radius:8px;white-space:normal;font-size:.8125rem}
 .leave-workspace .timeoff-v3-button svg{flex:none}
-.leave-workspace .timeoff-v3-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.leave-workspace .timeoff-v3-stat{display:flex;align-items:center;min-height:76px;gap:12px;padding:12px 14px;background:#fff;border:1px solid var(--leave-line);border-radius:13px;box-shadow:none;min-width:0}
-.leave-workspace.timeoff-v4 .timeoff-v3-stat.total{background:#fff;border-color:var(--leave-line)}
-.leave-workspace .timeoff-v3-stat-icon{width:36px;height:36px;flex:0 0 36px;border-radius:9px}
-.leave-workspace .timeoff-v3-stat strong{font-size:1.36rem;line-height:1.1;color:var(--leave-ink);margin:3px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
-.leave-workspace .timeoff-v3-stat small{font-size:.77rem;color:var(--leave-muted);line-height:1.32;margin:0}
+/* Match Dashboard card sizing while keeping the familiar Leave status icons. */
+.leave-workspace .leave-summary-metrics>.dashboard-metric{--metric-wash:#fff}
+.leave-workspace .leave-summary-metrics>.pending{--metric-ink:#925400;--metric-tint:#fff0d8}
+.leave-workspace .leave-summary-metrics>.approved{--metric-ink:#087457;--metric-tint:#dcf5e9}
+.leave-workspace .leave-summary-metrics>.rejected{--metric-ink:#b5223b;--metric-tint:#ffe8ec}
 .leave-workspace .timeoff-v3-layout{grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .leave-workspace .timeoff-v3-main,.leave-workspace .timeoff-v3-detail{min-width:0}
 .leave-workspace .timeoff-v3-list,.leave-workspace .timeoff-v3-detail{border:1px solid var(--leave-line);border-radius:15px;box-shadow:none;background:#fff}
@@ -90,10 +89,6 @@
  .leave-workspace .timeoff-v3-head{padding:12px;gap:10px;border-radius:13px}
  .leave-workspace .timeoff-v3-head-actions{width:100%;justify-content:flex-start}
  .leave-workspace .timeoff-v3-button{padding-inline:9px;font-size:.76rem}
- .leave-workspace .timeoff-v3-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .leave-workspace .timeoff-v3-stat{min-height:62px;padding:8px;gap:8px}
- .leave-workspace .timeoff-v3-stat-icon{width:28px;height:28px;flex-basis:28px}
- .leave-workspace .timeoff-v3-stat-icon svg{width:16px;height:16px}
  .leave-workspace .timeoff-v4-filter-row{padding:10px;gap:8px}
  .leave-workspace .timeoff-v4-filter-row .leave-filter-search{flex:1 1 100%}
  .leave-workspace .timeoff-v4-filter-row label{flex-basis:calc(50% - 8px)}
@@ -136,14 +131,6 @@
 }
 .leave-workspace-nav button:hover,.leave-workspace-nav button[aria-current="page"]{background:transparent;box-shadow:none;color:var(--leave-accent)}
 .leave-workspace :is(.leave-workspace-nav,.timeoff-v3-tabs) button:focus-visible{outline:2px solid #7849bf;outline-offset:-3px;border-radius:8px}
-.leave-workspace .timeoff-v3-stats{
- gap:0;background:#fff;border:1px solid var(--leave-line);border-radius:16px;overflow:hidden;margin-bottom:16px;
-}
-.leave-workspace .timeoff-v3-stats .timeoff-v3-stat{
- background:transparent;border:0;border-inline-end:1px solid var(--leave-line);border-radius:0;min-height:72px;
-}
-.leave-workspace .timeoff-v3-stats .timeoff-v3-stat:last-child{border-inline-end:0}
-.leave-workspace .timeoff-v3-stat .timeoff-v3-stat-icon{background:transparent;box-shadow:none}
 .leave-workspace .timeoff-v3-list,.leave-workspace .timeoff-v3-detail{border-radius:16px}
 .leave-workspace .timeoff-v3-table :is(th,td){border-inline:0}
 .leave-workspace .timeoff-v3-table th{background:var(--leave-soft)}
@@ -178,9 +165,6 @@ html body .leave-dialog.modal{max-height:min(91dvh,820px);border-radius:16px}
  .leave-workspace .timeoff-v3-head{padding:12px;gap:10px}
  .leave-workspace .timeoff-v3-button{min-height:44px}
  .leave-workspace .timeoff-v3-head-actions .btn.primary{flex:1 1 auto;max-width:100%}
- .leave-workspace .timeoff-v3-stats .timeoff-v3-stat{min-height:61px;border-block-end:1px solid var(--leave-line)}
- .leave-workspace .timeoff-v3-stats .timeoff-v3-stat:nth-child(even){border-inline-end:0}
- .leave-workspace .timeoff-v3-stats .timeoff-v3-stat:nth-child(n+3){border-block-end:0}
  .leave-workspace .timeoff-v3-table tbody{padding:4px 12px;gap:0}
  .leave-workspace .timeoff-v3-table tbody tr{border:0;border-bottom:1px solid var(--leave-line);border-radius:0;padding:11px 2px;column-gap:8px;row-gap:7px}
  .leave-workspace .timeoff-v3-table tbody tr:last-child{border-bottom:0}
@@ -189,9 +173,6 @@ html body .leave-dialog.modal{max-height:min(91dvh,820px);border-radius:16px}
  .leave-workspace .timeoff-v3-detail-body{padding:13px}
  .leave-dialog .form-actions-end{gap:8px;flex-wrap:wrap}
  .leave-dialog .form-actions-end .btn{min-height:44px;flex:1 1 100px}
-}
-html body .leave-workspace .timeoff-v3-stats .timeoff-v3-stat{
- background:transparent!important;border-radius:0!important;box-shadow:none!important;
 }
 html body .leave-workspace .timeoff-v3-detail .timeoff-v3-employee-summary article{
  background:var(--leave-soft)!important;border-color:var(--leave-line)!important;box-shadow:none!important;
