@@ -5,11 +5,12 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:store": "node build-store.cjs"
   },
   "devDependencies": {
-    "electron": "^38.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.tcw.hrsoftware",
@@ -27,5 +28,6 @@
       "allowToChangeInstallationDirectory": true
     },
     "artifactName": "TCW-HR-Software-Setup-${version}.${ext}"
-  }
+  },
+  "description": "The TCW HR Software desktop client"
 }

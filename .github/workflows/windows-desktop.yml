@@ -1,0 +1,76 @@
+name: TCW HR Windows desktop
+
+on:
+  pull_request:
+    paths:
+      - 'native/windows/**'
+      - '.github/workflows/windows-desktop.yml'
+  workflow_dispatch:
+    inputs:
+      identity:
+        description: 'Package Identity Name from Microsoft Partner Center'
+        required: true
+        type: string
+      publisher:
+        description: 'Package Identity Publisher from Partner Center (CN=...)'
+        required: true
+        type: string
+      publisher_display_name:
+        description: 'Publisher display name from Microsoft Partner Center'
+        required: true
+        type: string
+      version:
+        description: 'Store package version (for example 1.3.0.0). Leave blank for the desktop version.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/windows/package-lock.json
+      - run: npm ci
+      - name: Build Windows test installer
+        if: github.event_name == 'pull_request'
+        run: npm run dist -- --x64 --publish never
+      - name: Upload test installer
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TCW-HR-Windows-x64-test-installer
+          path: native/windows/dist/TCW-HR-Software-Setup-*.exe
+          if-no-files-found: error
+      - name: Verify AppX packaging with a test identity
+        if: github.event_name == 'pull_request'
+        env:
+          TCW_STORE_IDENTITY: TCW.HRSoftware.Preview
+          TCW_STORE_PUBLISHER: CN=TCW HR Software Preview
+          TCW_STORE_PUBLISHER_DISPLAY_NAME: TCW HR Software Preview
+        run: npm run dist:store
+      - name: Build package for Microsoft Store
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TCW_STORE_IDENTITY: ${{ inputs.identity }}
+          TCW_STORE_PUBLISHER: ${{ inputs.publisher }}
+          TCW_STORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          TCW_STORE_VERSION: ${{ inputs.version }}
+        run: npm run dist:store
+      - name: Upload Store package
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TCW-HR-Microsoft-Store-x64
+          path: native/windows/dist/store/*.appx
+          if-no-files-found: error
