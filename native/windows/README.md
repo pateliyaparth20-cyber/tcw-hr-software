@@ -9,7 +9,7 @@ Use Node.js 24 with npm and run the following from `native/windows`:
 ```powershell
 npm ci
 npm start
-npm run dist -- --x64 --publish never
+npm run dist
 ```
 
 The test installer is written to `dist`. A development session can override the portal URL with `TCW_APP_URL`. Installed builds use the production URL.

@@ -1,5 +1,17 @@
 const { build, Arch, Platform } = require('electron-builder');
 
+function packageWindows(target, config = {}) {
+  return build({
+    targets: Platform.WINDOWS.createTarget([target], Arch.x64),
+    publish: 'never',
+    config: {
+      // This desktop client uses only Electron and Node built-ins at runtime.
+      beforeBuild: async () => false,
+      ...config,
+    },
+  });
+}
+
 async function buildStorePackage() {
   const identityName = process.env.TCW_STORE_IDENTITY?.trim();
   const publisher = process.env.TCW_STORE_PUBLISHER?.trim();
@@ -13,25 +25,22 @@ async function buildStorePackage() {
     throw new Error('TCW_STORE_VERSION must be a four-part Windows Store package version ending in .0.');
   }
 
-  await build({
-    targets: Platform.WINDOWS.createTarget(['appx'], Arch.x64),
-    publish: 'never',
-    config: {
-      ...(version ? { extraMetadata: { version: version.split('.').slice(0, 3).map(Number).join('.') } } : {}),
-      directories: { output: 'dist/store' },
-      appx: {
-        applicationId: 'TcwHrSoftware',
-        identityName,
-        publisher,
-        publisherDisplayName,
-        capabilities: ['runFullTrust', 'internetClient', 'webcam', 'location'],
-        artifactName: 'TCW-HR-Software-\${version}-\${arch}.\${ext}',
-      },
+  await packageWindows('appx', {
+    ...(version ? { extraMetadata: { version: version.split('.').slice(0, 3).map(Number).join('.') } } : {}),
+    directories: { output: 'dist/store' },
+    appx: {
+      applicationId: 'TcwHrSoftware',
+      identityName,
+      publisher,
+      publisherDisplayName,
+      capabilities: ['runFullTrust', 'internetClient', 'webcam', 'location'],
+      artifactName: 'TCW-HR-Software-${version}-${arch}.${ext}',
     },
   });
 }
 
-buildStorePackage().catch(error => {
+const task = process.argv.includes('--store') ? buildStorePackage() : packageWindows('nsis');
+task.catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
