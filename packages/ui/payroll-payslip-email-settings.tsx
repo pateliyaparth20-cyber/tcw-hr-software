@@ -3,6 +3,7 @@
 import {useRef,useState} from 'react';
 import {Mail} from 'lucide-react';
 import {api,Modal,useApp,useData} from './core';
+import {PayrollTestEmail} from './payroll-test-email';
 
 const path='payroll/payslip-email-settings';
 type Setting={enabled:boolean;revision:string|null;serviceReady:boolean};
@@ -34,6 +35,7 @@ export function CompanyPayslipEmailSetting(){
    </div>
    {q.isLoading?<p role="status">Checking Payslip Email Settings…</p>:q.isError?<p role="alert">Unable To Load Payslip Email Settings. <button className="btn secondary small" type="button" onClick={()=>void q.refetch()}>Try Again</button></p>:data&&<p><strong>{data.enabled?'On':'Off'}</strong>{!data.serviceReady?' · Email Service Unavailable':''}</p>}
    {saved&&<p role="status">{saved}</p>}
+   {data&&!q.isError&&<PayrollTestEmail/>}
    {confirm&&<Modal title={confirm.enabled?'Turn Off Payslip Email?':'Turn On Payslip Email?'} onClose={close}>
      <div className="modal-body"><p>{confirm.enabled?'Emails not yet sent under this setting will not resume if you turn it on again. Payslips stay available in the Employee Portal.':'This applies only to this company. Turning it on does not send emails or change old payroll. To email a new payroll, select Email Payslips when you finalize it.'}</p>{error&&<p className="form-error" role="alert">{error}</p>}</div>
      <div className="form-footer"><button type="button" className="btn secondary" onClick={close} disabled={busy}>Cancel</button><button type="button" className="btn primary" onClick={()=>void save()} disabled={busy}>{busy?'Saving…':confirm.enabled?'Turn Off':'Turn On'}</button></div>
