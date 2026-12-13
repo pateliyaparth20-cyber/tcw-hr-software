@@ -23,6 +23,10 @@ export async function payrollRegressions(db:Database,t:TestContext,concurrent=fa
   const shift=await db.shift.create({data:{tenantId:tid,name:'Test shift',startMinute:540,endMinute:1080}});
   const employee=await db.employee.create({data:{tenantId:tid,employeeCode:'SYNTHETIC-01',firstName:'Synthetic',lastName:'Employee',email:'payroll@example.test',joiningDate:new Date('2020-01-01'),monthlySalary:100000,shiftId:shift.id,personal:{accountNumber:'0000000000',ifsc:'TEST0000001'}}});
   const workflow=new Workflows(db);
+  async function review(runId:string,mode='IMPS'){
+    const data=await new PayrollPayments(db).overview(ctx,runId,mode);
+    return {confirm:true,mode,expectedFingerprint:data.directFingerprint};
+  }
   async function run(month:string){
     const period=await db.attendancePeriodLock.create({data:{tenantId:tid,month,status:'LOCKED',lockedBy:actorId,lockedAt:new Date()}});
     await db.attendanceDaily.create({data:{tenantId:tid,employeeId:employee.id,shiftId:shift.id,date:new Date(month+'-05'),status:'PRESENT',workMinutes:480,scheduledMinutes:480,payableUnits:100,syncedAt:new Date(),lockedAt:new Date()}});
@@ -106,27 +110,27 @@ export async function payrollRegressions(db:Database,t:TestContext,concurrent=fa
     await t.test('payout timeout stays unverified and repeat Pay never resends it',async()=>{
       const r=await run('2024-03');await finalizePayrollMonth(db,tid,r.id,actorId);let sent=0;
       const provider:PayoutProvider={validateConfiguration(){},async send(){sent++;throw new Error('Synthetic timeout after provider accepted request');},async status(){throw new Error('No reference');}};
-      const service=new PayoutService(db,provider),first=await service.pay(ctx,r.id,{confirm:true});
+      const service=new PayoutService(db,provider),approved=await review(r.id),first=await service.pay(ctx,r.id,approved);
       assert.equal(first.unknown,1);assert.equal(first.items[0].status,'UNKNOWN');
-      const repeat=await service.pay(ctx,r.id,{confirm:true,mode:'NEFT'});
-      assert.equal(sent,1);assert.equal(repeat.initiated,0);assert.equal(repeat.skipped,1);assert.equal(repeat.items[0].mode,'IMPS');
+      await assert.rejects(()=>service.pay(ctx,r.id,approved),/Refresh and review/);
+      assert.equal(sent,1);assert.equal(first.items[0].mode,'IMPS');
       await db.payrollPayout.update({where:{id:first.items[0].id},data:{status:'FAILED'}});
-      assert.equal((await service.pay(ctx,r.id,{confirm:true})).initiated,0);assert.equal(sent,1);
+      await assert.rejects(()=>service.pay(ctx,r.id,approved),/Refresh and review/);assert.equal(sent,1);
       await assert.rejects(()=>reopenPayrollMonth(db,tid,r.id,actorId));
       await assert.rejects(()=>workflow.payroll(ctx,'DELETE',r.id));
     });
     await t.test('invalid provider response never appears as a successful transfer',async()=>{
       const r=await run('2024-04');await finalizePayrollMonth(db,tid,r.id,actorId);
       const service=new PayoutService(db,{validateConfiguration(){},async send(){return {};},async status(){return {};}});
-      const result=await service.pay(ctx,r.id,{confirm:true});assert.equal(result.unknown,1);assert.equal(result.processed,0);assert.equal(result.items[0].providerRef,null);
+      const result=await service.pay(ctx,r.id,await review(r.id));assert.equal(result.unknown,1);assert.equal(result.processed,0);assert.equal(result.items[0].providerRef,null);
     });
     await t.test('configuration or bank validation fails before any payout is claimed',async()=>{
       const r=await run('2024-05');await finalizePayrollMonth(db,tid,r.id,actorId);
       const service=new PayoutService(db,{validateConfiguration(){throw new Error('Synthetic missing configuration');},async send(){throw new Error('Must not send');},async status(){return {};}});
-      await assert.rejects(()=>service.pay(ctx,r.id,{confirm:true}));assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),0);
+      await assert.rejects(async()=>service.pay(ctx,r.id,await review(r.id)),/Synthetic missing configuration/);assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),0);
       await db.employee.update({where:{id:employee.id},data:{personal:{}}});
       const configured=new PayoutService(db,{validateConfiguration(){},async send(){throw new Error('Must not send');},async status(){return {};}});
-      await assert.rejects(()=>configured.pay(ctx,r.id,{confirm:true}));assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),0);
+      await assert.rejects(async()=>configured.pay(ctx,r.id,await review(r.id)),/Refresh and review/);assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),0);
       await db.employee.update({where:{id:employee.id},data:{personal:{accountNumber:'0000000000',ifsc:'TEST0000001'}}});
     });
     await t.test('prepared payroll separates employer contribution and uses the prorated Basic wage basis',async()=>{
@@ -158,10 +162,10 @@ export async function payrollRegressions(db:Database,t:TestContext,concurrent=fa
         const r=await run('2024-06');await finalizePayrollMonth(db,tid,r.id,actorId);let sent=0;
         const entered=deferred(),release=deferred();
         const service=new PayoutService(db,{validateConfiguration(){},async send(id){sent++;entered.resolve();await release.promise;return {id:'synthetic-'+id,status:'processing'};},async status(){return {};}});
-        const first=service.pay(ctx,r.id,{confirm:true});
+        const approved=await review(r.id),first=service.pay(ctx,r.id,approved);
         try{
           await entered.promise;
-          const repeat=await service.pay(ctx,r.id,{confirm:true});assert.equal(repeat.initiated,0);assert.equal(repeat.items[0].status,'INITIATING');assert.equal(sent,1);
+          await assert.rejects(()=>service.pay(ctx,r.id,approved),/Refresh and review/);assert.equal((await db.payrollPayout.findFirstOrThrow({where:{runId:r.id}})).status,'INITIATING');assert.equal(sent,1);
           await assert.rejects(()=>reopenPayrollMonth(db,tid,r.id,actorId));
           await assert.rejects(()=>workflow.payroll(ctx,'DELETE',r.id));
         }finally{release.resolve();await first;}
@@ -173,7 +177,7 @@ export async function payrollRegressions(db:Database,t:TestContext,concurrent=fa
         const r=await run('2024-11');await finalizePayrollMonth(db,tid,r.id,actorId);let sent=0;const entered=deferred(),release=deferred();
         const service=new PayoutService(db,{validateConfiguration(){},async send(id){sent++;entered.resolve();await release.promise;return {id:'synthetic-'+id,status:'processing'}},async status(){return {}}}),payments=new PayrollPayments(db,service),now=new Date(),due=new Date(now.getTime()+90000);
         const schedule=await payments.schedule(ctx,r.id,{scheduledAt:due.toISOString(),mode:'NEFT',confirm:true},now);const first=payments.executeDue(due);
-        try{await entered.promise;assert.equal((await payments.executeDue(due)).started,0);await assert.rejects(()=>payments.cancel(ctx,r.id),/started/);await assert.rejects(()=>service.pay(ctx,r.id,{confirm:true}),/scheduled/);assert.equal(sent,1)}finally{release.resolve();await first}
+        try{await entered.promise;assert.equal((await payments.executeDue(due)).started,0);await assert.rejects(()=>payments.cancel(ctx,r.id),/started/);await assert.rejects(async()=>service.pay(ctx,r.id,await review(r.id)),/scheduled/);assert.equal(sent,1)}finally{release.resolve();await first}
         assert.equal((await db.payrollPaymentSchedule.findUniqueOrThrow({where:{id:schedule.id}})).status,'DISPATCHED');assert.equal(await db.payrollPayout.count({where:{runId:r.id}}),1);
       });
       await t.test('prepare, reopen and corrections wait for the same period transaction',async()=>{

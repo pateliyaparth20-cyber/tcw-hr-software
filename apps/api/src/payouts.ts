@@ -89,40 +89,46 @@ export class PayoutService{
   async pay(ctx:Context,runId:string,body:any,scheduleId?:string){
     const tid=tenant(ctx);requirePermission(ctx,'payroll','APPROVE');
     if(body?.confirm!==true)throw new BadRequestException('Confirm the salary payout before sending money.');
-    const expectedFingerprint=z.string().regex(/^[a-f0-9]{64}$/).optional().parse(body?.expectedFingerprint);
     const mode=String(body?.mode??'IMPS').toUpperCase();if(!['IMPS','NEFT','RTGS'].includes(mode))throw new BadRequestException('Choose IMPS, NEFT or RTGS.');
     if(restrictedRoles.has(ctx.user.role.code))throw new ForbiddenException('Salary payouts are managed by your payroll team.');
+    // Scheduled dispatch is bound to an existing, server-authorized schedule
+    // passed by the scheduler, never taken from the request body.
+    const needsReview='Open Final Review and confirm the current salary payout preview before submitting.';
+    const review=z.string().regex(/^[a-f0-9]{64}$/).safeParse(body?.expectedFingerprint);
+    if(!scheduleId&&!review.success)throw new ConflictException(needsReview);
     // Claim each employee exactly once while holding the same period lock as reopen/delete.
     // Network requests run after commit so a slow provider does not hold database locks.
     const batch=await this.db.$transaction(async tx=>{
       await lockCompanyPayments(tx,tid);await lockPayrollRun(tx,tid,runId);
-      const [run,company]=await Promise.all([tx.payrollRun.findFirst({where:{id:runId,tenantId:tid},include:{items:true}}),tx.tenant.findUnique({where:{id:tid}})]);
-      if(!run||!company)throw new BadRequestException('Payroll run was not found.');
+      const {paymentSnapshot}=await import('./payment-readiness');
+      const approved=await paymentSnapshot(tx,tid,runId,mode);
+      if(!approved)throw new BadRequestException('Payroll run was not found.');
+      const {run,company,config}=approved;
       if(run.status!=='LOCKED')throw new BadRequestException('Lock payroll before sending salary payouts.');
-      const config=await paymentConnection(tx,company);if(!['RAZORPAYX','BANK_API'].includes(config.provider))throw new BadRequestException('Connect this company’s payout API in Payment settings before sending salaries.');
+      if(!['RAZORPAYX','BANK_API'].includes(config.provider))throw new BadRequestException('Connect this company’s payout API in Payment settings before sending salaries.');
       if(company.currency!=='INR')throw new BadRequestException('Live bank salary payments currently support INR only.');
       if(!['ACTIVE','TRIAL'].includes(company.status)||(company.expiresAt&&company.expiresAt<new Date()))throw new ForbiddenException('Company access is inactive or expired.');
       const active=await tx.payrollPaymentSchedule.findFirst({where:{tenantId:tid,runId,status:{in:activeScheduleStatuses}}});
       if(active&&active.id!==scheduleId)throw new ConflictException('Cancel the scheduled payment before initiating another salary payment.');
-      if(scheduleId){if(!active||active.status!=='RUNNING'||active.approvedBy!==ctx.user.id)throw new ConflictException('Salary schedule authorization is no longer active.');const {paymentSnapshot}=await import('./payment-readiness');const snapshot=await paymentSnapshot(tx,tid,runId,mode);if(!snapshot||snapshot.fingerprint!==active.fingerprint||config.revision!==active.connectionRevision)throw new ConflictException('Approved salary payment details changed.');}
       if(!config.enabled)throw new ForbiddenException('Live payouts are not enabled for this company. Complete its Payment settings first.');
-      // Bind immediate approval to the exact candidates and beneficiaries read under these locks.
-      // Use those same employee values to dispatch; a second read could pick up an unreviewed edit.
-      const approved=expectedFingerprint?await (await import('./payment-readiness')).paymentSnapshot(tx,tid,runId,mode):null;
-      if(expectedFingerprint&&(!approved?.ready||approved.directFingerprint!==expectedFingerprint))throw new ConflictException('Salary payment details changed. Refresh and review the payment preview again.');
-      const existing=approved?.payouts??await tx.payrollPayout.findMany({where:{tenantId:tid,runId}}),claimedIds=new Set(existing.map(p=>p.employeeId));
-      const unpaid=approved?approved.directClaims.map(claim=>claim.item):run.items.filter(item=>item.net>0&&!claimedIds.has(item.employeeId));
+      if(scheduleId){
+        if(!active||active.status!=='RUNNING'||active.approvedBy!==ctx.user.id||active.mode!==mode)throw new ConflictException('Salary schedule authorization is no longer active.');
+        if(!approved.ready||approved.fingerprint!==active.fingerprint||config.revision!==active.connectionRevision)throw new ConflictException('Approved salary payment details changed.');
+      }else if(!approved.ready||!review.success||approved.directFingerprint!==review.data){
+        throw new ConflictException('Salary payment details changed. Refresh and review the payment preview again.');
+      }
+      // Both paths claim and dispatch only the exact beneficiary values they verified.
+      const existing=approved.payouts;
       const claims=[] as {payout:any;employee:any}[];
-      if(unpaid.length){
+      if(approved.directClaims.length){
         (this.provider??providerFor(config)).validateConfiguration(config);
-        const employees=approved?approved.directClaims.flatMap(({employee})=>employee?[employee]:[]):await tx.employee.findMany({where:{tenantId:tid,id:{in:unpaid.map(i=>i.employeeId)}}}),byId=new Map(employees.map(e=>[e.id,e]));
-        const missing=unpaid.filter(item=>{const employee=byId.get(item.employeeId);return employeePayoutIssues(config,employee,item.net,mode).length>0});
+        const missing=approved.directClaims.filter(({item,employee})=>employeePayoutIssues(config,employee,item.net,mode).length>0).map(({item})=>item);
         if(missing.length)throw new BadRequestException(`Resolve bank details and provider transfer requirements for: ${missing.slice(0,5).map(e=>e.employeeCode).join(', ')}${missing.length>5?'…':''}`);
-        for(const item of unpaid){
+        for(const {item,employee} of approved.directClaims){
           const payout=await tx.payrollPayout.create({data:{tenantId:tid,runId,employeeId:item.employeeId,employeeName:item.employeeName,employeeCode:item.employeeCode,amount:item.net,provider:config.provider,mode,status:'INITIATING',details:{connectionRevision:config.revision},reference:`SAL-${run.month}-${item.employeeCode}`.slice(0,80),initiatedBy:ctx.user.id}});
-          claims.push({payout,employee:byId.get(item.employeeId)!});
+          claims.push({payout,employee:employee!});
         }
-        await audit(tx,ctx,'PAYROLL_PAYOUT_CLAIMED','payroll',runId,undefined,{month:run.month,count:claims.length,provider:config.provider,mode,total:claims.reduce((n,c)=>n+c.payout.amount,0)});
+        await audit(tx,ctx,'PAYROLL_PAYOUT_CLAIMED','payroll',runId,undefined,{month:run.month,count:claims.length,provider:config.provider,mode,approvalKind:scheduleId?'APPROVED_SCHEDULE':'FINAL_REVIEW',total:claims.reduce((n,c)=>n+c.payout.amount,0)});
       }
       return {month:run.month,existing,claims,config};
     },{timeout:30000});
