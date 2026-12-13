@@ -32,10 +32,14 @@ export async function requireCompanyPayslipEmail(tx:Prisma.TransactionClient,ten
 function view(setting:{status:string;payslipEmailEnabled:boolean;payslipEmailRevision:string|null}){
  return {enabled:setting.payslipEmailEnabled,revision:setting.payslipEmailRevision,serviceReady:active(setting.status)&&payslipEmailDeliveryConfigured()};
 }
-export async function companyPayslipEmailSettings(db:Database,ctx:Context,method:'GET'|'PATCH',raw:unknown){
+export function requirePayslipEmailAdmin(ctx:Context){
  const tenantId=tenant(ctx);
  if(ctx.user.role.scope!=='TENANT'||restrictedRoles.has(ctx.user.role.code)||ctx.session.proxyParentSessionId)throw new ForbiddenException('Direct company administration is required.');
  requirePermission(ctx,'company','EDIT');requirePermission(ctx,'payroll','APPROVE');
+ return tenantId;
+}
+export async function companyPayslipEmailSettings(db:Database,ctx:Context,method:'GET'|'PATCH',raw:unknown){
+ const tenantId=requirePayslipEmailAdmin(ctx);
  if(method==='GET')return view(await db.tenant.findUniqueOrThrow({where:{id:tenantId},select:prefsSelect}));
  const change=changeSchema.parse(raw);
  return db.$transaction(async tx=>{

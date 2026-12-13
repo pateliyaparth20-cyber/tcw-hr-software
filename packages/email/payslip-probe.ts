@@ -8,6 +8,21 @@ const envEmail=z.email().max(254);
 const receiptId=z.uuid();
 const probePayload=(to:string)=>({type:'PAYSLIP_EMAIL_TEST',to,subject,text});
 const utcTimestamp=z.iso.datetime();
+export const payslipTestPreview={subject,text} as const;
+
+/** Shares the sender and provider transport with the production payroll email path. */
+export async function submitPayslipTestEmail(to:string,apiKey:string,idempotencyKey:string,request=fetch){
+  const payload=probePayload(to);
+  try{
+    const response=await requestResendEmail(payload,buildEmailHtml(payload),apiKey,idempotencyKey,request);
+    if(!response.ok){
+      return response.status>=400&&response.status<500&&![408,409].includes(response.status)?'rejected':'unconfirmed';
+    }
+    const parsed=z.object({id:receiptId}).safeParse(await safeBody(response));
+    return parsed.success?'accepted':'unconfirmed';
+  }catch{return 'unconfirmed';}
+}
+
 
 /** No DB, no payroll flags, no SMTP fallback and no address from the command line. */
 export async function runPayslipEmailProbe(args:readonly string[],env:NodeJS.ProcessEnv,request=fetch,now=Date.now()){
