@@ -68,6 +68,30 @@ test('subscription gateway verifies money, tenant boundaries, renewals and raw w
    const manual={...defaults,name:'Manual billing contact',phone:'+919999999999',email:'manual@example.test'};
    await gateway.saveCustomerDetails(a.ctx,manual);
    assert.deepEqual((await gateway.checkoutDetails(a.ctx,order.id)).customer.billingContact,manual);
+   const india=await gateway.checkoutDetails(a.ctx,order.id);
+   assert.equal(india.market.billingCountry,'IN');assert.ok(india.market.methods.includes('upi'));
+   await assert.rejects(()=>gateway.saveCustomerDetails(a.ctx,{...manual,countryCode:'ZZ'}),/billing country/i);
+   const beforeSave=calls.length;
+   await gateway.saveCustomerDetails(a.ctx,{...manual,countryCode:'GB'});
+   const abroad=await gateway.checkoutDetails(a.ctx,order.id);
+   assert.equal(abroad.currency,'INR');assert.equal(abroad.amount,order.amount);
+   assert.deepEqual(abroad.market,{currency:'INR',billingCountry:'GB',methods:['card']});
+   assert.equal(calls.length,beforeSave,'Changing contact country never creates a new provider order');
+   assert.equal((await db.tenant.findUniqueOrThrow({where:{id:a.tenant.id}})).currency,'INR');
+
+  });
+  await t.test('company currency is valid and cannot relabel existing payroll or invoices',async()=>{
+   const a=await company(),data=new DataService(db);
+   const workspace={name:a.tenant.name,timezone:'Asia/Kolkata',profile:{}};
+   await assert.rejects(()=>data.company(a.ctx,{...workspace,currency:'JPY'}),/check the highlighted|currency/i);
+   await data.company(a.ctx,{...workspace,currency:'USD'});
+   await db.payrollRun.create({data:{tenantId:a.tenant.id,month:'2024-02',status:'LOCKED',totalNet:123456}});
+   await assert.rejects(()=>data.company(a.ctx,{...workspace,currency:'GBP'}),/check the highlighted|currency/i);
+   assert.equal((await db.tenant.findUniqueOrThrow({where:{id:a.tenant.id}})).currency,'USD');
+   const b=await company();
+   await db.invoice.create({data:{tenantId:b.tenant.id,number:'SYNTHETIC-'+randomUUID(),amount:200,total:200,dueDate:new Date()}});
+   await assert.rejects(()=>data.company(b.ctx,{...workspace,currency:'EUR'}),/check the highlighted|currency/i);
+   assert.equal((await db.tenant.findUniqueOrThrow({where:{id:b.tenant.id}})).currency,'INR');
   });
   await t.test('custom quote requests reach sales without changing access, stay tenant-scoped and deduplicate retries',async()=>{
    const a=await company(),b=await company(),body={contactName:'Synthetic Buyer',email:'buyer@example.test',phone:'',employees:240,requirements:'Payroll and attendance integrations for several branches',cycle:'YEARLY'};

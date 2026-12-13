@@ -1,3 +1,4 @@
+import {isTwoDecimalCurrency} from '../../../packages/market-country';
 import {employeeFormOptions,verifyEmployeeMasterNames} from './employee-form-options';
 import {FieldValidationError} from '../../../packages/validation/field-errors';
 import {GstVerification,gstinToVerify} from './gst-verification';
@@ -105,13 +106,28 @@ export class DataService {
       const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;
       if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');
     }
-    const observed=await this.db.tenant.findUniqueOrThrow({where:{id:tid},select:{profile:true}});
+    const observed=await this.db.tenant.findUniqueOrThrow({where:{id:tid},select:{profile:true,currency:true}});
     const saved=this.object(observed.profile);
     const checkedGstin=gstinToVerify(validateCompanyProfile(input.profile,saved),saved);
     await this.gst.verify(checkedGstin);
     return this.db.$transaction(async tx=>{
+      // Payroll preparation takes this lock before reading the company's currency.
+      if(input.currency!==observed.currency)await lockSalaryInputs(tx,tid);
       await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tid}::uuid FOR UPDATE`;
       const before=await tx.tenant.findUniqueOrThrow({where:{id:tid}});
+      if(input.currency!==before.currency){
+        if(before.currency!==observed.currency)throw new FieldValidationError({currency:'Currency changed. Refresh Company Settings and try again.'},409);
+        if(!isTwoDecimalCurrency(input.currency))throw new FieldValidationError({currency:'Choose a supported currency with two decimal places, such as INR, USD, EUR, GBP or AED.'});
+        // Legacy amounts do not carry a currency of their own. Never relabel existing records.
+        const [payroll,employees,salaries,contracts,adjustments,payItems,loans,invoices,checkouts]=await Promise.all([
+          tx.payrollRun.count({where:{tenantId:tid}}),tx.employee.count({where:{tenantId:tid,monthlySalary:{gt:0}}}),
+          tx.salaryVersion.count({where:{tenantId:tid}}),tx.salaryContract.count({where:{tenantId:tid}}),
+          tx.payrollAdjustment.count({where:{tenantId:tid}}),tx.payrollPayItem.count({where:{tenantId:tid}}),
+          tx.payrollLoan.count({where:{tenantId:tid}}),tx.invoice.count({where:{tenantId:tid}}),
+          tx.billingCheckout.count({where:{tenantId:tid,state:{notIn:['QUOTED','ABANDONED','FAILED']}}})
+        ]);
+        if(payroll||employees||salaries||contracts||adjustments||payItems||loans||invoices||checkouts)throw new FieldValidationError({currency:'Existing payroll or billing records use the saved currency. Changing it here would relabel those amounts.'},409);
+      }
       const previous=this.object(before.profile);
       const profile={...previous,...validateCompanyProfile(input.profile,previous)};
       const requiredGstin=gstinToVerify(profile,previous);

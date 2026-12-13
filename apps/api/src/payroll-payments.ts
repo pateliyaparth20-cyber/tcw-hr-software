@@ -42,6 +42,7 @@ export class PayrollPayments{
   return this.db.$transaction(async tx=>{
    // Use the same lock order as automatic payout approval. Serialize reference checks across company runs.
    await lockCompanyPayments(tx,tid);await lockPayrollRun(tx,tid,runId);const run=await tx.payrollRun.findFirst({where:{id:runId,tenantId:tid}});if(!run)throw new NotFoundException('Payroll run not found.');if(run.status!=='LOCKED')throw new ConflictException('Finalize payroll before recording payment.');
+   if(input.mode==='UPI'&&(await tx.tenant.findUniqueOrThrow({where:{id:tid},select:{currency:true}})).currency!=='INR')throw new BadRequestException('UPI recording is available for INR payroll only. Record a completed bank transfer instead.');
    if(await tx.payrollPaymentSchedule.count({where:{tenantId:tid,runId,status:{in:activeScheduleStatuses}}}))throw new ConflictException('Cancel the active salary schedule before recording an outside payment.');
    const item=await tx.payrollItem.findFirst({where:{tenantId:tid,runId,employeeId:input.employeeId}});if(!item||item.net!==input.expectedNet)throw new ConflictException('Salary amount changed or employee was not found. Refresh payroll.');
    const existing=await tx.payrollPayout.findUnique({where:{tenantId_runId_employeeId:{tenantId:tid,runId,employeeId:input.employeeId}}});

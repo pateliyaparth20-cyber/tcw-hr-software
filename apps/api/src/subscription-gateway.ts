@@ -1,3 +1,4 @@
+import {checkoutMarket,companyCountryCode,isCountryCode} from '../../../packages/market-country';
 import {subscriptionQuote} from './subscription-quote';
 import {planModuleFeatures} from '../../../packages/plan-access';
 import {isPlanDowngrade,salePrice} from '../../../packages/subscription-policy';
@@ -123,14 +124,14 @@ export class SubscriptionGateway{
    row=await this.db.billingCheckout.update({where:{id:row.id},data:{providerRef:remote.id,providerPlanId,state:'READY',mandateStatus:row.kind==='AUTOPAY'?String(remote.status??'created'):null}});return this.checkoutPublic(row,version);
   }catch(e){await this.db.billingCheckout.update({where:{id:row.id},data:{state:'UNCERTAIN'}});throw e;}
  }
- checkoutPublic(row:any,version:Version,preview=false){if(!preview&&(!row.providerRef||!['READY','PAID','TEST_PAID'].includes(row.state)))throw new ConflictException('Checkout is awaiting confirmation. Do not start a second payment; contact support to reconcile it.');const snapshot=jsonObject(row.snapshot),quote=snapshot.quote;return {id:row.id,keyId:version.keyId,checkoutExperience:'STANDARD',mode:row.mode,kind:row.kind,cycle:row.cycle,planName:row.planName,amount:quote?.due.amount??row.amount,subtotal:quote?.due.subtotal??row.subtotal,tax:quote?.due.tax??row.tax,renewalAmount:row.amount,state:row.state,providerRef:row.providerRef,mandateStatus:row.mandateStatus,cancelScheduled:row.cancelScheduled,gstPercent:snapshot.gstPercent,startAt:snapshot.startAt,totalCycles:row.cycle==='YEARLY'?10:120,quote};}
+ checkoutPublic(row:any,version:Version,preview=false){if(!preview&&(!row.providerRef||!['READY','PAID','TEST_PAID'].includes(row.state)))throw new ConflictException('Checkout is awaiting confirmation. Do not start a second payment; contact support to reconcile it.');const snapshot=jsonObject(row.snapshot),quote=snapshot.quote;return {id:row.id,keyId:version.keyId,checkoutExperience:'STANDARD',mode:row.mode,kind:row.kind,cycle:row.cycle,planName:row.planName,currency:'INR',amount:quote?.due.amount??row.amount,subtotal:quote?.due.subtotal??row.subtotal,tax:quote?.due.tax??row.tax,renewalAmount:row.amount,state:row.state,providerRef:row.providerRef,mandateStatus:row.mandateStatus,cancelScheduled:row.cancelScheduled,gstPercent:snapshot.gstPercent,startAt:snapshot.startAt,totalCycles:row.cycle==='YEARLY'?10:120,quote};}
  async saveCustomerDetails(ctx:Context,body:unknown){
   const tid=tenant(ctx);requirePermission(ctx,'company','EDIT');
-  const input=z.object({name:z.string().trim().min(2).max(120),phone:z.string().trim().min(7).max(30).refine(v=>v.replace(/\D/g,'').length>=7,'Enter a valid phone number.'),email:z.email().trim().max(200),address:z.string().trim().min(5).max(1000)}).strict().parse(body);
+  const input=z.object({name:z.string().trim().min(2).max(120),phone:z.string().trim().min(7).max(30).refine(v=>v.replace(/\D/g,'').length>=7,'Enter a valid phone number.'),email:z.email().trim().max(200),address:z.string().trim().min(5).max(1000),countryCode:z.string().refine(isCountryCode,'Choose a valid billing country.').optional()}).strict().parse(body);
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tid}::uuid FOR UPDATE`;
    const before=await tx.tenant.findUnique({where:{id:tid}});if(!before)throw new NotFoundException('Workspace not found.');
-   const profile=jsonObject(before.profile),billingContact={name:input.name,phone:input.phone,email:input.email.toLowerCase(),address:input.address};
+   const profile=jsonObject(before.profile),billingContact={name:input.name,phone:input.phone,email:input.email.toLowerCase(),address:input.address,...(input.countryCode?{countryCode:input.countryCode}:jsonObject(profile.billingContact).countryCode?{countryCode:jsonObject(profile.billingContact).countryCode}:{})};
    const after=await tx.tenant.update({where:{id:tid},data:{profile:{...profile,billingContact}}});
    await audit(tx,ctx,'BILLING_DETAILS_UPDATED','company',tid,{billingContact:jsonObject(profile.billingContact)},{billingContact});
    return {billingContact};
@@ -151,8 +152,9 @@ export class SubscriptionGateway{
    address:firstText(saved.address,[profile.address,profile.city,profile.state,profile.postalCode,profile.country].map(value=>firstText(value)).filter(Boolean).join(', ')),
   };
   const billingDetailsSaved=Object.values(billingContact).every(Boolean);
+  const market=checkoutMarket(companyCountryCode(saved.countryCode)||companyCountryCode(profile.country)||null);
   const snapshot=jsonObject(row.snapshot),planDetails={features:planModuleFeatures(row.planName),employeeLimit:Number(snapshot.employeeLimit??0),deviceLimit:Number(snapshot.deviceLimit??0)};
-  return {...this.checkoutPublic(row,version,true),state:verified?row.state:['PAID','TEST_PAID'].includes(row.state)?'PENDING':row.state,verified,reviewRequired:jsonObject(row.snapshot).reviewRequired===true,createdAt:row.createdAt,customer:{name:company.name,code:company.code,logo:company.logo,billingContact,billingDetailsSaved},planDetails,receipt:verified?{paymentId:charge!.providerPaymentId,amount:charge!.amount,periodStart:charge!.periodStart,periodEnd:charge!.periodEnd,createdAt:charge!.createdAt,invoice}:null};
+  return {...this.checkoutPublic(row,version,true),market,state:verified?row.state:['PAID','TEST_PAID'].includes(row.state)?'PENDING':row.state,verified,reviewRequired:jsonObject(row.snapshot).reviewRequired===true,createdAt:row.createdAt,customer:{name:company.name,code:company.code,logo:company.logo,billingContact,billingDetailsSaved},planDetails,receipt:verified?{paymentId:charge!.providerPaymentId,amount:charge!.amount,periodStart:charge!.periodStart,periodEnd:charge!.periodEnd,createdAt:charge!.createdAt,invoice}:null};
  }
  async verify(ctx:Context,body:any){const tid=tenant(ctx);requirePermission(ctx,'company','EDIT');const input=z.object({checkoutId:id,paymentId:ref,signature:z.string().length(64)}).strict().parse(body),row=await this.db.billingCheckout.findFirst({where:{id:input.checkoutId,tenantId:tid}});if(!row?.providerRef)throw new NotFoundException('Checkout not found.');const version=await this.version(row.gatewayRevision),credentials=openPayoutCredentials('SUBSCRIPTIONS:'+version.mode,version.ciphertext),signed=row.kind==='AUTOPAY'?input.paymentId+'|'+row.providerRef:row.providerRef+'|'+input.paymentId;if(!validBillingSignature(signed,input.signature,String(credentials.keySecret??'').trim()))throw new ForbiddenException('Payment signature did not verify.');const result=await this.acceptPayment(row,input.paymentId,version);
   if(result.status!=='MANDATE_AUTHORIZED')return result;

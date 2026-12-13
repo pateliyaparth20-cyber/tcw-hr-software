@@ -47,6 +47,12 @@ test('manual UPI records completed salary without a provider and rejects duplica
   await req(base+'/manual-payment',owner,{...manual,reference:'  '},400);
   await req(base+'/manual-payment',owner,{...manual,expectedNet:999999},409);
   await req(base+'/manual-payment',owner,{...manual,paidAt:'2099-01-01T00:00:00.000Z'},400);
+  await db.tenant.update({where:{id:tenant.id},data:{currency:'USD'}});
+  const wrongRail=await req(base+'/manual-payment',owner,manual,400);
+  assert.match(JSON.stringify(wrongRail),/INR payroll only/);
+  const foreignChallan=await req(base+'/payment-challan',owner);
+  assert.equal(foreignChallan.company.currency,'USD');assert.equal(foreignChallan.totals.net,2000000);
+  await db.tenant.update({where:{id:tenant.id},data:{currency:'INR'}});
   assert.equal(await db.payrollPayout.count(),0);
   await req(base+'/manual-payment',owner,manual);
   await req(base+'/manual-payment',owner,manual,409);
