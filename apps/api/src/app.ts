@@ -16,6 +16,7 @@ import {WhatsApp} from './whatsapp';
 import {whatsappEmailPreference} from './whatsapp-email-notices';
 import {statutoryImport,statutoryColumns} from './statutory-import';
 import {saveStatutoryFiling,statutoryFilingTracker,statutoryReviewExport} from './payroll-statutory-filing';
+import {companyPayslipEmailSettings} from './payslip-email-settings';
 import {WorkforceSettings} from './workforce-settings';
 import 'reflect-metadata';
 import {All,Controller,Inject,Module,Req,Res,NotFoundException,BadRequestException,ForbiddenException,HttpException,ServiceUnavailableException,ConflictException} from '@nestjs/common';
@@ -311,6 +312,10 @@ export class Api {
     }
     if(resource==='company'&&key==='billing-details'&&method==='PATCH')return this.billing.saveCustomerDetails(ctx,body);
     if(resource==='company'&&['GET','PATCH'].includes(method))return this.data.company(ctx,method==='PATCH'?body:undefined);
+    if(resource==='payroll'&&key==='payslip-email-settings'&&!action&&['GET','PATCH'].includes(method)){
+      res.setHeader('Cache-Control','private, no-store');
+      return companyPayslipEmailSettings(this.db,ctx,method==='GET'?'GET':'PATCH',body);
+    }
     if(resource==='payroll'&&key&&action==='statutory-filing'&&['GET','POST'].includes(method)){
       res.setHeader('Cache-Control','private, no-store');
       return method==='GET'?statutoryFilingTracker(this.db,ctx,id.parse(key)):saveStatutoryFiling(this.db,ctx,id.parse(key),body);

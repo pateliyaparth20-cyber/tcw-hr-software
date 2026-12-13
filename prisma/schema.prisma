@@ -26,6 +26,8 @@ model Tenant {
   appraisalCycles AppraisalCycle[]
 
   payrollStatutoryFilingEvents PayrollStatutoryFilingEvent[]
+  payslipEmailEnabled  Boolean @default(false) @map("payslip_email_enabled")
+  payslipEmailRevision String? @db.Uuid @map("payslip_email_revision")
 
   @@map("tenants")
 }

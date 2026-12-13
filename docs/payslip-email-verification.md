@@ -12,3 +12,9 @@ Run from the trusted checkout with Node 22+ and dependencies installed. Set `PAY
 This isolates provider routing without turning on production payslip emails. It does not verify the live payroll outbox, production flags, or employee delivery. Normal notifications still require an explicit finalization opt-in and eligible verified recipients. Never turn on delivery flags solely to run this probe.
 
 References: [Resend email status](https://resend.com/docs/api-reference/emails/retrieve-email), [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+## Company Rollout
+
+In the HR Portal, open **Payroll → Company & Payslip → Payslip Email**. Direct company administrators with Company Edit and Payroll Approve can turn it on or off. It starts off for every company. Switching it on sends no email; a direct approver must separately opt in when finalizing a new payroll. Existing finalized runs are not queued or reopened. Turning it off invalidates outstanding jobs from that setting revision; turning it on again does not resume those jobs. Email contains a secure sign-in link, not the slip or salary amounts.
+
+The API polls only this company-scoped queue with its configured Resend key, independently of the ordinary email outbox. Keep ordinary outbox flags unchanged for a company rollout. Operators may set `PAYSLIP_EMAILS_ENABLED=false` to pause this queue globally when needed; do not use it as a company switch. No service-wide flag enables any company by itself. Confirm the company setting and readiness counts before the first opt-in.

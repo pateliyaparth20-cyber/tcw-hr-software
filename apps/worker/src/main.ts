@@ -1,4 +1,4 @@
-import {deliverFinalizedPayslipEmail,PAYSLIP_EMAIL_KIND,payslipEmailDeliveryConfigured} from '../../api/src/payslip-email-delivery';
+import {deliverFinalizedPayslipEmail,PAYSLIP_EMAIL_KIND} from '../../api/src/payslip-email-delivery';
 import {deliverWhatsAppEmailNotice,emailDeliveryExpired,markEmailDelivered} from '../../api/src/whatsapp-email-notices';
 import {cleanFieldWork} from '../../api/src/field-work';
 import 'dotenv/config';
@@ -107,7 +107,7 @@ async function scan(){if(scanning)return;scanning=true;try{
     await db.outbox.updateMany({where:{kind:'SMS',sentAt:null},data:{sentAt:new Date(),error:null}});
     await db.notification.deleteMany({where:{title:'TCW Agent: message delivery issue',message:{startsWith:'SMS delivery failed'}}});
   }
-  const rows=await db.outbox.findMany({where:{sentAt:null,attempts:{lt:5},kind:{notIn:[...(!smsConfigured?['SMS']:[]),...(!payslipEmailDeliveryConfigured()?[PAYSLIP_EMAIL_KIND]:[])]}},take:100,orderBy:{createdAt:'asc'}});
+  const rows=await db.outbox.findMany({where:{sentAt:null,attempts:{lt:5},kind:{notIn:[...(!smsConfigured?['SMS']:[]),PAYSLIP_EMAIL_KIND]}},take:100,orderBy:{createdAt:'asc'}});
   for(const row of rows)await queue.add(row.kind,{id:row.id},{jobId:row.id,attempts:5,backoff:{type:'exponential',delay:5000},removeOnComplete:1000,removeOnFail:1000});
   await syncCompanyAccess(db);
   await normalizeRecentHrAssignedLeave(db);

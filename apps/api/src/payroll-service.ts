@@ -1,4 +1,4 @@
-import {assertPayslipEmailConfigured,queueFinalizedPayslipEmails} from './payslip-email-delivery';
+import {queueFinalizedPayslipEmails} from './payslip-email-delivery';
 import {configuredPayroll} from './configured-payroll';
 import {MANUAL_SALARY,manualSalary,manualSalaryValues} from '../../../packages/payroll-engine/manual';
 import {BadRequestException,ConflictException,NotFoundException} from '@nestjs/common';
@@ -144,7 +144,6 @@ export async function finalizePayrollMonth(db:Database,tenantId:string,runId:str
     if(!run.items.length)throw new BadRequestException('Payroll has no employee items. Prepare it again.');
     const period=await tx.attendancePeriodLock.findUnique({where:{tenantId_month:{tenantId,month:run.month}}});
     if(!period||period.status!=='LOCKED')throw new ConflictException('Attendance changed after payroll preparation. Prepare payroll again before finalizing.');
-    if(options.emailPayslips)assertPayslipEmailConfigured();
     const finalized=await tx.payrollRun.update({where:{id:runId},data:{status:'LOCKED',approvedBy:actorId,lockedAt:new Date(),attendanceLockId:period.id},include:{items:true}});
     const payslipEmailsQueued=options.emailPayslips?await queueFinalizedPayslipEmails(tx,tenantId,finalized):0;
     return {run:finalized,changed:true,payslipEmailsQueued};

@@ -1,5 +1,5 @@
 import {assignBranchApproval,assignedRequests,branchRule,canDecideRoute,closeBranchRoute,handoffBranchToHr,publicRoute,routeFor,routeMap} from './branch-approvals';
-import {payslipEmailDeliveryConfigured} from './payslip-email-delivery';
+
 import {payslipEmailReadiness} from './payslip-email-readiness';
 import {attendanceCorrections} from './attendance-corrections';
 import {employeePolicyThresholds,leaveEntitlement,leaveUsage,workforceConfig} from './workforce-settings';
@@ -397,7 +397,7 @@ export class Workflows {
   async payroll(ctx:Context,method:string,recordId?:string,action?:string,body:any={}){
     if(action==='payslip-email-readiness'){
       if(method!=='GET'||!recordId)throw new NotFoundException();
-      return payslipEmailReadiness(this.db,ctx,recordId,payslipEmailDeliveryConfigured());
+      return payslipEmailReadiness(this.db,ctx,recordId);
     }
     const tid=tenant(ctx);
     const permission=method==='GET'?'VIEW':action==='manual-salary'?'MANAGE':action==='finalize'||action==='lock'||action==='approve'||action==='reopen'||action==='unlock'?'APPROVE':'CREATE';

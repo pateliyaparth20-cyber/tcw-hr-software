@@ -1,34 +1,25 @@
-import {ServiceUnavailableException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
 import {z} from 'zod';
 import {digest} from '../../../packages/auth';
 import type {Database} from '../../../packages/database';
 import {sendEmail} from '../../../packages/email';
+import {companyPayslipEmailRevision,lockPayslipEmailSetting,payslipEmailDeliveryConfigured,requireCompanyPayslipEmail} from './payslip-email-settings';
+export {payslipEmailDeliveryConfigured} from './payslip-email-settings';
 import {lockPayrollPeriod} from './payroll-lock';
 import {eligiblePayslipRecipients,findPayslipAccounts,normalizePayslipEmail} from './payslip-email-readiness';
 
 export const PAYSLIP_EMAIL_KIND='PAYSLIP_EMAIL';
-const emailMetadata=z.object({runId:z.uuid(),month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),lockedAt:z.iso.datetime(),employeeId:z.uuid(),userId:z.uuid(),emailHash:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
-
-export function payslipEmailDeliveryConfigured(){
-  // Resend supplies the idempotency key needed if the process loses a delivery
-  // receipt. SMTP is deliberately not used for this release path.
-  return process.env.PAYSLIP_EMAILS_ENABLED==='true'&&process.env.EMAIL_OUTBOX_ENABLED==='true'&&!!process.env.RESEND_API_KEY?.trim();
-}
-
-export function assertPayslipEmailConfigured(){
-  if(!payslipEmailDeliveryConfigured())throw new ServiceUnavailableException('Payslip email delivery is not enabled. Finalize without email or contact the software administrator.');
-}
+const emailMetadata=z.object({runId:z.uuid(),month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),lockedAt:z.iso.datetime(),employeeId:z.uuid(),userId:z.uuid(),emailHash:z.string().regex(/^[a-f0-9]{64}$/),companyRevision:z.uuid()}).strict();
 
 export async function queueFinalizedPayslipEmails(tx:Prisma.TransactionClient,tenantId:string,run:{id:string;month:string;lockedAt:Date|null;items:readonly {employeeId:string}[]}){
   if(!run.lockedAt||!run.items.length)return 0;
-  assertPayslipEmailConfigured();
+  const companyRevision=await requireCompanyPayslipEmail(tx,tenantId);
   const accounts=await findPayslipAccounts(tx,tenantId,run.items);
   const recipients=eligiblePayslipRecipients(run.items,accounts).recipients;
   if(!recipients.length)return 0;
   const queued=await tx.outbox.createMany({data:recipients.map(account=>({
     tenantId,kind:PAYSLIP_EMAIL_KIND,payload:{
-      runId:run.id,month:run.month,lockedAt:run.lockedAt!.toISOString(),employeeId:account.employeeId,userId:account.id,emailHash:digest(account.email),
+      runId:run.id,month:run.month,lockedAt:run.lockedAt!.toISOString(),employeeId:account.employeeId,userId:account.id,emailHash:digest(account.email),companyRevision,
     },
   }))});
   return queued.count;
@@ -54,6 +45,8 @@ export async function deliverFinalizedPayslipEmail(db:Database,outboxId:string,d
     // The same period lock serializes finalization, reopening, and delivery.
     // The 20s provider timeout is smaller than this transaction timeout.
     await lockPayrollPeriod(tx,tenantId,expected.month);
+    await lockPayslipEmailSetting(tx,tenantId);
+    if(await companyPayslipEmailRevision(tx,tenantId)!==expected.companyRevision)return;
     const row=await tx.outbox.findUnique({where:{id:outboxId}});
     if(!row||row.tenantId!==tenantId||row.kind!==PAYSLIP_EMAIL_KIND||row.sentAt||row.attempts>=5)return;
     const skip=async(reason:string)=>{await tx.outbox.update({where:{id:outboxId},data:{attempts:5,error:reason}});};

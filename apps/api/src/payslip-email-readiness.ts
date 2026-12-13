@@ -2,6 +2,7 @@ import {ForbiddenException,NotFoundException} from '@nestjs/common';
 import type {Prisma} from '@prisma/client';
 import type {Database} from '../../../packages/database';
 import {id} from '../../../packages/validation';
+import {companyPayslipEmailRevision} from './payslip-email-settings';
 import {employeeScope,requirePermission,tenant,type Context} from './context';
 
 type Candidate={employeeId:string|null;email:string;verifiedEmail:string|null};
@@ -50,7 +51,7 @@ export async function findPayslipAccounts(tx:Prisma.TransactionClient,tenantId:s
   });
 }
 
-export async function payslipEmailReadiness(db:Database,ctx:Context,runId:string,deliveryEnabled=false){
+export async function payslipEmailReadiness(db:Database,ctx:Context,runId:string){
   const tenantId=tenant(ctx);
   requirePermission(ctx,'payroll','APPROVE');
   if(ctx.session.proxyParentSessionId||await employeeScope(db,ctx))throw new ForbiddenException('Direct payroll approver access is required.');
@@ -62,7 +63,7 @@ export async function payslipEmailReadiness(db:Database,ctx:Context,runId:string
     const accounts=await findPayslipAccounts(tx,tenantId,items);
     return {
       runId:run.id,month:run.month,locked:run.status==='LOCKED'&&!!run.lockedAt,
-      deliveryEnabled,...countPayslipEmailReadiness(items,accounts),
+      deliveryEnabled:!!await companyPayslipEmailRevision(tx,tenantId),...countPayslipEmailReadiness(items,accounts),
     };
   },{isolationLevel:'RepeatableRead'});
 }

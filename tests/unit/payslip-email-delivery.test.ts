@@ -9,7 +9,7 @@ const ids={tenant:'00000000-0000-4000-8000-000000000001',run:'00000000-0000-4000
 const lockedAt=new Date('2026-12-06T04:00:00Z'),month='2026-11';
 const email='owner@example.test';
 const account={id:ids.user,employeeId:ids.employee,email,verifiedEmail:email};
-const payload={runId:ids.run,month,lockedAt:lockedAt.toISOString(),employeeId:ids.employee,userId:ids.user,emailHash:digest(email)};
+const payload={runId:ids.run,month,lockedAt:lockedAt.toISOString(),employeeId:ids.employee,userId:ids.user,emailHash:digest(email),companyRevision:ids.tenant};
 
 function configured(){
   process.env.PAYSLIP_EMAILS_ENABLED='true';
@@ -32,8 +32,8 @@ test('finalize defaults to no email, queues atomically on opt-in, and never dupl
   unset();
   assert.equal(payslipEmailDeliveryConfigured(),false);
   let run:any={id:ids.run,month,status:'REVIEW',lockedAt:null,items:[{employeeId:ids.employee}]},queued:any[]=[];
-  const tx={$queryRaw:async()=>[],payrollRun:{findFirst:async()=>run,update:async()=>run={...run,status:'LOCKED',lockedAt}},attendancePeriodLock:{findUnique:async()=>({status:'LOCKED',id:'attendance'})},user:{findMany:async()=>[account]},outbox:{createMany:async(q:any)=>{queued.push(...q.data);return {count:q.data.length};}}};
-  const db={$transaction:async(fn:any)=>fn(tx)} as any;
+  const tx={$queryRaw:async()=>[],tenant:{findUnique:async()=>({status:'ACTIVE',payslipEmailEnabled:true,payslipEmailRevision:ids.tenant})},payrollRun:{findFirst:async()=>run,update:async()=>run={...run,status:'LOCKED',lockedAt}},attendancePeriodLock:{findUnique:async()=>({status:'LOCKED',id:'attendance'})},user:{findMany:async()=>[account]},outbox:{createMany:async(q:any)=>{queued.push(...q.data);return {count:q.data.length};}}};
+  const db={$transaction:async(fn:any)=>{const before=run;try{return await fn(tx)}catch(e){run=before;throw e}}} as any;
   try{
     await assert.rejects(finalizePayrollMonth(db,ids.tenant,ids.run,'actor',{emailPayslips:true}),/not enabled/);
     assert.equal(run.status,'REVIEW');
@@ -51,7 +51,7 @@ test('delivery revalidates the locked revision, verifies recipient, retries with
   const row:any={id:ids.row,tenantId:ids.tenant,kind:'PAYSLIP_EMAIL',payload,createdAt:new Date(),sentAt:null,attempts:0};
   const dispatched:any[]=[];
   let runMatches=false,users=[account];
-  const tx={$queryRaw:async()=>[],payrollRun:{findFirst:async(q:any)=>{assert.equal(q.where.lockedAt.toISOString(),payload.lockedAt);return runMatches?{id:ids.run}:null;}},payrollItem:{findFirst:async()=>({employeeId:ids.employee})},user:{findMany:async()=>users,count:async()=>1},outbox:{findUnique:async()=>row,update:async(q:any)=>{const attempts=q.data.attempts?.increment?row.attempts+1:q.data.attempts??row.attempts;Object.assign(row,q.data,{attempts});}}};
+  const tx={$queryRaw:async()=>[],tenant:{findUnique:async()=>({status:'ACTIVE',payslipEmailEnabled:true,payslipEmailRevision:ids.tenant})},payrollRun:{findFirst:async(q:any)=>{assert.equal(q.where.lockedAt.toISOString(),payload.lockedAt);return runMatches?{id:ids.run}:null;}},payrollItem:{findFirst:async()=>({employeeId:ids.employee})},user:{findMany:async()=>users,count:async()=>1},outbox:{findUnique:async()=>row,update:async(q:any)=>{const attempts=q.data.attempts?.increment?row.attempts+1:q.data.attempts??row.attempts;Object.assign(row,q.data,{attempts});}}};
   const db={outbox:tx.outbox,$transaction:async(fn:any)=>fn(tx)} as any;
   const deliver=async(msg:any,key?:string)=>{dispatched.push([msg,key]);};
   try{
