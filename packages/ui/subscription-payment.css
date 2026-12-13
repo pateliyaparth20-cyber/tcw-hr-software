@@ -60,10 +60,10 @@
 .tp-customer-form{margin:0}
 .tp-customer-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tp-customer-fields label{display:grid;gap:5px;color:#665e71;font-size:9px;font-weight:600}
-.tp-customer-fields input,.tp-customer-fields textarea{width:100%;box-sizing:border-box;border:1px solid #e1dce8;border-radius:7px;background:#fff;padding:9px 10px;color:#30263d;font:inherit;font-size:10px;font-weight:400;outline:none}
-.tp-customer-fields input{height:36px}
+.tp-customer-fields input,.tp-customer-fields textarea,.tp-customer-fields select{width:100%;box-sizing:border-box;border:1px solid #e1dce8;border-radius:7px;background:#fff;padding:9px 10px;color:#30263d;font:inherit;font-size:10px;font-weight:400;outline:none}
+.tp-customer-fields input,.tp-customer-fields select{height:36px}
 .tp-customer-fields textarea{min-height:54px;resize:vertical;line-height:1.5}
-.tp-customer-fields input:focus,.tp-customer-fields textarea:focus{border-color:#a982e8;box-shadow:0 0 0 3px #f1eafd}
+.tp-customer-fields input:focus,.tp-customer-fields textarea:focus,.tp-customer-fields select:focus{border-color:#a982e8;box-shadow:0 0 0 3px #f1eafd}
 .tp-customer-fields [aria-invalid=true]{border-color:#c4344c}
 .tp-customer-fields [aria-invalid=true]:focus{border-color:#c4344c;box-shadow:0 0 0 3px #fce6eb}
 .tp-customer-fields .tp-field-error{color:#a51d34;font-size:.75rem;line-height:1.4}
@@ -86,7 +86,7 @@
 .tp-method-marks img{display:block;width:25px;height:20px;object-fit:contain}
 .tp-method-marks b{min-height:16px;padding:2px 6px;font-size:8px}
 .tp-payment-choice .tp-method-note{margin-top:12px}
-@media(max-width:650px){.tp-customer-fields{gap:9px}.tp-customer-fields input{height:40px}.tp-payment-choice .tp-method-grid>button{min-height:76px;padding:10px}}
+@media(max-width:650px){.tp-customer-fields{gap:9px}.tp-customer-fields input,.tp-customer-fields select{height:40px}.tp-payment-choice .tp-method-grid>button{min-height:76px;padding:10px}}
 @media(max-width:370px){.tp-customer-fields{grid-template-columns:1fr}.tp-customer-fields .tp-address-field{grid-column:auto}.tp-customer-values{grid-template-columns:1fr}.tp-customer-values>div:last-child{grid-column:auto}}
 
 /* Full-width payment rows with brand-sized payment marks. */
