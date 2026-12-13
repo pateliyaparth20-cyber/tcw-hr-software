@@ -16,7 +16,7 @@ export function PayrollFinalizeDialog({run,onClose,onConfirm}:{run:Row;onClose:(
  async function finalize(){
   if(pending.current)return;
   pending.current=true;setBusy(true);setError('');
-  try{await onConfirm(!!enabled&&!q.isFetching&&email)}
+  try{await onConfirm(email)}
   catch(err){setError(err instanceof Error?err.message:'Payroll could not be finalized.')}
   finally{pending.current=false;setBusy(false)}
  }
@@ -28,11 +28,12 @@ export function PayrollFinalizeDialog({run,onClose,onConfirm}:{run:Row;onClose:(
     <h3><Mail size={17} aria-hidden="true"/> Payslip email</h3>
     {q.isLoading?<p role="status">Checking eligible employee accounts…</p>:preview?<>
      <div className="payroll-delivery-counts"><span>{preview.ready} verified emails</span><span>{preview.missingVerifiedEmail} need email verification</span><span>{Number(preview.noActiveEmployeeAccount)+Number(preview.ambiguousEmployeeAccounts)} need an employee account review</span></div>
-     {enabled?<label className="terms-check"><input type="checkbox" checked={email} disabled={busy||q.isFetching} onChange={event=>setEmail(event.target.checked)}/><span>Email the eligible employees a secure link to their payslip.</span></label>:<p className="form-help">{preview.deliveryEnabled?'No employee accounts are eligible for email delivery.':'Email delivery is not enabled. Payslips remain available in the Employee Portal.'}</p>}
+     {enabled?<label className="terms-check"><input type="checkbox" checked={email} disabled={busy||q.isFetching} onChange={event=>setEmail(event.target.checked)}/><span>Email the eligible employees a secure link to their payslip.</span></label>:<p className="form-help">{preview.deliveryEnabled?'No employee accounts are eligible for email delivery.':'Email delivery is not enabled for this company. Payslips remain available in the Employee Portal.'}</p>}
     </>:<p className="form-help">Email readiness is unavailable. You can still finalize and publish payslips in the Employee Portal.</p>}
+    {email&&!enabled&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>setEmail(false)}>Continue Without Email</button>}
    </section>
    {error&&<p role="alert" className="form-error">{error}</p>}
-   <div className="form-footer"><button type="button" className="btn secondary" disabled={busy} onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={busy||q.isFetching&&email} onClick={()=>void finalize()}>{busy?'Finalizing…':'Confirm'}</button></div>
+   <div className="form-footer"><button type="button" className="btn secondary" disabled={busy} onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={busy||(q.isFetching||!enabled)&&email} onClick={()=>void finalize()}>{busy?'Finalizing…':'Confirm'}</button></div>
   </div>
  </Modal>;
 }
