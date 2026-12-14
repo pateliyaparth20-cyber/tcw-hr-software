@@ -1,7 +1,7 @@
 const CACHE='tcw-shell-v1.17-hr-tcw';
 const STATIC=['/offline.html','/icons/hr-tcw-logo.png','/favicon-32.png?v=hr-tcw','/icons/icon-192.png?v=hr-tcw','/icons/icon-512.png?v=hr-tcw','/icons/icon-maskable-512.png'];
 self.addEventListener('install',event=>event.waitUntil(
-  caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())
+  caches.open(CACHE).then(cache=>cache.addAll(STATIC))
 ));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()
