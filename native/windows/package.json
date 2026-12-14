@@ -1,15 +1,16 @@
 {
   "name": "tcw-hr-software-windows",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "node package-windows.cjs",
+    "dist:store": "node package-windows.cjs --store"
   },
   "devDependencies": {
-    "electron": "^38.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.tcw.hrsoftware",
@@ -27,5 +28,6 @@
       "allowToChangeInstallationDirectory": true
     },
     "artifactName": "TCW-HR-Software-Setup-${version}.${ext}"
-  }
+  },
+  "description": "The TCW HR Software desktop client"
 }
