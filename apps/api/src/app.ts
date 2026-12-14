@@ -6,7 +6,7 @@ import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../
 import {pricedPlan,isPlanDowngrade} from '../../../packages/subscription-policy';
 import {billingLimited,billingRouteBlocked,employeePlanExpiredCode} from '../../../packages/billing-access';
 import {workspaceWeather} from './workspace-weather';
-import {DEFAULT_PRODUCT_LOGO,effectiveCompanyLogo} from '../../../packages/branding';
+import {DEFAULT_PRODUCT_LOGO,PRODUCT_BRAND_REVISION,effectiveCompanyLogo,readPlatformLogo} from '../../../packages/branding';
 import {publicLoading,loadingSettings} from './loading-branding';
 import {salesPipeline} from './sales-pipeline';
 import {subscriptionInvoice} from './subscription-invoices';
@@ -106,8 +106,7 @@ export class Api {
     if(resource==='releases'&&key==='deployable'&&method==='GET')return this.releases.deployable();
     if(resource==='branding'&&method==='GET'){
       const row=await this.db.platformSetting.findUnique({where:{key:'branding'}});
-      const value=row?.value&&typeof row.value==='object'&&!Array.isArray(row.value)?row.value as any:{};
-      return {logo:effectiveCompanyLogo(null,value.logo),...(req.query.logoOnly==='1'?{}:{loading:await publicLoading(this.db)}),updatedAt:row?.updatedAt??null};
+      return {logo:readPlatformLogo(row?.value)??DEFAULT_PRODUCT_LOGO,...(req.query.logoOnly==='1'?{}:{loading:await publicLoading(this.db)}),updatedAt:row?.updatedAt??null};
     }
     if(resource==='tenant-branding'&&key&&method==='GET'){
       const code=z.string().trim().toUpperCase().min(3).max(60).regex(/^[A-Z0-9-]+$/).parse(key);
@@ -115,7 +114,7 @@ export class Api {
       if(!company)return {found:false};
       const profile=company.profile&&typeof company.profile==='object'&&!Array.isArray(company.profile)?company.profile as any:{};
       const branding=await this.db.platformSetting.findUnique({where:{key:'branding'}});
-      return {found:true,name:company.name,logo:effectiveCompanyLogo(company.logo,(branding?.value as any)?.logo),primaryColor:String(profile.primaryColor??'#3474ef')};
+      return {found:true,name:company.name,logo:effectiveCompanyLogo(company.logo,readPlatformLogo(branding?.value)),primaryColor:String(profile.primaryColor??'#3474ef')};
     }
     if(resource==='biometric'&&key==='push'&&method==='POST')return this.biometric.genericPush(req.headers as any,req.body);
     if(resource==='biometric'&&key==='biomax'&&action==='push'&&method==='POST')return this.biometric.biomaxPush(req.headers as any,req.body);
@@ -309,7 +308,7 @@ export class Api {
       if(!company)throw new NotFoundException('Company not found.');
       const profile=company.profile&&typeof company.profile==='object'&&!Array.isArray(company.profile)?company.profile as any:{};
       const branding=await this.db.platformSetting.findUnique({where:{key:'branding'}});
-      return {id:company.id,name:company.name,code:company.code,logo:effectiveCompanyLogo(company.logo,(branding?.value as any)?.logo),status:company.status,expiresAt:company.expiresAt,timezone:company.timezone,primaryColor:String(profile.primaryColor??'#3474ef')};
+      return {id:company.id,name:company.name,code:company.code,logo:effectiveCompanyLogo(company.logo,readPlatformLogo(branding?.value)),status:company.status,expiresAt:company.expiresAt,timezone:company.timezone,primaryColor:String(profile.primaryColor??'#3474ef')};
     }
     if(resource==='company'&&key==='billing-details'&&method==='PATCH')return this.billing.saveCustomerDetails(ctx,body);
     if(resource==='company'&&['GET','PATCH'].includes(method))return this.data.company(ctx,method==='PATCH'?body:undefined);
@@ -454,8 +453,7 @@ export class Api {
           this.db.platformSetting.findUnique({where:{key:'branding'}})
         ]);
         const profile=profileRow?.value&&typeof profileRow.value==='object'&&!Array.isArray(profileRow.value)?profileRow.value as any:{};
-        const branding=brandingRow?.value&&typeof brandingRow.value==='object'&&!Array.isArray(brandingRow.value)?brandingRow.value as any:{};
-        return {...defaults,...profile,logo:effectiveCompanyLogo(branding.logo??profile.logo,null),updatedAt:profileRow?.updatedAt??null};
+        return {...defaults,...profile,logo:readPlatformLogo(brandingRow?.value)??DEFAULT_PRODUCT_LOGO,updatedAt:profileRow?.updatedAt??null};
       }
       if(method==='PUT'){
         requirePermission(ctx,'system','EDIT');
@@ -503,7 +501,7 @@ export class Api {
           if(requiredGstin&&requiredGstin!==checkedGstin)throw new FieldValidationError({taxId:'Company details changed. Save again to verify the GSTIN.'},409);
           const profileRow=await tx.platformSetting.upsert({where:{key:'platform-profile'},update:{value:profile},create:{key:'platform-profile',value:profile}});
           const branding=await tx.platformSetting.findUnique({where:{key:'branding'}});
-          const updatedBranding={...(branding?.value as object??{}),logo:logo??null};
+          const updatedBranding={...(branding?.value as object??{}),logo:logo??null,brandRevision:PRODUCT_BRAND_REVISION};
           await tx.platformSetting.upsert({where:{key:'branding'},update:{value:updatedBranding},create:{key:'branding',value:updatedBranding}});
           await audit(tx,ctx,'PLATFORM_PROFILE_UPDATED','system');
           return {...profile,logo:effectiveCompanyLogo(null,logo),updatedAt:profileRow.updatedAt};
@@ -513,8 +511,8 @@ export class Api {
     }
     if(resource==='system'&&key==='branding'){
       platform(ctx);
-      if(method==='GET'){requirePermission(ctx,'system','VIEW');const row=await this.db.platformSetting.findUnique({where:{key:'branding'}});const value=row?.value&&typeof row.value==='object'&&!Array.isArray(row.value)?row.value as any:{};return {logo:effectiveCompanyLogo(null,value.logo),updatedAt:row?.updatedAt??null};}
-      if(method==='PUT'){requirePermission(ctx,'system','EDIT');const input=z.object({logo:z.string().max(8_000_000).nullable()}).strict().parse(body);if(input.logo){if(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.logo))throw new BadRequestException('Use a PNG or JPEG logo up to 5 MB.');const raw=Buffer.from(input.logo.split(',')[1],'base64');const png=raw.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');}const value={logo:input.logo??null};const row=await this.db.platformSetting.upsert({where:{key:'branding'},update:{value},create:{key:'branding',value}});await audit(this.db,ctx,'PLATFORM_BRANDING_UPDATED','system');return {logo:(row.value as any)?.logo??null,updatedAt:row.updatedAt};}
+      if(method==='GET'){requirePermission(ctx,'system','VIEW');const row=await this.db.platformSetting.findUnique({where:{key:'branding'}});return {logo:readPlatformLogo(row?.value)??DEFAULT_PRODUCT_LOGO,updatedAt:row?.updatedAt??null};}
+      if(method==='PUT'){requirePermission(ctx,'system','EDIT');const input=z.object({logo:z.string().max(8_000_000).nullable()}).strict().parse(body);if(input.logo){if(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.logo))throw new BadRequestException('Use a PNG or JPEG logo up to 5 MB.');const raw=Buffer.from(input.logo.split(',')[1],'base64');const png=raw.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpg=raw[0]===255&&raw[1]===216&&raw[2]===255;if(raw.length>5*1024*1024||(!png&&!jpg))throw new BadRequestException('Use a valid PNG or JPEG logo up to 5 MB.');}const value={logo:input.logo??null,brandRevision:PRODUCT_BRAND_REVISION};const row=await this.db.platformSetting.upsert({where:{key:'branding'},update:{value},create:{key:'branding',value}});await audit(this.db,ctx,'PLATFORM_BRANDING_UPDATED','system');return {logo:(row.value as any)?.logo??null,updatedAt:row.updatedAt};}
       throw new NotFoundException();
     }
     if(resource==='system'&&key==='payment-settings'){
