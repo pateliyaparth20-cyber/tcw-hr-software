@@ -66,9 +66,12 @@ jobs:
           } finally {
             $archive.Dispose()
           }
-      - name: Upload Store package
+      - name: Build and verify the Store bundle
+        shell: pwsh
+        run: ./bundle-store.ps1
+      - name: Upload Store bundle
         uses: actions/upload-artifact@v4
         with:
-          name: HR-TCW-Microsoft-Store-x64
-          path: native/windows/dist/store/*.appx
+          name: HR-TCW-Microsoft-Store-x64-Bundle
+          path: native/windows/dist/store/*.appxbundle
           if-no-files-found: error
