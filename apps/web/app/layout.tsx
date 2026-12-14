@@ -19,7 +19,7 @@ export async function generateMetadata():Promise<Metadata>{
   title:appName,
   description:employee?'TCW Employee self-service for attendance, leave and payslips.':'TCW HR Software · HR and workforce management',
   manifest:employee?'/employee-manifest.webmanifest':'/manifest.webmanifest',
-  icons:{icon:[{url:'/favicon-32.png',type:'image/png'},{url:'/tcw-logo.png',type:'image/png'}],shortcut:'/favicon-32.png',apple:'/icons/icon-180.png'},
+  icons:{icon:[{url:'/favicon-32.png?v=hr-tcw',type:'image/png',sizes:'32x32'}],shortcut:'/favicon-32.png?v=hr-tcw',apple:'/icons/icon-180.png?v=hr-tcw'},
   appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:employee?'TCW Employee':'TCW HR'}
  };
 }

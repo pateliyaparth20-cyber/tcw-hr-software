@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Badge,Modal,RecordForm,notificationTarget} from '../../packages/ui/core';
+// This suite renders HTML in Node; Next.js applies the stylesheet in the browser.
+const loadStyles=require.extensions['.css'];
+require.extensions['.css']=()=>{};
+const {Badge,Modal,RecordForm,notificationTarget}=require('../../packages/ui/core') as typeof import('../../packages/ui/core');
+if(loadStyles)require.extensions['.css']=loadStyles;
+else delete require.extensions['.css'];
 
 test('notification links stay inside the HR application',()=>{
   assert.equal(notificationTarget({url:'/payroll?month=2026-08'}),'/payroll?month=2026-08');
