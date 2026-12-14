@@ -1,5 +1,5 @@
-const CACHE='tcw-shell-v1.16-neutral-logo';
-const STATIC=['/offline.html','/logo-placeholder.svg','/favicon.svg','/icons/icon-192.png','/icons/icon-512.png'];
+const CACHE='tcw-shell-v1.17-hr-tcw';
+const STATIC=['/offline.html','/icons/hr-tcw-logo.png','/favicon-32.png?v=hr-tcw','/icons/icon-192.png?v=hr-tcw','/icons/icon-512.png?v=hr-tcw','/icons/icon-maskable-512.png'];
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(STATIC))
 ));
@@ -20,7 +20,7 @@ self.addEventListener('fetch',event=>{
   // normal HTTP cache. Intercepting /_next/ here can keep an old JS bundle alive
   // while the server renders newer HTML, causing a hydration mismatch.
   if(url.pathname.startsWith('/_next/')) return;
-  if(url.pathname.startsWith('/icons/')||['/logo-placeholder.svg','/favicon.svg'].includes(url.pathname)){
+  if(url.pathname.startsWith('/icons/')||url.pathname==='/favicon-32.png'){
     event.respondWith(fetch(req).then(res=>{
       const clone=res.clone();
       caches.open(CACHE).then(c=>c.put(req,clone));
@@ -38,7 +38,7 @@ function showOnce(data){
   const eventKey=tag==='tcw-notification'?null:new Request(self.location.origin+'/__tcw_notice/'+encodeURIComponent(tag));
   const cache=await caches.open('tcw-notification-events-v1');
   if(eventKey&&await cache.match(eventKey))return;
-  await self.registration.showNotification(String(data.title??'TCW HR Software'),{body:String(data.body??data.message??'You have a new notification.'),icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag,data:{url:String(data.url??'/notifications')},renotify:false});
+  await self.registration.showNotification(String(data.title??'TCW HR Software'),{body:String(data.body??data.message??'You have a new notification.'),icon:'/icons/icon-192.png?v=hr-tcw',badge:'/icons/icon-192.png?v=hr-tcw',tag,data:{url:String(data.url??'/notifications')},renotify:false});
   if(eventKey){await cache.put(eventKey,new Response('delivered'));const keys=await cache.keys();if(keys.length>200)await Promise.all(keys.slice(0,keys.length-200).map(key=>cache.delete(key)));}
  };
  notificationQueue=notificationQueue.then(deliver,deliver);return notificationQueue;
