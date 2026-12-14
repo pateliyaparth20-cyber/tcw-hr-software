@@ -1,0 +1,60 @@
+.my-payslips{
+  --slip-ink:#221a38;--slip-muted:#605771;--slip-line:#e6dfef;--slip-accent:#6331bd;--slip-tint:#f6f1fd;
+  width:min(100%,76rem);margin-inline:auto;color:var(--slip-ink);display:grid;gap:18px;min-width:0
+}
+.my-payslips :is(h1,h2,h3,p,dl,dd){margin:0}
+.my-payslips-header,.my-payslips-history{
+  border:1px solid var(--slip-line);border-radius:22px;background:#fff;min-width:0
+}
+.my-payslips-header{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:clamp(16px,2.5vw,30px);background:linear-gradient(115deg,#f6f0fc 0%,#fff 67%)
+}
+.my-payslips-title{display:flex;align-items:center;gap:13px;min-width:0}
+.my-payslips-title h1{color:var(--slip-ink);font-size:clamp(1.55rem,2.7vw,2.25rem);line-height:1.14;letter-spacing:-.035em}
+.my-payslips-icon{
+  display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:15px;
+  background:#eee5fc;color:var(--slip-accent)
+}
+.my-payslips .my-payslips-link{
+  background:transparent;border:0;border-radius:8px;color:var(--slip-accent);text-align:left;cursor:pointer;
+  font:inherit;font-weight:650;font-size:.925rem;display:inline-flex;align-items:center;gap:8px;padding:7px 0;min-height:44px
+}
+.my-payslips .my-payslips-link:hover{color:#48208d;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.my-payslips .my-payslips-link svg{flex:none}
+.my-payslips :is(.my-payslips-link,select):focus-visible{outline:2px solid #7d42da;outline-offset:3px}
+.my-payslips-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:16px clamp(16px,2.5vw,28px);border-bottom:1px solid var(--slip-line)
+}
+.my-payslips-toolbar h2{font-size:1.08rem;color:var(--slip-ink);line-height:1.35}
+.my-payslips-filter{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;font-size:.875rem;font-weight:600;color:var(--slip-muted)}
+.my-payslips-select{position:relative;display:block;min-width:190px}
+.my-payslips-select svg{position:absolute;top:50%;left:12px;transform:translateY(-50%);color:var(--slip-accent);pointer-events:none;z-index:1}
+.my-payslips .my-payslips-select select{
+  width:100%;min-height:44px;border:1px solid #d8cce8;border-radius:12px;background-color:#fff;
+  padding:8px 30px 8px 36px;color:var(--slip-ink);font:inherit;
+}
+.my-payslips .my-payslips-select select:disabled{background-color:#faf8fc;color:var(--slip-muted);opacity:1;cursor:default}
+.my-payslips-empty,.my-payslips-feedback{display:grid;justify-items:center;text-align:center;gap:9px;padding:clamp(28px,5vw,54px) 18px}
+.my-payslips-empty h3{font-size:1.08rem;color:var(--slip-ink);margin-top:3px}
+.my-payslips-empty p,.my-payslips-record p{color:var(--slip-muted);font-size:.9rem}
+.my-payslips-records{display:grid;gap:12px;padding:clamp(12px,2vw,20px)}
+.my-payslips-record{border:1px solid var(--slip-line);border-radius:17px;padding:clamp(13px,2vw,20px);display:grid;gap:14px;min-width:0}
+.my-payslips-record-head,.my-payslips-record-foot,.my-payslips-status{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.my-payslips-record-head h3{font-size:1.08rem;color:var(--slip-ink)}
+.my-payslips-record p,.my-payslips-totals dd{overflow-wrap:anywhere}
+.my-payslips-record-foot .my-payslips-link{margin-inline-start:auto}
+.my-payslips-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--slip-tint);border-radius:13px;padding:10px 0}
+.my-payslips-totals>div{padding:3px clamp(8px,1.8vw,20px)}
+.my-payslips-totals>div+div{border-inline-start:1px solid var(--slip-line)}
+.my-payslips-totals dt{font-size:.8rem;color:var(--slip-muted)}
+.my-payslips-totals dd{font-size:clamp(.9rem,2vw,1.15rem);font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.my-payslips-totals>div:last-child dd{color:#542696}
+@media(max-width:600px){
+  .my-payslips{gap:12px}
+  .my-payslips-header{flex-direction:column;align-items:flex-start;gap:4px}
+  .my-payslips-filter,.my-payslips-select{width:100%;min-width:0}
+  .my-payslips-filter{display:grid}
+  .my-payslips-record-foot .my-payslips-link{margin-inline-start:0}
+}

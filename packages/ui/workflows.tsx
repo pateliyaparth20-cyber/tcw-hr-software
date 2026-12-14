@@ -1,6 +1,7 @@
 'use client';
 import {PagedCollection} from './paged-collection';
 import './attendance-today.css';
+import './my-payslips.css';
 import {MonthlyAttendance} from './monthly-attendance';
 import {AttendanceCorrections} from './attendance-corrections';
 import {useUrlTab} from './use-url-tab';
@@ -162,10 +163,31 @@ export function PayrollPage(){
   const activeSlipMonth=slipMonths.includes(slipMonth)?slipMonth:slipMonths[0]??'';
   const monthSlips=slips.filter(r=>String(r.run?.month??r.month)===activeSlipMonth);
   const current=slips.find(r=>r.id===detail?.id)??detail;
-  return <><PageTitle title="My payslips"/><div className="row-between" style={{marginBottom:16,gap:12,flexWrap:'wrap'}}><label className="field" style={{maxWidth:260,margin:0}}><span>Payslip month</span><select value={activeSlipMonth} onChange={e=>setSlipMonth(e.target.value)}><option value="" disabled>Select month</option>{slipMonths.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select></label><button className="btn secondary" onClick={()=>setTab('tax')}>Income tax declaration</button></div>
-   {q.isLoading?<Loading/>:q.error?<Failure error={q.error}/>:monthSlips.length?<PagedCollection key={activeSlipMonth} rows={monthSlips}>{pageRows=><div className="payroll-list">{pageRows.map(r=><article className="panel payroll-card" key={r.id}><div className="row-between"><div className="payroll-month"><span className="card-symbol"><WalletIcon/></span><div><h2>{monthLabel(r.run?.month??r.month)}</h2><p>{r.employeeName} · {r.employeeCode}</p></div></div><div><Badge value="FINALIZED"/>{r.payment&&<Badge value={r.payment.status}/>}</div></div><div className="payroll-totals"><div><span>Gross pay</span><strong>{currencyValue(r.gross,currency)}</strong></div><div><span>Deductions</span><strong>{currencyValue(r.deductions,currency)}</strong></div><div><span>Net pay</span><strong>{currencyValue(r.net,currency)}</strong></div></div>{r.payment?.utr&&<p className="form-help">Salary payment UTR: {r.payment.utr}</p>}<div className="card-actions"><button className="btn secondary small" onClick={()=>setDetail(r)}>View / download payslip <ArrowUpRight size={15}/></button></div></article>)}</div>}</PagedCollection>:<Empty title={q.isLoading?'Loading payslips…':slipMonths.length?'No payslips for this month':'No payslips yet'}/>}
-   {detail&&current&&<PayslipModal items={[current]} month={current.run?.month??current.month} status="LOCKED" company={session.company??{}} currency={currency} onClose={()=>setDetail(null)}/> }
-  </>;
+  return <div className="my-payslips">
+   <header className="my-payslips-header">
+    <div className="my-payslips-title"><span className="my-payslips-icon" aria-hidden="true"><FileText size={23}/></span><h1>My Payslips</h1></div>
+    <button type="button" className="my-payslips-link" onClick={()=>setTab('tax')}><ClipboardCheck size={17} aria-hidden="true"/>Income Tax Declaration<ArrowUpRight size={15} aria-hidden="true"/></button>
+   </header>
+   <section className="my-payslips-history" aria-labelledby="payslip-history-title" aria-busy={q.isLoading}>
+    <div className="my-payslips-toolbar">
+     <h2 id="payslip-history-title">Payslip History</h2>
+     <label className="my-payslips-filter">
+      <span>Payslip Month</span>
+      <span className="my-payslips-select"><CalendarDays size={17} aria-hidden="true"/><select value={activeSlipMonth} disabled={!slipMonths.length||q.isLoading||!!q.error} onChange={e=>setSlipMonth(e.target.value)}><option value="" disabled>{q.isLoading?'Loading Months…':'No Months Available'}</option>{slipMonths.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select></span>
+     </label>
+    </div>
+    {q.isLoading?<Loading/>:q.error?<div className="my-payslips-feedback"><Failure error={q.error}/><button type="button" className="my-payslips-link" onClick={()=>void q.refetch()}><RefreshCw size={16} aria-hidden="true"/>Try Again</button></div>:monthSlips.length?<PagedCollection key={activeSlipMonth} rows={monthSlips}>{pageRows=><div className="my-payslips-records">{pageRows.map(r=><article className="my-payslips-record" key={r.id}>
+     <div className="my-payslips-record-head"><div><h3>{monthLabel(r.run?.month??r.month)}</h3><p>{r.employeeName} · {r.employeeCode}</p></div><div className="my-payslips-status"><Badge value="FINALIZED"/>{r.payment&&<Badge value={r.payment.status}/>}</div></div>
+     <dl className="my-payslips-totals"><div><dt>Gross Pay</dt><dd>{currencyValue(r.gross,currency)}</dd></div><div><dt>Deductions</dt><dd>{currencyValue(r.deductions,currency)}</dd></div><div><dt>Net Pay</dt><dd>{currencyValue(r.net,currency)}</dd></div></dl>
+     <div className="my-payslips-record-foot">{r.payment?.utr&&<p>Salary Payment UTR: {r.payment.utr}</p>}<button type="button" className="my-payslips-link" onClick={()=>setDetail(r)}><Eye size={17} aria-hidden="true"/>View / Download Payslip</button></div>
+    </article>)}</div>}</PagedCollection>:<div className="my-payslips-empty" role="status">
+     <span className="my-payslips-icon" aria-hidden="true"><FileText size={25}/></span>
+     <h3>{slipMonths.length?'No Payslips for This Month':'No Payslips Yet'}</h3>
+     <p>{slipMonths.length?'Choose another month to see available payslips.':'Your payslips will appear here when payroll is finalized.'}</p>
+    </div>}
+   </section>
+   {detail&&current&&<PayslipModal items={[current]} month={current.run?.month??current.month} status="LOCKED" company={session.company??{}} currency={currency} onClose={()=>setDetail(null)}/>}
+  </div>;
  }
 
  const items:Row[]=selected?.items??[];
@@ -217,7 +239,6 @@ export function PayrollPage(){
  {adjust&&<Modal title="Create payroll adjustment" onClose={()=>setAdjust(null)}><RecordForm fields={[{key:'employeeId',label:'Employee',source:'employees',type:'select',required:true},{key:'targetMonth',label:'Apply in later month',type:'month',required:true},{key:'amount',label:'Adjustment amount (negative for recovery)',type:'money',required:true},{key:'reason',label:'Reason',type:'textarea',required:true}]} onCancel={()=>setAdjust(null)} onSave={async body=>{await mutate('payroll-adjustments','POST',{...body,originalRunId:adjust.id});setAdjust(null)}}/></Modal>}
  </>;
 }
-function WalletIcon(){return <span className="rupee-symbol">₹</span>}
 export function CalendarPage(){
  const{can,mutate}=useApp();
  const[qdate,setQdate]=useState(new Date()),[view,setView]=useUrlTab('view',['month','week','day'],'month'),[kind,setKind]=useState(''),[edit,setEdit]=useState<Row|null|undefined>(undefined),[remove,setRemove]=useState<Row|null>(null),[createDate,setCreateDate]=useState('');
