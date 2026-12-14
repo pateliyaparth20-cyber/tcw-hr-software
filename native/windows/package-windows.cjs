@@ -1,4 +1,5 @@
 const { build, Arch, Platform } = require('electron-builder');
+const storeIdentity = require('./store-identity.json');
 
 function packageWindows(target, config = {}) {
   return build({
@@ -13,13 +14,6 @@ function packageWindows(target, config = {}) {
 }
 
 async function buildStorePackage() {
-  const identityName = process.env.TCW_STORE_IDENTITY?.trim();
-  const publisher = process.env.TCW_STORE_PUBLISHER?.trim();
-  const publisherDisplayName = process.env.TCW_STORE_PUBLISHER_DISPLAY_NAME?.trim();
-  if (!/^[a-z\d.-]{3,50}$/i.test(identityName || '') ||
-      !/^CN=.+/i.test(publisher || '') || !publisherDisplayName) {
-    throw new Error('Set TCW_STORE_IDENTITY, TCW_STORE_PUBLISHER and TCW_STORE_PUBLISHER_DISPLAY_NAME from Partner Center Product identity.');
-  }
   const version = process.env.TCW_STORE_VERSION?.trim();
   if (version && (!/^\d+\.\d+\.\d+\.0$/.test(version) || version.split('.').some(part => Number(part) > 65535))) {
     throw new Error('TCW_STORE_VERSION must be a four-part Windows Store package version ending in .0.');
@@ -30,11 +24,9 @@ async function buildStorePackage() {
     directories: { output: 'dist/store' },
     appx: {
       applicationId: 'TcwHrSoftware',
-      identityName,
-      publisher,
-      publisherDisplayName,
+      ...storeIdentity,
       capabilities: ['runFullTrust', 'internetClient', 'webcam', 'location'],
-      artifactName: 'TCW-HR-Software-${version}-${arch}.${ext}',
+      artifactName: 'HR-TCW-${version}-${arch}.${ext}',
     },
   });
 }

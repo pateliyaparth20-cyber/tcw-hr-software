@@ -18,21 +18,18 @@ Test sign-in, sign-out, attendance, payroll printing, import/export, document up
 
 ## Package for Microsoft Store
 
-Reserve **TCW HR Software** as an **MSIX or PWA app** in Partner Center. In **Product management → Product identity**, copy the package identity name, the full package identity publisher starting with `CN=`, and the publisher display name.
+The Store build uses the reserved **HR TCW** product and Store ID **9PDZ92LQ7G2G**. Its public package identity is recorded in `store-identity.json`.
 
-Once the workflow is on the default branch, run **TCW HR Windows desktop** in GitHub Actions with those values. Download the **TCW-HR-Microsoft-Store-x64** artifact and extract the `.appx`. The workflow does not publish the package.
+Download **HR-TCW-Microsoft-Store-x64** from the **TCW HR Windows desktop** GitHub Actions workflow and extract the `.appx`. The workflow verifies the manifest against the Partner Center identity. It does not publish to the Store.
 
 You can also build directly on Windows:
 
 ```powershell
-$env:TCW_STORE_IDENTITY = '<package identity name>'
-$env:TCW_STORE_PUBLISHER = '<package identity publisher>'
-$env:TCW_STORE_PUBLISHER_DISPLAY_NAME = '<publisher display name>'
 npm ci
 npm run dist:store
 ```
 
-The package is written to `dist/store`. For a later update, use a version higher than the existing Store version and keep the last segment at zero. Set `TCW_STORE_VERSION` to override the version for packaging.
+The package is written to `dist/store`. For an update, choose a version higher than the existing Store version with the fourth segment set to zero. Pass it to the workflow or set `TCW_STORE_VERSION` when building locally.
 
 ## Store submission
 
