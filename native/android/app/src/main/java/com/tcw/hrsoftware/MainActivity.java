@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
             intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pending=PendingIntent.getActivity(this,Math.abs((tag+url).hashCode()),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification notification=new Notification.Builder(this,NOTIFICATION_CHANNEL)
-                .setSmallIcon(com.tcw.hrsoftware.R.drawable.tcw_logo)
+                .setSmallIcon(com.tcw.hrsoftware.R.drawable.tcw_notification)
                 .setContentTitle(title==null||title.isEmpty()?"TCW HR Software":title)
                 .setContentText(body==null?"":body)
                 .setStyle(new Notification.BigTextStyle().bigText(body==null?"":body))
