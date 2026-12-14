@@ -44,6 +44,7 @@ import {LogoutDialog} from './logout-dialog';
 import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
 import './auth-welcome.css';
 import './employee-layout.css';
+import './sidebar-brand.css';
 import './workspace-layout.css';
 import './module-polish.css';
 const icons:Record<string,any>={'field-work':Briefcase,dashboard:LayoutDashboard,employees:Users,organization:Building2,calendar:CalendarDays,attendance:Clock3,devices:Monitor,workforce:Activity,leave:CalendarClock,payroll:Wallet,recruitment:Briefcase,goals:Target,courses:GraduationCap,assets:Package,expenses:Receipt,travel:Plane,documents:Files,'cloud-drive':Files,exit:DoorOpen,reports:BarChart3,support:Headphones,settings:Settings,users:ShieldCheck,audit:ScrollText,security:LockKeyhole,companies:Building2,trials:PhoneCall,plans:Layers,leads:TrendingUp,invoices:Receipt,payments:CreditCard,system:Server,profile:UserCircle,subscription:CreditCard,'software-update':RefreshCw};
