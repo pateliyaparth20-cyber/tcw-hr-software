@@ -5,7 +5,7 @@ import {LogoImage} from './image-brand';
 import {useProductLogo} from './product-logo';
 import './loading-branding.css';
 export type LoadingBrand={appearanceVersion?:2;title:string;message:string;logo:string|null;animation:'ORBIT'|'PULSE'|'SPINNER'|'NONE';accent:string;background:string;updatedAt?:string|null};
-export const defaultLoadingBrand:LoadingBrand={appearanceVersion:2,title:'Loading workspace',message:'Please wait…',logo:null,animation:'SPINNER',accent:'#245cf4',background:'#ffffff'};
+export const defaultLoadingBrand:LoadingBrand={appearanceVersion:2,title:'Loading workspace',message:'Please wait…',logo:null,animation:'SPINNER',accent:'#7c3aed',background:'#ffffff'};
 let cached:LoadingBrand|undefined,inFlight:Promise<LoadingBrand>|undefined,loadedAt=0;
 export function publishLoadingBrand(value:LoadingBrand){cached=value;loadedAt=Date.now();try{localStorage.removeItem('tcw_loading_brand');window.dispatchEvent(new Event('tcw-loading-brand-updated'))}catch{}}
 function fetchBrand(){if(cached&&Date.now()-loadedAt<30000)return Promise.resolve(cached);return inFlight??=(fetch('/api/branding',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Branding unavailable');return r.json()}).then(v=>{const loading=v.loading?.appearanceVersion===2?v.loading:defaultLoadingBrand;const next={...defaultLoadingBrand,...loading,logo:normalizeLogo(loading.logo)};publishLoadingBrand(next);return next}).finally(()=>{inFlight=undefined}));}
