@@ -229,3 +229,55 @@ html body .field-visit-form .field-visit-submit { grid-column: 1 / -1; display: 
 .field-work-page .field-employee-options>p{margin:0;padding:12px;color:#83778f;font-size:13px}
 
 .field-visit-progress-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.field-visit-progress-actions .btn{min-height:42px}
+
+/* Employee Customer Visits only. Keep HR scheduling styles unchanged. */
+.field-work-page.customer-visits-page{
+ --visit-ink:#221a38;--visit-muted:#605771;--visit-line:#e6dfef;--visit-accent:#6331bd;
+ width:min(100%,76rem);min-width:0;margin-inline:auto;display:grid;gap:18px
+}
+.customer-visits-page .customer-visits-title{
+ display:flex;align-items:center;gap:13px;padding:clamp(16px,2.5vw,30px);border:1px solid var(--visit-line);
+ border-radius:22px;background:linear-gradient(115deg,#f6f0fc 0%,#fff 67%);min-width:0
+}
+.customer-visits-page .customer-visits-title h1{
+ color:var(--visit-ink);font-size:clamp(1.5rem,2.7vw,2.25rem);line-height:1.14;letter-spacing:-.035em;margin:0
+}
+.customer-visits-page .customer-visits-icon{
+ display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:15px;background:#eee5fc;color:var(--visit-accent)
+}
+.field-work-page.customer-visits-page .field-visits.employee-visits{
+ width:100%;min-width:0;grid-template-columns:minmax(0,1fr);gap:0;padding:0;
+ border:1px solid var(--visit-line);border-radius:22px;background:#fff
+}
+.customer-visits-page .employee-visits>.employee-visits-heading{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+ padding:16px clamp(15px,2.5vw,28px);margin:0;border-bottom:1px solid var(--visit-line)
+}
+.customer-visits-page .employee-visits-heading h2{margin:0;font-size:1.08rem;line-height:1.35;color:var(--visit-ink);font-weight:650!important}
+.customer-visits-page .employee-visit-count{background:#f6f0fc;color:var(--visit-accent);border:0;padding:5px 10px;font-size:.78rem;font-weight:650}
+.customer-visits-page :is(.customer-visits-empty,.customer-visits-feedback){
+ display:grid;justify-items:center;gap:9px;padding:clamp(28px,5vw,54px) 18px;text-align:center
+}
+.customer-visits-page .customer-visits-empty h3{font-size:1.08rem;margin:3px 0 0;color:var(--visit-ink);font-weight:650!important}
+.customer-visits-page .customer-visits-empty p{font-size:.9rem;margin:0;max-width:38ch;color:var(--visit-muted)}
+.field-work-page.customer-visits-page .field-visit-card{
+ margin:12px clamp(10px,2vw,20px) 0;box-shadow:none!important;padding:clamp(13px,2vw,20px)!important
+}
+.customer-visits-page .field-visit-card:last-child{margin-bottom:12px}
+.customer-visits-page .field-visit-card-head{align-items:flex-start;flex-wrap:wrap}
+.customer-visits-page .field-visit-card-head h3{margin-top:0;color:var(--visit-ink);font-weight:650!important;overflow-wrap:anywhere}
+.customer-visits-page .field-visit-card-head p{color:var(--visit-muted);overflow-wrap:anywhere}
+.customer-visits-page .customer-visits-times{
+ display:flex;flex-wrap:wrap;gap:10px 24px;padding:10px 12px;margin:0;
+ background:#f7f3fc;border-radius:12px;color:var(--visit-muted)
+}
+.customer-visits-page .customer-visits-times dt{font-size:.76rem}
+.customer-visits-page .customer-visits-times dd{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:.86rem;color:var(--visit-ink)}
+.customer-visits-page .customer-visits-times svg{flex:none;color:var(--visit-accent)}
+.customer-visits-page .field-visit-card :is(.field-actions,.field-visit-progress-actions){display:flex;flex-wrap:wrap;gap:8px}
+.customer-visits-page .field-visit-card .btn{min-height:44px}
+.customer-visits-page :is(.btn,textarea):focus-visible{outline:2px solid #7d42da;outline-offset:3px}
+@media(max-width:600px){
+ .field-work-page.customer-visits-page{gap:12px}
+ .customer-visits-page .field-visit-card :is(.field-actions,.field-visit-progress-actions) .btn{flex:1 1 auto;justify-content:center}
+}
