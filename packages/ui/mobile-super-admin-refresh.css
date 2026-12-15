@@ -1,0 +1,268 @@
+/* TCW Super Admin phone module refresh. Source and actions stay unchanged.
+   Keep this after platform-studio.css. The shared shell owns navigation and Dashboard. */
+@media (max-width: 760px) {
+  html body .platform-shell.platform-studio.navigation-design {
+    --sa-phone-purple: var(--tcw-mobile-accent, #5127b5);
+    --sa-phone-ink: #211733;
+    --sa-phone-muted: #625673;
+    --sa-phone-line: #e6dff2;
+    --sa-phone-lilac: #f3edff;
+    --sa-phone-white: #fff;
+    --sa-phone-radius: 18px;
+    --sa-phone-gap: 12px;
+  }
+
+  /* Consistent module titles, including pages with their own header components. */
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.page-title, .support-v4-hero, .sw-heading, .security-heading, .update-hero, .drive-hero):not(.studio-overview-head) {
+    gap: 9px 12px !important;
+    min-width: 0;
+    border: 1px solid var(--sa-phone-line) !important;
+    border-radius: 20px !important;
+    padding: 15px !important;
+    color: var(--sa-phone-ink) !important;
+    background: linear-gradient(133deg, var(--sa-phone-white) 46%, var(--sa-phone-lilac)) !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.page-title, .support-v4-hero, .sw-heading, .security-heading, .update-hero, .drive-hero) :is(h1,h2) {
+    min-width: 0;
+    margin-top: 0;
+    color: var(--sa-phone-ink) !important;
+    font-size: clamp(1.35rem, 5.5vw, 1.65rem) !important;
+    line-height: 1.18 !important;
+    letter-spacing: -.028em;
+    overflow-wrap: anywhere;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.page-title, .support-v4-hero, .sw-heading, .security-heading, .update-hero, .drive-hero) :is(p,small) {
+    color: var(--sa-phone-muted);
+    line-height: 1.45;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .page-title { flex-wrap: wrap !important; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.title-actions, .update-actions, .drive-tools, .sales-toolbar, .support-toolbar) {
+    flex-wrap: wrap !important;
+    min-width: 0;
+    gap: 8px !important;
+  }
+
+  /* Record cards, metrics, filters, tables and pagers shared across the platform modules. */
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.panel, .trial-card, .sales-card, .support-ticket, .record-card, .plan-card, .security-card, .update-panel, .sw-section, .drive-settings, .ps-card, .ps-mode-card, .report-card, .platform-admin-card) {
+    min-width: 0;
+    max-width: 100%;
+    border-color: var(--sa-phone-line) !important;
+    border-radius: var(--sa-phone-radius) !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.stats.four, .sales-active-grid, .support-v5-overview, .system-health-cards) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.stats.four .stat, .support-v5-overview > button, .system-health-cards .report-card) {
+    min-width: 0;
+    border: 1px solid var(--sa-phone-line) !important;
+    border-radius: 15px !important;
+    background: var(--sa-phone-white) !important;
+    padding: 11px !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.stats.four .stat, .support-v5-overview > button, .system-health-cards .report-card) :is(strong,.stat-label,p,small) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .stats.four .stat > strong {
+    font-size: clamp(1.2rem, 5.2vw, 1.6rem) !important;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.22 !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.toolbar, .support-toolbar, .sales-toolbar, .drive-tools) {
+    padding: 11px !important;
+    background: #fdfbff !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.toolbar, .support-toolbar, .sales-toolbar, .drive-tools) :is(.search-field, .support-search) {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    border: 1px solid var(--sa-phone-line) !important;
+    border-radius: 13px !important;
+    background: var(--sa-phone-white) !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.search-field, .support-search) input {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 16px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.toolbar-actions, .company-name-actions, .card-actions, .trial-actions) {
+    display: flex;
+    flex-wrap: wrap !important;
+    min-width: 0;
+    gap: 8px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .toolbar-actions :is(.filter,select) {
+    width: auto;
+    min-width: 0 !important;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-scroll,.pricing-history-scroll) {
+    display: block !important;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #ac95de #f2edf9;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-scroll,.pricing-history-scroll) table {
+    width: 100% !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-scroll,.pricing-history-scroll) th {
+    background: var(--sa-phone-lilac) !important;
+    color: var(--sa-phone-ink) !important;
+    font-size: .75rem !important;
+    padding: 11px 12px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-scroll,.pricing-history-scroll) td {
+    padding: 11px 12px !important;
+    font-size: .82rem;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-footer,.shared-pagination) {
+    flex-wrap: wrap !important;
+    gap: 7px 10px;
+    padding: 10px 11px !important;
+    min-width: 0;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.table-footer,.shared-pagination) > div { flex-wrap: wrap; gap: 6px; }
+
+  /* Trial and sales board cards retain all original actions and status controls. */
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-list { gap: 10px; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 11px !important;
+    padding: 12px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-card :is(.trial-company,.trial-contact,.trial-actions) {
+    grid-column: 1 / -1 !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-card :is(.trial-contact,.trial-time,.trial-usage,.trial-state) { overflow-wrap: anywhere; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-card .trial-company { width: 100%; text-align: start; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .sales-board {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: 4px;
+    padding-bottom: 8px;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .sales-column {
+    min-width: min(230px, 77vw) !important;
+    scroll-snap-align: start;
+    border-radius: var(--sa-phone-radius) !important;
+    border-color: var(--sa-phone-line) !important;
+    background: #f4effb !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sales-card,.support-ticket,.notification-row) { overflow-wrap: anywhere; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sales-stage-select,.ps-url,.ps-saved-account,.drive-file-copy,.platform-admin-profile) { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Nested settings, billing, support, Cloud Drive, profile, security, and software update. */
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sw-payments-layout,.ps-workspace-layout,.ps-fields,.ps-saved-account,.drive-settings-fields,.update-columns,.platform-profile-grid,.security-grid,.support-form-columns,.support-detail-grid) {
+    min-width: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--sa-phone-gap) !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sw-nav,.tabs,[role=tablist]) {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sw-nav,.tabs,[role=tablist]) > :is(a,button) { flex-shrink: 0; white-space: nowrap; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.sw-section,.ps-card,.support-ticket,.update-panel,.security-card,.platform-admin-card,.drive-settings) :is(h2,h3,strong,p,small,.ps-url) {
+    overflow-wrap: anywhere;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.ps-section-heading,.ps-secret-actions,.ps-save-actions,.drive-connection,.update-status,.support-detail-title,.profile-photo-buttons,.platform-profile-logo-actions) {
+    flex-wrap: wrap !important;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline-start: 0;
+    overflow-wrap: anywhere;
+  }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.drive-files,.record-cards,.support-topic-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* Keep valid fields clean, keyboard focus visible and errors distinguishable. */
+  html body .platform-shell.platform-studio.navigation-design :is(.page-stage,.modal) :is(.field,.ps-field,.profile-field-control) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]),select,textarea) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    font-size: 16px !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design :is(.page-stage,.modal) :is(input,select,textarea)[aria-invalid="true"] { border-color: #b42340 !important; }
+  html body .platform-shell.platform-studio.navigation-design :is(.page-stage,.modal) :is(.btn,.icon-button,.text-button,.ps-button,[role=tab]):focus-visible {
+    outline: 2px solid var(--sa-phone-purple) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design :is(.page-stage,.modal) :is(.btn,.icon-button,.text-button,.ps-button,[role=tab]) {
+    min-height: 44px !important;
+    box-shadow: none !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design :is(.page-stage,.modal) .icon-button { min-width: 44px !important; }
+
+  /* The native <dialog> keeps Esc, focus restoration and the existing submit handlers. */
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open],
+  html body .platform-shell.platform-studio.navigation-design dialog.modal:has(.record-form)[open] {
+    width: min(calc(100% - 16px), 540px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - max(14px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+    border-color: var(--sa-phone-line) !important;
+    border-radius: 20px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open]::backdrop { background: #21133977 !important; }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] > .modal-head { padding: 7px 12px !important; background: #fdfbff !important; }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] > .modal-head h2 {
+    font-size: 1.1rem !important;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] > .tcw-modal-content {
+    min-width: 0;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] :is(.modal-body,.record-form,.support-ticket-detail) {
+    min-width: 0;
+    padding: 12px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] :is(.form-grid,.profile-grid,.trial-detail-grid,.support-detail-grid,.support-form-columns,.ps-fields) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] :is(.form-footer,.support-form-footer,.trial-modal-actions,.profile-crop-actions) {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 9px 0 max(9px, env(safe-area-inset-bottom)) !important;
+  }
+  html body .platform-shell.platform-studio.navigation-design dialog.modal[open] :is(.form-footer,.support-form-footer,.trial-modal-actions,.profile-crop-actions) > :is(button,a) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    flex: 1 1 110px;
+  }
+}
+
+@media (max-width: 380px) {
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.page-title,.support-v4-hero,.sw-heading,.security-heading,.update-hero,.drive-hero) { padding: 12px !important; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage :is(.trial-card,.statistics .stat) { padding: 10px !important; }
+  html body .platform-shell.platform-studio.navigation-design .page-stage .trial-actions > * { flex: 1 1 83px; }
+}
