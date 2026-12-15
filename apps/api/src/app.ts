@@ -2,6 +2,7 @@ import {FieldValidationError,type FieldErrors} from '../../../packages/validatio
 import {gstinToVerify} from './gst-verification';
 import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
 import {readTrialOnboarding,TrialOnboardingRequired,trialOnboardingCatalog,updateTrialOnboarding} from './trial-onboarding';
+import {TrialAutoPaySandbox} from './trial-autopay-sandbox';
 import {CloudStorage} from './cloud-storage';
 import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../packages/plan-access';
 import {pricedPlan,isPlanDowngrade} from '../../../packages/subscription-policy';
@@ -91,8 +92,10 @@ function allowedAppOrigin(origin:string|undefined){
 export class Api {
   roleOnboarding:RoleOnboarding;billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
+  trialAutoPay:TrialAutoPaySandbox;
   whatsapp:WhatsApp;
   constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
+    this.trialAutoPay=new TrialAutoPaySandbox(db);
     this.roleOnboarding=new RoleOnboarding(this.db);this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
   async handle(req:Request,res:Response){
     const parts=req.path.replace(/^\/api\/?/,'').split('/').filter(Boolean),[resource,key,action]=parts;
@@ -150,9 +153,13 @@ export class Api {
     }
     const trialOnboarding=readTrialOnboarding(ctx.companyProfile);
     if(resource==='subscription'&&key==='trial-onboarding'&&!action&&method==='POST')
-      return updateTrialOnboarding(this.db,ctx,req.body);
+      return updateTrialOnboarding(this.db,ctx,req.body,this.trialAutoPay.requested());
+    if(resource==='subscription'&&key==='trial-autopay'&&!action){
+      if(method==='GET')return this.trialAutoPay.status(ctx);
+      if(method==='POST')return this.trialAutoPay.update(ctx,req.body);
+    }
     if(trialOnboarding&&trialOnboarding.state!=='COMPLETE'){
-      if(resource==='subscription'&&!key&&method==='GET')return trialOnboardingCatalog(this.db,ctx);
+      if(resource==='subscription'&&!key&&method==='GET')return trialOnboardingCatalog(this.db,ctx,this.trialAutoPay.requested());
       const allowed=resource==='auth'&&!action&&((key==='me'&&method==='GET')||(key==='logout'&&method==='POST'));
       if(!allowed)throw new TrialOnboardingRequired();
     }
