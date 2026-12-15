@@ -92,7 +92,7 @@ export function trackNativeValidation(){
     putInlineError(input,input.validationMessage);
     if(pending.has(form))return;
     pending.set(form,input);
-    queueMicrotask(()=>{
+    requestAnimationFrame(()=>{
       const first=pending.get(form);
       pending.delete(form);
       if(!first?.isConnected)return;
