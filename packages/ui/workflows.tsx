@@ -183,7 +183,6 @@ export function PayrollPage(){
     </article>)}</div>}</PagedCollection>:<div className="my-payslips-empty" role="status">
      <span className="my-payslips-icon" aria-hidden="true"><FileText size={25}/></span>
      <h3>{slipMonths.length?'No Payslips for This Month':'No Payslips Yet'}</h3>
-     <p>{slipMonths.length?'Choose another month to see available payslips.':'Your payslips will appear here when payroll is finalized.'}</p>
     </div>}
    </section>
    {detail&&current&&<PayslipModal items={[current]} month={current.run?.month??current.month} status="LOCKED" company={session.company??{}} currency={currency} onClose={()=>setDetail(null)}/>}
