@@ -138,7 +138,8 @@ export class Api {
     if(onboarding){
       if(resource==='auth'&&key==='role-onboarding'&&method==='POST')return this.roleOnboarding.handle(ctx,action,req.body);
       if(resource==='auth'&&key==='me'&&!action&&method==='GET'){
-        const company=ctx.tenantId?await this.db.tenant.findUnique({where:{id:ctx.tenantId},select:{id:true,name:true,code:true,logo:true,status:true,expiresAt:true}}):null;
+        const workspace=ctx.company;
+        const company=workspace?{id:workspace.id,name:workspace.name,code:workspace.code,logo:workspace.logo,status:workspace.status,expiresAt:workspace.expiresAt}:null;
         return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,company};
       }
       const allowed=resource==='auth'&&!action&&(
@@ -172,10 +173,10 @@ export class Api {
     if(resource==='releases')throw new NotFoundException('Software update route not found.');
     const body=req.body;
     if(resource==='weather'&&method==='GET')return workspaceWeather(this.db,ctx,req.query);
-    if(ctx.tenantId){
-      const company=await this.db.tenant.findUnique({where:{id:ctx.tenantId}});
-      if(billingLimited(company)&&!ctx.session.proxyParentSessionId&&billingRouteBlocked(resource,key,action,method,req.query))throw new ForbiddenException('Your plan has ended. Renew to process payroll, use reports or exports, or add employees. Login, employee profiles and attendance remain available.');
-    }
+    // Bind the route's access check to the fresh tenant snapshot read during
+    // this request's authentication; do not query the same row again.
+    if(ctx.tenantId&&billingLimited(ctx.company??null)&&!ctx.session.proxyParentSessionId&&billingRouteBlocked(resource,key,action,method,req.query))
+      throw new ForbiddenException('Your plan has ended. Renew to process payroll, use reports or exports, or add employees. Login, employee profiles and attendance remain available.');
     if(ctx.tenantId&&ctx.planName&&!planAllowsResource(ctx.planName,resource))throw new ForbiddenException(planAccessMessage(ctx.planName,resource));
     if(resource==='push'&&key==='config'&&method==='GET')return pushConfig();
     if(resource==='push'&&key==='subscription'&&method==='POST'){
@@ -264,7 +265,7 @@ export class Api {
         if(action==='request')return contacts.issue(ctx,body);
         if(action==='confirm')return contacts.confirm(ctx,body);
       }
-      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:ctx.tenantId?await this.db.tenant.findUnique({where:{id:ctx.tenantId}}):null,...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
+      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:ctx.company??null,...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
       if(key==='profile'&&method==='GET'){
         let profileUser:any=ctx.user;
         if(ctx.tenantId&&ctx.user.role?.code==='COMPANY_OWNER'){

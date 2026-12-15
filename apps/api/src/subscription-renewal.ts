@@ -9,7 +9,7 @@ export const renewalInvoicePrefix='TCW-RNW-';
 const day=86_400_000;
 const indiaOffset=19_800_000;
 
-function indiaBillingDay(value:Date){
+export function indiaBillingDay(value:Date){
  return new Date(Math.floor((+value+indiaOffset)/day)*day);
 }
 

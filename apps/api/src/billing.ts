@@ -1,13 +1,44 @@
 import type {Database} from '../../../packages/database';
-import {renewalInvoicePrefix,syncRenewalInvoices} from './subscription-renewal';
+import {indiaBillingDay,renewalInvoicePrefix,syncRenewalInvoices} from './subscription-renewal';
 
 const DAY=86_400_000;
 const jsonObject=(value:any):Record<string,any>=>value&&typeof value==='object'&&!Array.isArray(value)?{...value}:{};
 const autoSuspendEnabled=()=>process.env.AUTO_SUSPEND_OVERDUE!=='false';
 const graceDays=()=>Math.max(0,Math.min(90,Number(process.env.OVERDUE_GRACE_DAYS??3)||0));
 
-export async function syncCompanyAccess(db:Database,tenantId?:string){
-  const now=new Date();
+/**
+ * Sign-in need not write to invoices when no expiry, labeling or access
+ * transition is due. If any potential work exists, await the original
+ * reconciliation and read its authoritative tenant state before issuing a session.
+ */
+export async function syncCompanyAccessForSignIn(db:Database,tenantId:string,now=new Date()){
+  const today=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+  const cutoff=new Date(today.getTime()-graceDays()*DAY),autoSuspend=autoSuspendEnabled();
+  const [company,invoiceWork]=await Promise.all([
+    db.tenant.findUnique({where:{id:tenantId}}),
+    db.invoice.findFirst({where:{tenantId,OR:[
+      {status:{in:['ISSUED','PART_PAID']},number:{startsWith:renewalInvoicePrefix},dueDate:{lt:indiaBillingDay(now)}},
+      {status:{in:['ISSUED','PART_PAID']},number:{not:{startsWith:renewalInvoicePrefix}},dueDate:{lt:today}},
+      ...(autoSuspend?[{status:'OVERDUE',dueDate:{lte:cutoff}}]:[]),
+    ]},select:{id:true}}),
+  ]);
+  if(!company)return null;
+  const profile=jsonObject(company.profile);
+  const status=company.status,expiresAt=company.expiresAt;
+  const expiryOrRenewalDue=!!expiresAt&&(
+    (['ACTIVE','TRIAL'].includes(status)&&expiresAt<now)||
+    (['ACTIVE','TRIAL','EXPIRED'].includes(status)&&company.currency==='INR'&&expiresAt<=now)
+  );
+  const billingStateMayChange=autoSuspend&&status!=='ARCHIVED'&&status!=='EXPIRED'&&(
+    (status==='SUSPENDED'&&profile.suspensionReason==='BILLING')||
+    profile.billingManualActive===true
+  );
+  if(!expiryOrRenewalDue&&!invoiceWork&&!billingStateMayChange)return company;
+  await syncCompanyAccess(db,tenantId,now);
+  return db.tenant.findUnique({where:{id:tenantId}});
+}
+
+export async function syncCompanyAccess(db:Database,tenantId?:string,now=new Date()){
   const today=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
   const tenantWhere:any=tenantId?{id:tenantId}:{};
 

@@ -16,7 +16,7 @@ import { loginSchema, password } from '../../../packages/validation';
 import {sessionCookieName,platform,requirePermission,EmployeePlanExpiredException} from './context';
 import {employeePlanExpired} from '../../../packages/billing-access';
 import type { Context } from './context';
-import {syncCompanyAccess} from './billing';
+import {syncCompanyAccessForSignIn} from './billing';
 import {SignupVerification,signupCodes,signupEmail,signupPhone} from './signup-verification';
 import {queueVerifiedSignupAdminNotice} from './signup-admin-notice';
 import {queueSignupWhatsAppWelcome} from './whatsapp-email-notices';
@@ -140,7 +140,7 @@ export class AuthService {
       if(!candidates.some(candidate=>candidate.active))throw new ForbiddenException('This user account is disabled. Contact your HR team or administrator.');
       throw new UnauthorizedException('Incorrect password. Try again or use Forgot password to reset it.');
     }
-    if(company){await syncCompanyAccess(this.db,company.id);company=await this.db.tenant.findUnique({where:{id:company.id}});}
+    if(company)company=await syncCompanyAccessForSignIn(this.db,company.id);
     if(scope==='TENANT'&&!company)throw new UnauthorizedException('This company is unavailable.');
     if(company&&company.status==='ARCHIVED')throw new ForbiddenException('This company account has been archived. Contact your software administrator.');
     if(company&&company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING')throw new ForbiddenException('This company is suspended. Contact your software administrator.');
