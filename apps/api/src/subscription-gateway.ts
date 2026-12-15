@@ -7,6 +7,7 @@ import {renewalInvoiceNumber} from './subscription-renewal';
 import {BadRequestException,ConflictException,ForbiddenException,NotFoundException,ServiceUnavailableException} from '@nestjs/common';
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
+import type {TrialWebhookHandler} from './trial-registration-webhook';
 import type {Database} from '../../../packages/database';
 import {audit,platform,requirePermission,tenant,type Context} from './context';
 import {jsonObject,openPayoutCredentials,sealPayoutCredentials} from './payout-connections';
@@ -22,7 +23,7 @@ export function addBillingMonths(start:Date,months:number){const end=new Date(st
 export function validBillingSignature(body:string|Buffer,signature:string,secret:string){if(!/^[a-f0-9]{64}$/i.test(signature))return false;return timingSafeEqual(Buffer.from(createHmac('sha256',secret).update(body).digest('hex'),'hex'),Buffer.from(signature,'hex'));}
 type Version={mode:'TEST'|'LIVE';keyId:string;ciphertext:string};
 export class SubscriptionGateway{
- constructor(private db:Database,private transport:typeof fetch=fetch){}
+ constructor(private db:Database,private transport:typeof fetch=fetch,private trialWebhook?:TrialWebhookHandler){}
  async version(revision:string){const row=await this.db.platformSetting.findUnique({where:{key:'billing-gateway-version:'+revision}});if(!row)throw new ServiceUnavailableException('This gateway configuration is unavailable. Contact support.');return row.value as unknown as Version;}
  async request(version:Version,path:string,body?:any){
   const credentials=openPayoutCredentials('SUBSCRIPTIONS:'+version.mode,version.ciphertext);
@@ -263,7 +264,9 @@ export class SubscriptionGateway{
   const digest=createHash('sha256').update(raw).digest('hex'),eid=eventId||digest;if(eid.length>200)throw new BadRequestException('Invalid event identifier.');const existing=await this.db.billingGatewayEvent.findUnique({where:{gatewayRevision_eventId:{gatewayRevision:revision,eventId:eid}}});if(existing){if(existing.digest!==digest)throw new ForbiddenException('Webhook event identifier collision.');return {ok:true,duplicate:true};}
   const event=JSON.parse(raw.toString('utf8')),payment=event.payload?.payment?.entity,sub=event.payload?.subscription?.entity;let row:any=null;
   if(sub?.id)row=await this.db.billingCheckout.findFirst({where:{providerRef:String(sub.id),gatewayRevision:revision}});else if(payment?.order_id)row=await this.db.billingCheckout.findFirst({where:{providerRef:String(payment.order_id),gatewayRevision:revision}});
-  if(!row&&payment?.invoice_id){const inv=await this.request(version,'invoices/'+ref.parse(payment.invoice_id));if(inv.subscription_id)row=await this.db.billingCheckout.findFirst({where:{providerRef:inv.subscription_id,gatewayRevision:revision}});}
+  const trial=!row&&this.trialWebhook?await this.trialWebhook(event,revision,version.mode):'unmatched';
+  if(trial==='pending')throw new ServiceUnavailableException('Trial authorization is still being confirmed. Retry this webhook.');
+  if(!row&&trial==='unmatched'&&payment?.invoice_id){const inv=await this.request(version,'invoices/'+ref.parse(payment.invoice_id));if(inv.subscription_id)row=await this.db.billingCheckout.findFirst({where:{providerRef:inv.subscription_id,gatewayRevision:revision}});}
   if(row){if(['payment.captured','subscription.charged','invoice.paid'].includes(event.event)&&payment?.id){const result=await this.acceptPayment(row,ref.parse(payment.id),version);if(result.status==='PENDING')throw new ServiceUnavailableException('Payment capture is still pending. Retry this webhook.');}if(row.kind==='AUTOPAY')await this.syncMandate(row,version);}
   await this.db.billingGatewayEvent.upsert({where:{gatewayRevision_eventId:{gatewayRevision:revision,eventId:eid}},create:{gatewayRevision:revision,eventId:eid,digest},update:{}});return {ok:true};
  }
