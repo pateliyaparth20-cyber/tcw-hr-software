@@ -15,3 +15,14 @@ test('no-content responses and upstream exceptions preserve the normal flow',asy
 test('request transport preserves credentials, CSRF headers and mutation body without replay',async()=>{
  let calls=0;await fetchCompleteResponse('/api/company',{method:'PATCH',credentials:'include',headers:{'X-CSRF-Token':'synthetic'},body:'{"name":"Synthetic"}'},1000,async(url,options)=>{calls++;assert.equal(url,'/api/company');assert.equal(options?.credentials,'include');assert.equal(new Headers(options?.headers).get('X-CSRF-Token'),'synthetic');assert.equal(options?.body,'{"name":"Synthetic"}');assert.ok(options?.signal);return new Response('{}')});assert.equal(calls,1);
 });
+
+test('a caller can abort the response body without waiting on the API timeout',async()=>{
+ const controller=new AbortController();
+ const request=fetchCompleteResponse('/api/auth/me',{signal:controller.signal},30000,async(_url,init)=>{
+  const body=new ReadableStream({start(stream){init?.signal?.addEventListener('abort',()=>stream.error(init.signal?.reason),{once:true});}});
+  return new Response(body);
+ });
+ await new Promise(resolve=>setImmediate(resolve));
+ controller.abort();
+ await assert.rejects(request,{name:'AbortError'});
+});
