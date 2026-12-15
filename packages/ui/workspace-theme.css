@@ -591,7 +591,7 @@ html body .navigation-design .employee-more-links a[aria-current=page] {font-wei
 
 /* The two employee-only layouts use the same type scale as the shared modules. */
 html body .navigation-design.employee-app-shell .employee-page-stage
- :is(.my-payslips .my-payslips-header,.customer-visits-page .field-hero) h1 {
+ :is(.my-payslips .my-payslips-header,.customer-visits-page .customer-visits-title) h1 {
  font-size:var(--workspace-heading-size)!important;
  font-weight:750!important;
  line-height:1.14!important;
