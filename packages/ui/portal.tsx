@@ -79,7 +79,7 @@ function isEmployeeNativeApp(){if(typeof window==='undefined')return false;try{c
 export function Portal({session,page}:{session:Session;page:string}){
  const onboarding=session.user.roleOnboarding;
  const planSetup=session.company?.profile?.trialOnboarding;
- if(!onboarding&&!session.proxy&&session.user.scope==='TENANT'&&['CHOOSE_PLAN','WELCOME'].includes(planSetup?.state))
+ if(!onboarding&&!session.proxy&&session.user.scope==='TENANT'&&['CHOOSE_PLAN','SETUP_AUTOPAY','TRIAL_BILL','WELCOME'].includes(planSetup?.state))
   return <TrialPlanOnboarding key={session.company?.id??session.user.id} session={session} initial={planSetup}/>;
  return <Providers session={session}>{onboarding==='contacts'?<RoleOnboarding key={session.user.id} onVerified={()=>window.dispatchEvent(new Event('tcw-profile-updated'))}/>:onboarding==='password'?<FirstPasswordChange/>:<Shell key={`${session.user.scope}:${session.company?.id??'platform'}:${session.user.id}`} page={page}/>}</Providers>;
 }
@@ -324,7 +324,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  const resumeCheck=useRef<AbortController|null>(null);
  const resumeRedirecting=useRef(false);
  function openWorkspace(session:Session){
-  if(returnPath==='/dashboard'&&session.sessionExpiresAt&&!employeePlanExpired(session.user.role,session.company)&&!['CHOOSE_PLAN','WELCOME'].includes(session.company?.profile?.trialOnboarding?.state))prefetchDashboard(session);
+  if(returnPath==='/dashboard'&&session.sessionExpiresAt&&!employeePlanExpired(session.user.role,session.company)&&!['CHOOSE_PLAN','SETUP_AUTOPAY','TRIAL_BILL','WELCOME'].includes(session.company?.profile?.trialOnboarding?.state))prefetchDashboard(session);
   startNavigation(()=>router.replace(returnPath));
  }
  const[twoFactorRequired,setTwoFactorRequired]=useState(false),[twoFactorCode,setTwoFactorCode]=useState('');

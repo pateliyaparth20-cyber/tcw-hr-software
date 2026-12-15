@@ -2,6 +2,8 @@
 import {PasswordField} from './password-field';
 import React,{useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import {TrialHostedAutoPaySetup,type TrialProgress} from './trial-autopay-setup';
+import {TrialBillReview,readTrialBill,type TrialBill} from './trial-bill-review';
 import {SubscriptionPayment} from './subscription-payment';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Check,CheckCircle2,Clock3,CreditCard,Download,Layers,Loader2,LockKeyhole,Monitor,MessageCircle,RefreshCw,ShieldCheck,Sparkles,Users,Wallet,X,KeyRound,Webhook,Copy,FlaskConical,Radio,ChevronRight,Pencil} from 'lucide-react';
 import {api,useApp,useData,Loading,Failure,Badge,Confirm,Modal,currencyValue,displayDate,saveLocalSessionSnapshot,clearLocalSessionState,type Session} from './core';
@@ -70,25 +72,28 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
 
 
 
-type TrialProgress={state:'CHOOSE_PLAN'|'WELCOME'|'COMPLETE';selectedPlan?:string;cycle?:'MONTHLY'|'YEARLY'};
 const trialKeys=['STARTER','GROWTH','ENTERPRISE'];
 export function TrialPlanOnboarding({session,initial}:{session:Session;initial:TrialProgress}){
  const router=useRouter();
- const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null);
+ const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null),[trialBill,setTrialBill]=useState<TrialBill|null>(null);
  const [cycle,setCycle]=useState<'MONTHLY'|'YEARLY'>('MONTHLY'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[catalogAttempt,setCatalogAttempt]=useState(0);
  const inFlight=useRef(false),autoEnterAttempted=useRef(false);
  useEffect(()=>{
   if(window.location.pathname!=='/subscription'||window.location.search)router.replace('/subscription');
  },[router]);
  useEffect(()=>{
-  if(progress.state!=='CHOOSE_PLAN')return;
+  if(progress.state!=='CHOOSE_PLAN'&&progress.state!=='TRIAL_BILL')return;
   let active=true;setError('');
   api('subscription').then(data=>{
    if(!active)return;
    setCatalog(data);
    const fromServer=data.trialOnboarding??data.company?.profile?.trialOnboarding;
-   if(fromServer?.state==='WELCOME')setProgress(fromServer);
-   else if(fromServer?.state==='COMPLETE')openDashboard(fromServer);
+   if(fromServer?.state==='TRIAL_BILL'){
+    const bill=readTrialBill(data.trialBill);
+    if(!bill)throw new Error('The Verified Trial Bill Could Not Be Loaded. Try Again.');
+    setTrialBill(bill);setProgress(fromServer);
+   }else if(fromServer?.state==='COMPLETE')openDashboard(fromServer);
+   else if(fromServer?.state==='WELCOME'||fromServer?.state==='SETUP_AUTOPAY')setProgress(fromServer);
   }).catch(e=>{if(active)setError(e?.message??'Plans are temporarily unavailable. Please try again.')});
   return()=>{active=false};
  },[progress.state,catalogAttempt]);
@@ -104,14 +109,14 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   saveLocalSessionSnapshot({...session,company:{...company,profile:{...(company.profile??{}),trialOnboarding:completed}}});
   window.location.replace('/dashboard');
  }
- async function save(action:'SELECT_PLAN'|'ENTER_WORKSPACE',plan?:Row){
+ async function save(action:'SELECT_PLAN'|'ACK_TRIAL_BILL'|'ENTER_WORKSPACE',plan?:Row){
   if(inFlight.current)return;
   inFlight.current=true;setBusy(true);setError('');
   try{
    const result=await api('subscription/trial-onboarding','POST',action==='SELECT_PLAN'?{action,plan:plan?.name,cycle}:{action},session.csrf);
    const next=result?.trialOnboarding;
    if(next?.state==='COMPLETE'){openDashboard(next);return;}
-   if(next?.state!=='WELCOME'||action==='ENTER_WORKSPACE')throw new Error(action==='ENTER_WORKSPACE'?'Your dashboard could not be opened. Try again.':'The plan selection could not be saved. Try again.');
+   if(!(next?.state==='WELCOME'||action==='SELECT_PLAN'&&next?.state==='SETUP_AUTOPAY')||action==='ENTER_WORKSPACE')throw new Error(action==='ENTER_WORKSPACE'?'Your dashboard could not be opened. Try again.':'Your selection could not be saved. Try again.');
    setProgress(next);
   }catch(e:any){setError(e.message??'Your change could not be saved. Try again.');}
   finally{inFlight.current=false;setBusy(false);}
@@ -122,6 +127,9 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   try{await api('auth/logout','POST',{},session.csrf);clearLocalSessionState();window.location.replace('/login');}
   catch(e:any){setError(e.message??'Unable to sign out. Try again.');inFlight.current=false;setBusy(false);}
  }
+ if(progress.state==='SETUP_AUTOPAY'&&progress.checkoutChannel==='RAZORPAY_REGISTRATION_LINK')return <TrialHostedAutoPaySetup session={session} progress={progress} onVerified={next=>next.state==='COMPLETE'?openDashboard(next):setProgress(next)} onSignOut={()=>void signOut()} signingOut={busy}/>;
+ if(progress.state==='SETUP_AUTOPAY')return <main className="trial-onboarding-stage"><section className="trial-welcome"><p role="alert">Trial AutoPay Is Not Available For This Account.</p><button className="co-text" onClick={()=>void signOut()}>Sign Out</button></section></main>;
+ if(progress.state==='TRIAL_BILL')return <TrialBillReview bill={trialBill} progress={progress} busy={busy} error={error} onRetry={()=>setCatalogAttempt(n=>n+1)} onContinue={()=>void save('ACK_TRIAL_BILL')} onSignOut={()=>void signOut()}/>;
  if(progress.state==='WELCOME')return <main className="trial-onboarding-stage">
   {error?<section className="trial-welcome"><p className="trial-onboarding-error" role="alert">{error}</p>
    <button type="button" className="btn primary" disabled={busy} onClick={()=>void save('ENTER_WORKSPACE')}>Retry Dashboard <ArrowRight size={17}/></button>
@@ -137,7 +145,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
    <div className="pc-cycle" role="group" aria-label="Billing Cycle"><button type="button" aria-pressed={!year} disabled={busy} onClick={()=>setCycle('MONTHLY')}>Monthly</button><button type="button" aria-pressed={year} disabled={busy} onClick={()=>setCycle('YEARLY')}>Yearly</button></div>
   </header>
   <section className="pc-current" aria-label="Trial and payment information">
-   <div className="pc-current-details"><strong>Trial</strong>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></div>
+   <div className="pc-current-details"><strong>Trial</strong>{catalog?.trialAutoPayRequired===true?<span>Choose A Plan To Continue To AutoPay Checkout.</span>:<>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></>}</div>
   </section>
   {error&&<div className="pricing-feedback error trial-onboarding-error" role="alert"><span>{error}</span>{!catalog&&<button type="button" className="btn secondary small" onClick={()=>setCatalogAttempt(n=>n+1)}>Retry Plans</button>}</div>}
   {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} currency={currency} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
@@ -213,3 +221,4 @@ function ContactSales({cycle,onClose}:{cycle:'MONTHLY'|'YEARLY';onClose:()=>void
  async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{setResult(await mutate('subscription/contact-sales','POST',{contactName:name.trim(),email:email.trim(),phone:phone.trim(),employees:Number(employees),requirements:requirements.trim(),cycle}));}catch(e:any){setError(e.message);}finally{setBusy(false);}}
  return <Modal title="Contact Sales Team" onClose={onClose} className="pricing-sales-modal"><div className="modal-body">{result?<div className="pricing-sales-success" role="status"><CheckCircle2 size={36}/><h3>Request received</h3><p>{result.message}</p><small>Reference: {result.reference}</small><button className="btn primary" onClick={onClose}>Done</button></div>:<form className="pricing-sales-form" onSubmit={submit}><p>Tell us what your team needs. Your request will appear in the sales team's Leads queue for a custom quote.</p><label>Your name<input required maxLength={120} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Work email<input required type="email" maxLength={200} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Phone (optional)<input type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Number of employees<input required type="number" min={1} max={1000000} step={1} value={employees} onChange={e=>setEmployees(e.target.value)}/></label><label>Your requirements<textarea required minLength={10} maxLength={3000} rows={4} value={requirements} onChange={e=>setRequirements(e.target.value)} placeholder="Modules, workflows, integrations and customization…"/></label><small>Billing preference: {cycle==='YEARLY'?'Yearly':'Monthly'}. Final scope and pricing will be agreed with sales.</small>{error&&<p className="form-error" role="alert">{error}</p>}<div className="form-footer"><button type="button" className="btn secondary" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>{busy?'Submitting…':'Request a custom quote'}</button></div></form>}</div></Modal>;
 }
+
