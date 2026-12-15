@@ -10,7 +10,7 @@ import {LoadingBoundary,WorkspaceLoading} from './loading-boundary';
 import {billingLimited,employeePlanExpired,employeePlanExpiredCode,employeePlanExpiredMessage} from '../billing-access';
 import {planAllowsResource,planAccessMessage} from '../plan-access';
 import {SalesPipeline} from './sales-pipeline';
-import {SubscriptionPlans} from './subscription-plans';
+import {SubscriptionPlans,TrialPlanOnboarding} from './subscription-plans';
 import './dashboard-shell.css';
 import {lockBackgroundScroll} from './overlay-scroll';
 import {ApprovalSettings} from './hr-operations';
@@ -62,6 +62,9 @@ function portalLoginUrl(portal:'HR'|'EMPLOYEE',_companyCode='',_user=''){
 function isEmployeeNativeApp(){if(typeof window==='undefined')return false;try{const bridge=(window as any).TCWNative;return bridge?.isEmployeeApp?.()===true||bridge?.getAppMode?.()==='EMPLOYEE'||isEmployeePortalHost()}catch{return false}}
 export function Portal({session,page}:{session:Session;page:string}){
  const onboarding=session.user.roleOnboarding;
+ const planSetup=session.company?.profile?.trialOnboarding;
+ if(!onboarding&&!session.proxy&&session.user.scope==='TENANT'&&['CHOOSE_PLAN','WELCOME'].includes(planSetup?.state))
+  return <TrialPlanOnboarding key={session.company?.id??session.user.id} session={session} initial={planSetup}/>;
  return <Providers session={session}>{onboarding==='contacts'?<RoleOnboarding key={session.user.id} onVerified={()=>window.dispatchEvent(new Event('tcw-profile-updated'))}/>:onboarding==='password'?<FirstPasswordChange/>:<Shell key={`${session.user.scope}:${session.company?.id??'platform'}:${session.user.id}`} page={page}/>}</Providers>;
 }
 export function ProtectedPortal({scope,page}:{scope:'TENANT'|'PLATFORM'|'ANY';page:string}){
@@ -412,7 +415,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
    }if(r.twoFactorRequired){setTwoFactorRequired(true);return;}if(r.user.scope!==scope){await api('auth/logout','POST',{},r.csrf);throw new Error('Use the correct portal for this account.')}
    if(scope==='TENANT'&&isHrPortalHost()&&r.user.role==='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('EMPLOYEE'));return;}
    if(scope==='TENANT'&&isEmployeePortalHost()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();window.location.replace(portalLoginUrl('HR'));return;}
-   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}if(returnPath==='/dashboard'&&r.sessionExpiresAt)prefetchDashboard(r);router.replace(returnPath)}
+   if(isEmployeeNativeApp()&&r.user.role!=='EMPLOYEE'){await api('auth/logout','POST',{},r.csrf).catch(()=>{});clearLocalSessionState();throw new Error('This is the TCW Employee app. Sign in with your Employee account.')}try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(`tcw_active_window_${scope.toLowerCase()}`,'1');const key=`tcw_remember_${scope.toLowerCase()}`;if(remember)window.localStorage.setItem(key,JSON.stringify({email:email.trim()}));else window.localStorage.removeItem(key)}catch{}if(returnPath==='/dashboard'&&r.sessionExpiresAt&&!['CHOOSE_PLAN','WELCOME'].includes(r.company?.profile?.trialOnboarding?.state))prefetchDashboard(r);router.replace(returnPath)}
  }catch(e:any){
   const problem=String(e?.message??'Please try again.');
   if(mode!=='forgot-password'&&form){const fields=visibleFieldErrors(form,e);if(Object.keys(fields).length){showInlineFormErrors(form,fields);return;}}
