@@ -36,3 +36,21 @@
  .photo-framing-presets,.photo-framing-confirm{width:100%}
  .photo-framing-presets .btn,.photo-framing-confirm .btn{justify-content:center;flex:1}
 }
+
+/* Company branding: preview the actual circular frame, not a square crop guide. */
+.photo-framing-dialog.company-logo-framing .photo-framing-frame canvas{
+ border-radius:50%;background:#fff;border:1px solid #e5def0;
+}
+html body .company-profile-v2-banner .company-profile-v2-logo.company-round-logo{
+ width:66px!important;height:66px!important;flex:0 0 66px!important;
+ display:grid!important;place-items:center;box-sizing:border-box;
+ border-radius:50%!important;overflow:hidden;background:#fff!important;border:1px solid #e5def0!important;
+}
+html body .company-profile-v2-banner .company-profile-v2-logo.company-round-logo>img{
+ width:100%!important;height:100%!important;object-fit:contain!important;padding:3px!important;box-sizing:border-box;
+}
+.company-summary-logo-actions .profile-photo-actions-only,.company-summary-logo-actions .profile-photo-copy{padding:0;margin:0}
+.company-logo-pending{color:#59677c;font-size:.8rem}
+@media(max-width:600px){
+ html body .company-profile-v2-banner .company-profile-v2-logo.company-round-logo{width:56px!important;height:56px!important;flex-basis:56px!important}
+}
