@@ -283,7 +283,10 @@ export function Providers({children,session}:{children:React.ReactNode;session:S
   },[client,session.user.roleOnboarding]);
   useEffect(()=>{const openPicker=(event:MouseEvent)=>{const target=event.target instanceof Element?event.target:null;if(!target)return;let input=target instanceof HTMLInputElement?target:null;if(!input){const field=target.closest('label.field,.native-picker-field');input=field?.querySelector('input[type="date"],input[type="datetime-local"],input[type="month"],input[type="time"]') as HTMLInputElement|null}if(!input||!['date','datetime-local','month','time'].includes(input.type)||input.disabled||input.readOnly)return;input.focus();try{input.showPicker?.()}catch{}};document.addEventListener('click',openPicker);return()=>document.removeEventListener('click',openPicker)},[]);
   const mutate=async(path:string,method:string,data?:any)=>{try{
-    const r=await api(path,method,data,session.csrf);await client.invalidateQueries();
+    const r=await api(path,method,data,session.csrf);
+    // The server has committed the write. Refresh lists in the background instead
+    // of keeping the editor open until unrelated active queries finish.
+    void client.invalidateQueries();
     const verb=method.toUpperCase(),root=path.split(/[/?]/)[0],labels:Record<string,string>={employees:'Employee',users:'User',company:'Company',organization:'Record',leave:'Request',expenses:'Expense',travel:'Travel request',assets:'Asset',documents:'Document',support:'Support ticket',subscription:'Subscription',payroll:'Payroll',attendance:'Attendance',recruitment:'Recruitment record',goals:'Goal',courses:'Training record',devices:'Device',plans:'Plan',companies:'Company',leads:'Lead',invoices:'Invoice',payments:'Payment'};
     const noun=labels[root]??'Record';
     const nested=path.split('/').length>1;
