@@ -6,7 +6,7 @@ import {recurringTrialAutoPayPrice} from '../../apps/api/src/trial-autopay-prici
 
 test('new live-lane checkout requires verified founder and reserves before provider; blocks retry and old signup',async()=>{
  const now=Math.floor(Date.now()/1000), tenantId=randomUUID(),ownerId=randomUUID(),revision=randomUUID(),requestKey=randomUUID();
- const role={code:'COMPANY_OWNER',scope:'TENANT',permissions:['*']};
+ const role={code:'COMPANY_OWNER',scope:'TENANT',permissions:['company:EDIT']};
  const user={id:ownerId,active:true,tenantId,employeeId:null,role,name:'Fixture',email:'owner@example.test',verifiedEmail:'owner@example.test',registeredMobile:'+919876543210'};
  const profile={trialCheckoutLane:'LIVE_PENDING',trialAutoPayRequired:true,trialOnboardingOwnerId:ownerId,signupContactsVerifiedAt:new Date().toISOString(),
   trialOnboarding:{state:'SETUP_AUTOPAY',selectedPlan:'STARTER',cycle:'MONTHLY',checkoutChannel:'RAZORPAY_REGISTRATION_LINK'}};
