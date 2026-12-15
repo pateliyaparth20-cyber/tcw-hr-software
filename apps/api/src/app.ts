@@ -1,3 +1,4 @@
+import {TrialHostedSignup,publicHostedSignupCompany} from './trial-hosted-signup';
 import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
 import {gstinToVerify} from './gst-verification';
 import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
@@ -93,9 +94,10 @@ export class Api {
   roleOnboarding:RoleOnboarding;billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
   trialAutoPay:TrialAutoPaySandbox;
+  trialHosted:TrialHostedSignup;
   whatsapp:WhatsApp;
   constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
-    this.trialAutoPay=new TrialAutoPaySandbox(db);
+    this.trialAutoPay=new TrialAutoPaySandbox(db);this.trialHosted=new TrialHostedSignup(db);
     this.roleOnboarding=new RoleOnboarding(this.db);this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
   async handle(req:Request,res:Response){
     const parts=req.path.replace(/^\/api\/?/,'').split('/').filter(Boolean),[resource,key,action]=parts;
@@ -153,13 +155,19 @@ export class Api {
     }
     const trialOnboarding=readTrialOnboarding(ctx.companyProfile);
     if(resource==='subscription'&&key==='trial-onboarding'&&!action&&method==='POST')
-      return updateTrialOnboarding(this.db,ctx,req.body,this.trialAutoPay.requested());
+      return updateTrialOnboarding(this.db,ctx,req.body,this.trialAutoPay.requested()||this.trialHosted.requested(),this.trialHosted.requested());
+    if(resource==='subscription'&&key==='trial-razorpay'&&!action){
+      if(method==='GET')return this.trialHosted.status(ctx);
+      if(method==='POST')return this.trialHosted.update(ctx,req.body);
+    }
     if(resource==='subscription'&&key==='trial-autopay'&&!action){
+      if(trialOnboarding&&'checkoutChannel' in trialOnboarding&&trialOnboarding.checkoutChannel==='RAZORPAY_REGISTRATION_LINK')
+        throw new ForbiddenException('Use the hosted signup checkout for this account.');
       if(method==='GET')return this.trialAutoPay.status(ctx);
       if(method==='POST')return this.trialAutoPay.update(ctx,req.body);
     }
     if(trialOnboarding&&trialOnboarding.state!=='COMPLETE'){
-      if(resource==='subscription'&&!key&&method==='GET')return trialOnboardingCatalog(this.db,ctx,this.trialAutoPay.requested());
+      if(resource==='subscription'&&!key&&method==='GET')return trialOnboardingCatalog(this.db,ctx,this.trialAutoPay.requested()||this.trialHosted.requested());
       const allowed=resource==='auth'&&!action&&((key==='me'&&method==='GET')||(key==='logout'&&method==='POST'));
       if(!allowed)throw new TrialOnboardingRequired();
     }
@@ -272,7 +280,7 @@ export class Api {
         if(action==='request')return contacts.issue(ctx,body);
         if(action==='confirm')return contacts.confirm(ctx,body);
       }
-      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:ctx.company??null,...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
+      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:publicHostedSignupCompany(ctx.company??null),...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
       if(key==='profile'&&method==='GET'){
         let profileUser:any=ctx.user;
         if(ctx.tenantId&&ctx.user.role?.code==='COMPANY_OWNER'){
