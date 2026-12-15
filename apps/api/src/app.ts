@@ -133,6 +133,14 @@ export class Api {
       if(key==='reset-password'&&!action&&method==='POST')return this.auth.reset(req.body,req,res);
     }
     const ctx=await authenticate(this.db,req,{allowExpiredEmployee:resource==='auth'&&key==='logout'&&method==='POST'});
+    if(ctx.tenantId&&process.env.NODE_ENV!=='production'){
+      const pendingCompany=await this.db.tenant.findUnique({where:{id:ctx.tenantId},select:{profile:true}});
+      if((pendingCompany?.profile as any)?.trialSubscriptionPending===true){
+        const readSetup=resource==='subscription'&&!key&&method==='GET';
+        const authSetup=resource==='auth'&&!action&&((key==='me'&&method==='GET')||(['logout','change-password'].includes(key)&&method==='POST'));
+        if(!readSetup&&!authSetup)throw new ForbiddenException('Finish setting up subscription AutoPay before opening your workspace.');
+      }
+    }
     const onboarding=roleOnboardingStage(ctx.user);
     if(onboarding){
       if(resource==='auth'&&key==='role-onboarding'&&method==='POST')return this.roleOnboarding.handle(ctx,action,req.body);

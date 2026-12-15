@@ -10,7 +10,7 @@ import {deliverWhatsAppEmailNotice,markEmailDelivered} from '../../apps/api/src/
 
 test('public signup requires two distinct, single-use codes bound to the original contact details',async()=>{
   const {db,close}=await embeddedDatabase();
-  const previous={otp:process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE,key:process.env.CONFIG_ENCRYPTION_KEY,signup:process.env.PUBLIC_SIGNUP_ENABLED,welcome:process.env.WHATSAPP_SIGNUP_WELCOME_TEMPLATE};
+  const previous={otp:process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE,key:process.env.CONFIG_ENCRYPTION_KEY,signup:process.env.PUBLIC_SIGNUP_ENABLED,welcome:process.env.WHATSAPP_SIGNUP_WELCOME_TEMPLATE,pending:process.env.TRIAL_SUBSCRIPTION_PENDING_PREVIEW};
   process.env.SIGNUP_WHATSAPP_OTP_TEMPLATE='tcw_hr_signup_verification';
   process.env.CONFIG_ENCRYPTION_KEY='synthetic-test-config-encryption-key-not-production';
   process.env.PUBLIC_SIGNUP_ENABLED='true';
@@ -68,8 +68,38 @@ test('public signup requires two distinct, single-use codes bound to the origina
     assert.deepEqual(welcome,[{phone:signup.phone,name:'tcw_hr_signup_welcome'}]);
     await assert.rejects(auth.signup({...signup,verification:details},req,res),/already used/);
     assert.equal(await db.tenant.count(),1);
+
+    process.env.TRIAL_SUBSCRIPTION_PENDING_PREVIEW='true';
+    const pending={...signup,ownerEmail:'pending-owner@example.test',phone:'+919000000003',password:'Strong-Fixture-123!',whatsappWelcomeConsent:undefined};
+    const pendingReq={ip:'192.0.2.43',headers:{'user-agent':'signup-qa'}} as Request;
+    const cookies:string[]=[];
+    const pendingRes={cookie:(name:string,_value:string,options:any)=>{assert.equal(options.httpOnly,true);cookies.push(name)},clearCookie:()=>{}} as unknown as ExpressResponse;
+    const issued=await verification.issue({ownerEmail:pending.ownerEmail,phone:pending.phone,allowWhatsAppCode:true},pendingReq.ip!);
+    const pendingCodes={id:issued.id,emailCode:String(mail?.code),whatsappCode:String(delivery?.code)};
+    const response=await auth.signup({...pending,verification:pendingCodes},pendingReq,pendingRes);
+    assert.equal((response as any).subscriptionSetupRequired,true);
+    assert.equal((response as any).trialEndsAt,null);
+    assert.equal(cookies.length,1);
+    assert.equal(await db.session.count({where:{tenantId:response.company!.id}}),1);
+    const pendingTenant=await db.tenant.findUniqueOrThrow({where:{id:response.company!.id}});
+    assert.equal(pendingTenant.status,'EXPIRED');
+    assert.equal(pendingTenant.expiresAt,null);
+    assert.equal((pendingTenant.profile as any).trialSubscriptionPending,true);
+    assert.equal(await db.invoice.count({where:{tenantId:pendingTenant.id}}),0);
+    assert.equal((response as any).user.mustChangePassword,false);
+    const account=await db.user.findFirstOrThrow({where:{tenantId:pendingTenant.id}});
+    assert.equal(account.mustChangePassword,false);
+    assert.ok(!JSON.stringify(response).includes(pending.password));
+    const pendingEmail=await db.outbox.findFirstOrThrow({where:{kind:'EMAIL',tenantId:pendingTenant.id}});
+    assert.match(buildEmailHtml(pendingEmail.payload),/approve AutoPay to start your trial/);
+    assert.doesNotMatch(buildEmailHtml(pendingEmail.payload),/trial runs until|Company Code|User ID|Temporary Password/);
+    assert.ok(!JSON.stringify(pendingEmail.payload).includes(pending.password));
+    assert.ok(!JSON.stringify(pendingEmail.payload).includes(pendingTenant.code));
+    const credentials=await auth.login({scope:'TENANT',email:pending.ownerEmail,password:pending.password},pendingReq,pendingRes);
+    assert.equal((credentials as any).user.id,account.id);
+    await assert.rejects(auth.signup({...pending,verification:pendingCodes},pendingReq,pendingRes),/already used/);
   }finally{
-    for(const [key,value] of Object.entries({SIGNUP_WHATSAPP_OTP_TEMPLATE:previous.otp,CONFIG_ENCRYPTION_KEY:previous.key,PUBLIC_SIGNUP_ENABLED:previous.signup,WHATSAPP_SIGNUP_WELCOME_TEMPLATE:previous.welcome}))
+    for(const [key,value] of Object.entries({SIGNUP_WHATSAPP_OTP_TEMPLATE:previous.otp,CONFIG_ENCRYPTION_KEY:previous.key,PUBLIC_SIGNUP_ENABLED:previous.signup,WHATSAPP_SIGNUP_WELCOME_TEMPLATE:previous.welcome,TRIAL_SUBSCRIPTION_PENDING_PREVIEW:previous.pending}))
       if(value===undefined)delete process.env[key];else process.env[key]=value;
     await close();
   }
