@@ -44,3 +44,10 @@ html body .navigation-design :is(.employee-app-brand,.concept-mobile-brand,.stud
 html body .navigation-design .employee-desktop-brand {
  min-height:66px!important;
 }
+
+/* Show more of the brand in tenant headers while keeping the entire source proportional. */
+html body .navigation-design:not(.platform-studio) .sidebar > .brand > .workspace-logo-ring,
+html body .navigation-design.employee-app-shell .employee-desktop-brand > .workspace-logo-ring,
+html body .navigation-design :is(.employee-app-brand,.concept-mobile-brand) > .workspace-logo-ring{
+ --tcw-logo-inset:3px;
+}
