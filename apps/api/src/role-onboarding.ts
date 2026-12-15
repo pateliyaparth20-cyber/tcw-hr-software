@@ -13,8 +13,8 @@ export function roleOnboardingStage(user:OnboardingUser){
   return user.verifiedEmail===user.email&&user.registeredMobile===user.onboardingMobile?'password':'contacts';
 }
 
-export async function confirmUserCreator(db:Database,ctx:Context,password:string){
-  if(ctx.session.proxyParentSessionId)throw new ForbiddenException('Sign in to the company directly to create a user.');
+export async function confirmUserCreator(db:Database,ctx:Context,password:string,action:'create'|'delete'='create'){
+  if(ctx.session.proxyParentSessionId)throw new ForbiddenException(`Sign in to the company directly to ${action} a user.`);
   const key=digest('role-creator:'+ctx.user.id);
   const result=await db.$transaction(async tx=>{
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;

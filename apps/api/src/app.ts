@@ -390,7 +390,11 @@ export class Api {
     if(resource==='employees'&&key&&action==='app-access')return this.data.employeeAppAccess(ctx,key,method,body,(email,companyCode)=>this.auth.forgot({scope:'TENANT',email,companyCode},req));
     if(resource==='organization-chart'&&method==='GET')return this.data.organizationChart(ctx);
     if(resource==='employees')return this.data.employees(ctx,method,key,body,req.query);
-    if(resource==='users')return this.data.users(ctx,method,body,key);
+    if(resource==='users'){
+      const result=await this.data.users(ctx,method,body,key);
+      if(method==='DELETE'&&key)this.io?.in(userSocketRoom(key)).disconnectSockets(true);
+      return result;
+    }
     if(resource==='roles'&&method==='GET'){requirePermission(ctx,'users','VIEW');return {items:await this.db.role.findMany({where:{scope:ctx.user.role.scope}})};}
     if(resource==='platform'){return this.data.platformResource(ctx,key,method,action,body,req.query);}
     if(resource==='attendance')return this.flows.attendance(ctx,method,body,req.query,key,action);
@@ -743,6 +747,8 @@ class BiomaxPushController {
     }
   }
 }
+const userSocketRoom=(userId:string)=>`user:${userId.toLowerCase()}`;
+
 export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
   const api=new Api(db,releaseSource);
   @Module({controllers:[RootController,BiomaxPushController],providers:[{provide:'API',useValue:api}]})class AppModule{}
@@ -778,6 +784,10 @@ export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCa
     if(roleOnboardingStage(ctx.user)){next(new Error('Finish setting up your account.'));return;}
     socket.data.ctx=ctx;next();
   }catch{next(new Error('Authentication required.'));}});
-  io.on('connection',socket=>{const ctx:Context=socket.data.ctx;socket.join(ctx.tenantId??'PLATFORM');let timer:ReturnType<typeof setTimeout>|undefined;const scheduleExpiry=()=>{const delay=sessionExpiryTimerDelay(ctx.session.expiresAt);if(delay<=0){socket.disconnect(true);return;}timer=setTimeout(scheduleExpiry,delay);timer.unref();};scheduleExpiry();socket.on('disconnect',()=>{if(timer)clearTimeout(timer)});});
+  io.on('connection',socket=>{const ctx:Context=socket.data.ctx;socket.join(ctx.tenantId??'PLATFORM');
+    socket.join(userSocketRoom(ctx.user.id));
+    // Close a connection whose handshake overlapped its account being deleted.
+    void db.session.findUnique({where:{id:ctx.session.id},select:{id:true}}).then(session=>{if(!session)socket.disconnect(true);}).catch(()=>socket.disconnect(true));
+    let timer:ReturnType<typeof setTimeout>|undefined;const scheduleExpiry=()=>{const delay=sessionExpiryTimerDelay(ctx.session.expiresAt);if(delay<=0){socket.disconnect(true);return;}timer=setTimeout(scheduleExpiry,delay);timer.unref();};scheduleExpiry();socket.on('disconnect',()=>{if(timer)clearTimeout(timer)});});
   return {app,api,io};
 }
