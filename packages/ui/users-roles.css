@@ -1,0 +1,9 @@
+html body .navigation-design .users-roles-panel td.row-actions{display:table-cell!important;text-align:end;vertical-align:middle}
+.users-roles-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+html body .navigation-design .users-roles-actions .users-roles-delete:hover{color:#b42335!important;background:transparent!important;box-shadow:none!important}
+.users-delete-form{display:grid;gap:12px;min-width:0}
+.users-delete-warning{background:#fbf5f4;color:#6f3533;border:1px solid #ebd9d7;border-radius:9px;padding:10px 12px;overflow-wrap:anywhere}
+.users-delete-warning p{margin:4px 0 0;line-height:1.5}
+.users-delete-form .field span{overflow-wrap:anywhere}
+.users-delete-form .form-footer{padding-inline:0;flex-wrap:wrap;gap:8px}
+@media(max-width:420px){.users-delete-form .form-footer>button{flex:1 1 auto}}
