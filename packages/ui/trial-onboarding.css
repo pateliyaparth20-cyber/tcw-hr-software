@@ -30,3 +30,16 @@ html body:has(.trial-onboarding-plans,.trial-onboarding-stage) .cookie-banner{di
 .trial-tour-actions .btn{min-height:44px;margin:0}
 .trial-tour-signout{min-height:44px;margin-top:8px;padding-inline:12px}
 @media(max-width:360px){.trial-tour-actions .btn{width:100%;justify-content:center}}
+.trial-autopay{width:min(100%,610px);text-align:left}
+.trial-autopay-breakdown{border:1px solid #e5dcef;border-radius:14px;margin:20px 0 14px;padding:0 14px}
+.trial-autopay-breakdown div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0}
+.trial-autopay-breakdown div+div{border-top:1px solid #e5dcef}
+.trial-autopay-breakdown dd{margin:0;font-weight:650;text-align:right}
+.trial-autopay-consent{display:flex;align-items:flex-start;gap:10px;margin:16px 0 0;min-height:44px}
+.trial-autopay-consent input{flex:none;margin-top:4px;accent-color:#6534bb}
+.trial-autopay-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.trial-autopay-actions button{min-height:44px;margin:0}
+.trial-autopay-actions .co-text{margin-left:auto;padding-inline:12px}
+@media(max-width:420px){.trial-autopay-actions .primary,.trial-autopay-actions .secondary{width:100%}}
+
+.trial-autopay-breakdown dd{overflow-wrap:anywhere}
