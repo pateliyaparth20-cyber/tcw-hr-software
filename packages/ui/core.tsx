@@ -24,7 +24,7 @@ import {apiResponseError} from './api-error';
 import {FieldValidationError,type FieldErrors} from '../validation/field-errors';
 import {focusFormError,nativeFieldErrors,visibleFieldErrors,trackNativeValidation,showInlineFormErrors} from './form-validation';
 import './field-validation.css';
-export type Session={user:Row;csrf:string;company?:Row;proxy?:Row};
+export type Session={user:Row;csrf:string;company?:Row;proxy?:Row;sessionExpiresAt?:string};
 let recentLogin:{session:Session;time:number}|null=null;
 let workspaceQueries:{key:string;client:QueryClient}|null=null;
 
@@ -38,10 +38,15 @@ function workspaceQueryClient(key:string){
   if(typeof window!=='undefined'){workspaceQueries?.client.clear();workspaceQueries={key,client};}
   return client;
 }
+// Accept only a freshly verified server response. Never promote a storage snapshot.
+export function stageFreshSession(session:Session){
+  if(!session?.user?.scope||!session.csrf||!session.sessionExpiresAt||Date.parse(session.sessionExpiresAt)<=Date.now()||!Number.isFinite(Date.parse(session.sessionExpiresAt))||(session.user.scope!=='PLATFORM'&&!session.company?.id))return;
+  recentLogin={session,time:Date.now()};
+}
 export function takeFreshLoginSession(scope:'TENANT'|'PLATFORM'|'ANY'){
   const entry=recentLogin;
   recentLogin=null;
-  if(!entry||Date.now()-entry.time>10000||scope!=='ANY'&&entry.session.user.scope!==scope)return null;
+  if(!entry||Date.now()-entry.time>10000||Date.parse(entry.session.sessionExpiresAt??'')<=Date.now()||scope!=='ANY'&&entry.session.user.scope!==scope)return null;
   return entry.session;
 }
 export function prefetchDashboard(session:Session){
@@ -166,11 +171,11 @@ function requestTimeout(path:string,method:string,data:any){
   return method==='GET'?30000:45000;
 }
 function sleep(ms:number){return new Promise(resolve=>setTimeout(resolve,ms));}
-async function requestOnce(path:string,method:string,data:any,csrf:string|undefined,localSession:string|null){
+async function requestOnce(path:string,method:string,data:any,csrf:string|undefined,localSession:string|null,signal?:AbortSignal){
   const form=data instanceof FormData;
-  return fetchCompleteResponse('/api/'+path,{method,credentials:'include',cache:'no-store',headers:{...(!form&&data!==undefined?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}:{}),...(localSession?{'X-TCW-Local-Session':localSession}:{})},...(data!==undefined?{body:form?data:JSON.stringify(data)}:{})},requestTimeout(path,method,data));
+  return fetchCompleteResponse('/api/'+path,{method,signal,credentials:'include',cache:'no-store',headers:{...(!form&&data!==undefined?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}:{}),...(localSession?{'X-TCW-Local-Session':localSession}:{})},...(data!==undefined?{body:form?data:JSON.stringify(data)}:{})},requestTimeout(path,method,data));
 }
-export async function api(path:string,method='GET',data?:any,csrf?:string){
+export async function api(path:string,method='GET',data?:any,csrf?:string,options:{signal?:AbortSignal;persistSession?:boolean}={}){
   const active=typeof document==='undefined'||method==='GET'?null:document.activeElement?.closest('form');
   const localSession=getLocalSessionToken();
   const authCritical=['auth/login','auth/signup','auth/me'].includes(path);
@@ -179,10 +184,12 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
   let lastError:any;
   for(let attempt=0;attempt<attempts;attempt++){
     try{
-      response=await requestOnce(path,method,data,csrf,localSession);
+      options.signal?.throwIfAborted();
+      response=await requestOnce(path,method,data,csrf,localSession,options.signal);
       if(response.ok||![502,503,504].includes(response.status)||attempt===attempts-1)break;
     }catch(e:any){
       lastError=e;
+      options.signal?.throwIfAborted();
       if(attempt===attempts-1)break;
     }
     await sleep(350);
@@ -209,13 +216,16 @@ export async function api(path:string,method='GET',data?:any,csrf?:string){
     }
     throw error;
   }
+  options.signal?.throwIfAborted();
   if(response.status===204)return {};
   const result=await response.json();
+  options.signal?.throwIfAborted();
   if(typeof window!=='undefined'){
     if((path==='auth/login'||path==='auth/signup')&&result?.localSessionToken){writeStorage('session',LOCAL_SESSION_KEY,result.localSessionToken);writeStorage('local',LOCAL_SESSION_BACKUP_KEY,result.localSessionToken);}
-    if(['auth/login','auth/signup','auth/me'].includes(path)&&result?.user?.scope&&result?.csrf)saveLocalSessionSnapshot(result);
-    if(path==='auth/login'&&result?.user?.scope&&result?.csrf&&result?.sessionExpiresAt&&(result.user.scope==='PLATFORM'||result.company?.id))
-      recentLogin={session:result,time:Date.now()};
+    if(options.persistSession!==false){
+      if(['auth/login','auth/signup','auth/me'].includes(path)&&result?.user?.scope&&result?.csrf)saveLocalSessionSnapshot(result);
+      if(path==='auth/login')stageFreshSession(result);
+    }
     if((path==='auth/login'||path==='auth/signup')&&result?.user?.scope)writeStorage('local','tcw_portal_scope',String(result.user.scope));
     if(path==='auth/logout')clearLocalSessionState();
   }
