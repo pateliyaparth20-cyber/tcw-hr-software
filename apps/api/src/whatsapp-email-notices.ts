@@ -70,7 +70,7 @@ export async function markEmailDelivered(tx:Prisma.TransactionClient,row:Outbox,
     sentAt:new Date(),error:null,payload:redactDeliveredCredential(payload),
   }});
   const to=emailAddress.safeParse(payload.to);
-  if(!delivered.count||!to.success||!template()||(payload.type==='TRIAL_CREDENTIALS'&&payload.whatsappWelcomeQueued===true))return;
+  if(!delivered.count||!to.success||!template()||(['TRIAL_CREDENTIALS','SIGNUP_ACCOUNT_READY'].includes(payload.type)&&payload.whatsappWelcomeQueued===true))return;
   const email=to.data.toLowerCase();
   const users=await tx.user.findMany({
     where:{tenantId:row.tenantId,email:{equals:email,mode:'insensitive'},active:true},

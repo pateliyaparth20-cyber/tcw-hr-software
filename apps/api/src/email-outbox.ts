@@ -1,3 +1,4 @@
+import {deliverSignupAdminNotice,SIGNUP_ADMIN_NOTICE} from './signup-admin-notice';
 import type {Database} from '../../../packages/database';
 import {deliverWhatsAppEmailNotice,emailDeliveryExpired,markEmailDelivered} from './whatsapp-email-notices';
 import {sendEmail,redactDeliveredCredential} from '../../../packages/email';
@@ -30,6 +31,11 @@ export function startEmailOutbox(db:Database){
           console.error(JSON.stringify({event:'email_delivery_failed',attempt:row.attempts+1}));
         }
       },{maxWait:5000,timeout:30000});
+    }
+    const signups=await db.outbox.findMany({where:{kind:SIGNUP_ADMIN_NOTICE,sentAt:null,attempts:{lt:5}},orderBy:{createdAt:'asc'},take:10,select:{id:true}});
+    for(const candidate of signups){
+      if(stopped)break;
+      await deliverSignupAdminNotice(db,candidate.id);
     }
     const notices=await db.outbox.findMany({where:{kind:'WHATSAPP_EMAIL_NOTICE',sentAt:null,attempts:0},orderBy:{createdAt:'asc'},take:10,select:{id:true}});
     for(const candidate of notices){

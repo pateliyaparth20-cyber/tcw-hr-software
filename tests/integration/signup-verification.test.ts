@@ -23,8 +23,8 @@ test('public signup requires two distinct, single-use codes bound to the origina
     let mail:Record<string,unknown>|undefined;
     const verification=new SignupVerification(db,whatsapp,async payload=>{mail=payload;});
     const auth=new AuthService(db,verification);
-    const req={ip:'192.0.2.42'} as Request,res={} as ExpressResponse;
-    const signup={companyName:'Demo workspace',ownerName:'Trial Owner',ownerEmail:'owner@example.test',phone:'+919000000001',
+    const req={ip:'192.0.2.42',headers:{}} as Request,res={cookie:()=>{},clearCookie:()=>{}} as unknown as ExpressResponse;
+    const signup={companyName:'Demo workspace',ownerName:'Trial Owner',ownerEmail:'owner@example.test',phone:'+919000000001',password:'Initial-Choice-123!',
       acceptTerms:true,contactConsent:true,whatsappConsent:true,whatsappWelcomeConsent:true};
     await assert.rejects(auth.signup(signup,req,res),/Verify your email and WhatsApp number/);
     assert.equal(await db.tenant.count(),0);
@@ -50,8 +50,9 @@ test('public signup requires two distinct, single-use codes bound to the origina
     await assert.rejects(auth.signup({...signup,verification:{...details,whatsappCode:emailCode}},req,res),/WhatsApp verification code is incorrect/);
     assert.equal(await db.tenant.count(),0);
     assert.equal(await db.outbox.count(),0);
+    await assert.rejects(auth.signup({...signup,password:undefined,verification:details},req,res),/Choose a password/);
     const created=await auth.signup({...signup,verification:details},req,res);
-    assert.equal(created.email,signup.ownerEmail);
+    assert.equal(created.user.email,signup.ownerEmail);
     await assert.rejects(verification.issue({ownerEmail:signup.ownerEmail,phone:'+919000000002',allowWhatsAppCode:true},req.ip!),/available for a new account/);
     await assert.rejects(verification.issue({ownerEmail:'another@example.test',phone:signup.phone,allowWhatsAppCode:true},req.ip!),/available for a new account/);
     assert.equal(await db.tenant.count(),1);

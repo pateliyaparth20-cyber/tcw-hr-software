@@ -1,3 +1,4 @@
+import {deliverSignupAdminNotice,SIGNUP_ADMIN_NOTICE} from '../../api/src/signup-admin-notice';
 import {deliverFinalizedPayslipEmail,PAYSLIP_EMAIL_KIND} from '../../api/src/payslip-email-delivery';
 import {deliverWhatsAppEmailNotice,emailDeliveryExpired,markEmailDelivered} from '../../api/src/whatsapp-email-notices';
 import {cleanFieldWork} from '../../api/src/field-work';
@@ -55,6 +56,10 @@ async function sendSms(payload:any){
 
 const worker=new Worker('peopleos-outbox',async job=>{
   const row=await db.outbox.findUnique({where:{id:job.data.id}});if(!row||row.sentAt)return;
+  if(row.kind===SIGNUP_ADMIN_NOTICE){
+    if(await deliverSignupAdminNotice(db,row.id)==='retry')throw new Error('Signup notification will be retried.');
+    return;
+  }
   if(row.kind===PAYSLIP_EMAIL_KIND){
     if(await deliverFinalizedPayslipEmail(db,row.id)==='retry')throw new Error('Payslip email delivery will be retried.');
     return;
