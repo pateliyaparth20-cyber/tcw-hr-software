@@ -1,0 +1,23 @@
+.tcw-pricing.trial-onboarding-plans{max-width:1540px;margin:0 auto;min-height:100svh;padding:clamp(16px,4vw,52px);color:#231736}
+.trial-onboarding-plans .pc-hero{margin:0 0 18px;border:1px solid #e5dcef;background:#fff;padding:clamp(16px,3vw,28px);border-radius:18px}
+.trial-onboarding-plans .pc-hero p{margin:6px 0 0;color:#59647c}
+.trial-onboarding-plans .pc-current-details>span{line-height:1.5}
+.trial-onboarding-plans .pc-card-grid.trial-onboarding-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.trial-onboarding-footer{display:flex;justify-content:flex-end;margin-top:18px}
+.trial-onboarding-footer button{min-height:44px;padding-inline:12px}
+.trial-onboarding-stage{min-height:100svh;display:grid;place-items:center;padding:20px;background:#f7f5fb}
+.trial-welcome{width:min(100%,560px);padding:clamp(22px,6vw,44px);border:1px solid #e5dcef;border-radius:22px;background:#fff;text-align:center}
+.trial-welcome h1{font-size:clamp(1.65rem,4vw,2.35rem);line-height:1.15;margin:14px 0 10px}
+.trial-welcome p{margin:0 0 8px;line-height:1.5}
+.trial-welcome-icon{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#f0e9fc;color:#6534bb}
+.trial-welcome .trial-welcome-muted{color:#59647c}
+.trial-welcome .btn{margin-top:10px}
+.trial-onboarding-error{color:#a32135;margin-bottom:12px}
+@media(max-width:760px){
+ .trial-onboarding-plans .pc-card-grid.trial-onboarding-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:530px){
+ .trial-onboarding-plans .pc-card-grid.trial-onboarding-grid{grid-template-columns:minmax(0,1fr)}
+}
+/* Keep consent undecided during setup; show the normal consent prompt again after setup. */
+body:has(.trial-onboarding-plans,.trial-onboarding-stage) > .cookie-banner{display:none!important}
