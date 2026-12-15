@@ -125,3 +125,4 @@ export function Dashboard(){
  if(session.user.role==='EMPLOYEE')return <EmployeeDashboard session={session} currency={currency} d={d} calendarEvents={calendarQ.data?.items} onRefresh={()=>q.refetch()}/>;
  return <HROverview session={session} data={d} events={d.events??[]} currency={currency} can={can} greeting={dashboardGreeting}/>;
 }
+
