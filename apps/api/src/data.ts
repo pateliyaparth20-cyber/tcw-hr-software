@@ -6,6 +6,7 @@ import {accountEmailAvailable,accountMobileAvailable,assertAccountEmailAvailable
 import {signupPhone} from './signup-verification';
 import {confirmUserCreator} from './role-onboarding';
 import {deleteCompanyUser,findCompanyFounder} from './delete-company-user';
+import {purgeCompany} from './purge-company';
 import {DEFAULT_PRODUCT_LOGO,readPlatformLogo} from '../../../packages/branding';
 import {isPlanDowngrade} from '../../../packages/subscription-policy';
 import {recordSubscriptionInvoice} from './subscription-invoices';
@@ -618,87 +619,7 @@ export class DataService {
         return {company,credentials:{companyCode:code,loginId,email:input.ownerEmail,tempPassword,trialEndsAt}};
       });
     }
-    if(type==='companies'&&recordId&&method==='DELETE'){
-      const companyId=id.parse(recordId);
-      return this.db.$transaction(async tx=>{
-        await tx.$queryRaw`SELECT id FROM tenants WHERE id=${companyId}::uuid FOR UPDATE`;
-        const before=await tx.tenant.findUnique({where:{id:companyId}});if(!before)throw new NotFoundException('Company not found.');
-        if(await tx.billingCheckout.count({where:{tenantId:companyId,kind:'AUTOPAY',state:{notIn:['FAILED','ABANDONED','QUOTED']},OR:[{mandateStatus:null},{mandateStatus:{notIn:['cancelled','completed','expired']}}]}}))throw new BadRequestException('Cancel and reconcile all AutoPay mandates before permanently deleting this company.');
-        const schedules=await tx.$queryRaw<{status:string}[]>`SELECT status FROM payroll_payment_schedules WHERE tenant_id=${companyId}::uuid FOR UPDATE`;
-        if(schedules.some(schedule=>schedule.status==='RUNNING'))throw new ConflictException('Wait for the running payroll payment to finish before deleting this company.');
-        const owner=await tx.user.findFirst({where:{tenantId:companyId},orderBy:{createdAt:'asc'},select:{email:true}});
-        await tx.$queryRaw`SELECT set_config('app.raw_punch_delete_tenant', ${companyId}, true), set_config('app.allow_raw_punch_delete', 'on', true), set_config('app.audit_delete_tenant', ${companyId}, true), set_config('app.allow_audit_delete', 'on', true)`;
-        const securityUsers=await tx.user.findMany({where:{tenantId:companyId},select:{id:true}});await tx.userSecurity.deleteMany({where:{userId:{in:securityUsers.map(u=>u.id)}}});
-        // Close external mandates before purging local billing and company-scoped records.
-        for(const model of ['salaryVersion','payrollLoan','loanInstallment','approvalPolicy','approvalRequest','courseEnrollment','assetEvent','employeeTask'] as const)await (tx as any)[model].deleteMany({where:{tenantId:companyId}});
-        await tx.supportTicketMessage.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollPayout.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollPaymentSchedule.deleteMany({where:{tenantId:companyId}});
-        await tx.companyPayoutConnectionVersion.deleteMany({where:{tenantId:companyId}});
-        await tx.companyPayoutConnection.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollItem.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollAdjustment.deleteMany({where:{tenantId:companyId}});
-        await tx.workforceConfig.deleteMany({where:{tenantId:companyId}});
-        await tx.salaryContract.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollPayItem.deleteMany({where:{tenantId:companyId}});
-        await tx.employeeTaxDeclaration.deleteMany({where:{tenantId:companyId}});
-        await tx.leavePolicyDebit.deleteMany({where:{tenantId:companyId}});
-        await tx.billingCharge.deleteMany({where:{tenantId:companyId}});
-        await tx.billingCheckout.deleteMany({where:{tenantId:companyId}});
-        await tx.payrollRun.deleteMany({where:{tenantId:companyId}});
-        await tx.deviceEmployeeMap.deleteMany({where:{tenantId:companyId}});
-        await tx.deviceSyncLog.deleteMany({where:{tenantId:companyId}});
-        await tx.attendancePunch.deleteMany({where:{tenantId:companyId}});
-        await tx.attendanceDaily.deleteMany({where:{tenantId:companyId}});
-        await tx.attendancePeriodLock.deleteMany({where:{tenantId:companyId}});
-        await tx.biometricChallenge.deleteMany({where:{tenantId:companyId}});
-        await tx.employeeBiometricDevice.deleteMany({where:{tenantId:companyId}});
-        await tx.employeeFaceProfile.deleteMany({where:{tenantId:companyId}});
-        await tx.leaveRequest.deleteMany({where:{tenantId:companyId}});
-        await tx.employeeExit.deleteMany({where:{tenantId:companyId}});
-        await tx.expenseClaim.deleteMany({where:{tenantId:companyId}});
-        await tx.travelRequest.deleteMany({where:{tenantId:companyId}});
-        await tx.activityEvent.deleteMany({where:{tenantId:companyId}});
-        await tx.goal.deleteMany({where:{tenantId:companyId}});
-        await tx.asset.deleteMany({where:{tenantId:companyId}});
-        await tx.candidate.deleteMany({where:{tenantId:companyId}});
-        await tx.document.deleteMany({where:{tenantId:companyId}});
-        await tx.payment.deleteMany({where:{tenantId:companyId}});
-        const invoiceKeys=(await tx.invoice.findMany({where:{tenantId:companyId},select:{id:true}})).map(i=>'subscription-invoice:'+i.id);
-        if(invoiceKeys.length)await tx.platformSetting.deleteMany({where:{key:{in:invoiceKeys}}});
-        await tx.invoice.deleteMany({where:{tenantId:companyId}});
-        await tx.supportTicket.deleteMany({where:{tenantId:companyId}});
-        await tx.meghnaConversation.deleteMany({where:{tenantId:companyId}});
-        await tx.notification.deleteMany({where:{tenantId:companyId}});
-        await tx.outbox.deleteMany({where:{tenantId:companyId}});
-        await tx.passwordReset.deleteMany({where:{tenantId:companyId}});
-        await tx.pushSubscription.deleteMany({where:{tenantId:companyId}});
-        await tx.session.deleteMany({where:{tenantId:companyId}});
-        await tx.auditLog.deleteMany({where:{tenantId:companyId}});
-        await tx.user.deleteMany({where:{tenantId:companyId}});
-        await tx.appraisal.deleteMany({where:{tenantId:companyId}});
-        await tx.appraisalCycle.deleteMany({where:{tenantId:companyId}});
-        await tx.employee.deleteMany({where:{tenantId:companyId}});
-        await tx.attendanceDevice.deleteMany({where:{tenantId:companyId}});
-        await tx.leaveType.deleteMany({where:{tenantId:companyId}});
-        await tx.calendarEvent.deleteMany({where:{tenantId:companyId}});
-        await tx.salaryRule.deleteMany({where:{tenantId:companyId}});
-        await tx.productivityRule.deleteMany({where:{tenantId:companyId}});
-        await tx.course.deleteMany({where:{tenantId:companyId}});
-        await tx.job.deleteMany({where:{tenantId:companyId}});
-        await tx.team.deleteMany({where:{tenantId:companyId}});
-        await tx.designation.deleteMany({where:{tenantId:companyId}});
-        await tx.department.deleteMany({where:{tenantId:companyId}});
-        await tx.costCenter.deleteMany({where:{tenantId:companyId}});
-        await tx.location.deleteMany({where:{tenantId:companyId}});
-        await tx.branch.deleteMany({where:{tenantId:companyId}});
-        await tx.shift.deleteMany({where:{tenantId:companyId}});
-        await tx.lead.deleteMany({where:{OR:[{notes:{contains:before.code}},{notes:{startsWith:'[TCW_COMPANY:'+companyId+']'}},{notes:{startsWith:'[CUSTOM_PLAN:'+companyId+']'}},...(owner?.email?[{company:before.name,email:owner.email}]:[])]}});
-        await tx.tenant.delete({where:{id:companyId}});
-        await audit(tx,ctx,'COMPANY_PERMANENTLY_DELETED','tenants',companyId,undefined,{permanent:true});
-        return {ok:true,deleted:true,id:companyId};
-      });
-    }
+    if(type==='companies'&&recordId&&method==='DELETE') return purgeCompany(this.db,ctx,recordId,body);
     if(type==='companies'&&recordId){
       const input=z.object({status:z.enum(['TRIAL','ACTIVE','SUSPENDED','EXPIRED']),plan:z.enum(['STARTER','GROWTH','ENTERPRISE']),employeeLimit:z.number().int().min(1).max(100000),expiresAt:date.nullable()}).strict().parse(body);
       return this.db.$transaction(async tx=>{
