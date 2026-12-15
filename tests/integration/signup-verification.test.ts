@@ -68,6 +68,32 @@ test('public signup requires two distinct, single-use codes bound to the origina
     assert.deepEqual(welcome,[{phone:signup.phone,name:'tcw_hr_signup_welcome'}]);
     await assert.rejects(auth.signup({...signup,verification:details},req,res),/already used/);
     assert.equal(await db.tenant.count(),1);
+
+    const chosen={...signup,ownerEmail:'chosen-owner@example.test',phone:'+919000000003',password:'Chosen-Fixture-123!',whatsappWelcomeConsent:undefined};
+    const chosenReq={ip:'192.0.2.43',headers:{'user-agent':'signup-qa'}} as Request;
+    const cookies:string[]=[];
+    const chosenRes={cookie:(name:string,_value:string,options:any)=>{assert.equal(options.httpOnly,true);cookies.push(name)},clearCookie:()=>{}} as unknown as ExpressResponse;
+    const issued=await verification.issue({ownerEmail:chosen.ownerEmail,phone:chosen.phone,allowWhatsAppCode:true},chosenReq.ip!);
+    const codes={id:issued.id,emailCode:String(mail?.code),whatsappCode:String(delivery?.code)};
+    await assert.rejects(auth.signup({...chosen,password:'weak',verification:codes},chosenReq,chosenRes));
+    await assert.rejects(auth.signup(chosen,chosenReq,chosenRes),/Verify your email and WhatsApp number/);
+    const ready=await auth.signup({...chosen,verification:codes},chosenReq,chosenRes);
+    const companyId=ready.company!.id;
+    assert.equal((ready as any).user.mustChangePassword,false);
+    assert.equal(cookies.length,1);
+    assert.ok(!JSON.stringify(ready).includes(chosen.password));
+    const account=await db.user.findFirstOrThrow({where:{tenantId:companyId}});
+    assert.equal(account.mustChangePassword,false);
+    assert.notEqual(account.passwordHash,chosen.password);
+    const mailRow=await db.outbox.findFirstOrThrow({where:{tenantId:companyId,kind:'EMAIL'}});
+    assert.equal((mailRow.payload as any).type,'SIGNUP_ACCOUNT_READY');
+    assert.doesNotMatch(buildEmailHtml(mailRow.payload),/Company Code|User ID|Temporary Password/);
+    assert.ok(!JSON.stringify(mailRow.payload).includes(chosen.password));
+    assert.equal(await db.billingCheckout.count({where:{tenantId:companyId}}),0);
+    assert.equal(await db.invoice.count({where:{tenantId:companyId}}),0);
+    const signIn=await auth.login({scope:'TENANT',email:chosen.ownerEmail,password:chosen.password},chosenReq,chosenRes);
+    assert.equal((signIn as any).user.id,account.id);
+    await assert.rejects(auth.signup({...chosen,verification:codes},chosenReq,chosenRes),/already used/);
   }finally{
     for(const [key,value] of Object.entries({SIGNUP_WHATSAPP_OTP_TEMPLATE:previous.otp,CONFIG_ENCRYPTION_KEY:previous.key,PUBLIC_SIGNUP_ENABLED:previous.signup,WHATSAPP_SIGNUP_WELCOME_TEMPLATE:previous.welcome}))
       if(value===undefined)delete process.env[key];else process.env[key]=value;
