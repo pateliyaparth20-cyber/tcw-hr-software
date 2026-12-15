@@ -3,6 +3,7 @@ import {PasswordField} from './password-field';
 import React,{useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {TrialHostedAutoPaySetup,type TrialProgress} from './trial-autopay-setup';
+import {useTrialAutoPayCancellation} from './trial-autopay-cancellation';
 import {TrialBillReview,readTrialBill,type TrialBill} from './trial-bill-review';
 import {SubscriptionPayment} from './subscription-payment';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Check,CheckCircle2,Clock3,CreditCard,Download,Layers,Loader2,LockKeyhole,Monitor,MessageCircle,RefreshCw,ShieldCheck,Sparkles,Users,Wallet,X,KeyRound,Webhook,Copy,FlaskConical,Radio,ChevronRight,Pencil} from 'lucide-react';
@@ -20,6 +21,10 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  const q=useData('subscription'),{session,can,mutate,notify,currency}=useApp();
  const[cycle,setCycle]=useState<'MONTHLY'|'YEARLY'>('MONTHLY'),[error,setError]=useState(''),[salesOpen,setSalesOpen]=useState(false),[stopAutoPay,setStopAutoPay]=useState<string|null>(null);
  const canPay=can('company','EDIT');
+ const managesTrial=canPay&&!session.proxy&&session.company?.profile?.trialAutoPayManaged===true;
+ const trialCancel=useTrialAutoPayCancellation(managesTrial,session.csrf);
+ // A pending or unverified cancellation is not a cue to open another checkout.
+ const trialBlocksCheckout=managesTrial&&trialCancel.state!=='CANCELLED';
  const[downloading,setDownloading]=useState<string|null>(null);
  if(q.isLoading)return <Loading/>;if(q.error)return <Failure error={q.error}/>;
  async function downloadInvoice(inv:Row){setDownloading(inv.id);try{const response=await fetch('/api/subscription/invoices/'+encodeURIComponent(inv.id)+'/download',{credentials:'same-origin',cache:'no-store'});if(!response.ok){const failure=await response.json().catch(()=>({}));throw new Error(failure.message??'Invoice could not be downloaded.');}if(!response.headers.get('content-type')?.includes('application/pdf'))throw new Error('Invoice response was unavailable. Please sign in again.');const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download=inv.number+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e:any){setError(e.message)}finally{setDownloading(null)}}
@@ -39,32 +44,36 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  if(paymentId)return <SubscriptionPayment checkoutId={paymentId}/>;
  return <div className={'tcw-pricing '+(!manage?'tcw-pricing-locked':'')}>
   <div className="pricing-path"><span>Workspace</span><span>/</span><strong>{routePlan?'Upgrade plan / Checkout':'Subscription Plans'}</strong>{!manage&&<button onClick={async()=>{await api('auth/logout','POST',undefined,session.csrf);window.location.href='/login';}}>Sign out</button>}</div>
-  {routePlan?<SubscriptionCheckout key={String(company.updatedAt??'')+routePlan.name+routeCycle} onRefresh={()=>q.refetch()} data={data} blockedByMandate={Boolean(mandate)} selected={routePlan} cycle={routeCycle} onCycle={value=>router.replace('/subscription/checkout?plan='+routePlan.name+'&cycle='+value)} onClose={()=>router.push('/subscription')}/>:<>
+  {routePlan?<SubscriptionCheckout key={String(company.updatedAt??'')+routePlan.name+routeCycle} onRefresh={()=>q.refetch()} data={data} blockedByMandate={Boolean(mandate)||trialBlocksCheckout} selected={routePlan} cycle={routeCycle} onCycle={value=>router.replace('/subscription/checkout?plan='+routePlan.name+'&cycle='+value)} onClose={()=>router.push('/subscription')}/>:<>
    <header className="pc-hero"><div><h1>Subscription plan</h1></div><div className="pc-cycle" role="group" aria-label="Billing cycle"><button aria-pressed={!isYear} className={!isYear?'active':''} onClick={()=>setCycle('MONTHLY')}>Monthly</button><button aria-pressed={isYear} className={isYear?'active':''} onClick={()=>setCycle('YEARLY')}>Yearly</button></div></header>
    <section className={'pc-current'+(expired?' pc-current-expired':'')} aria-label="Current subscription">
     <div className="pc-current-details"><strong>{title(String(company.plan??'STARTER'))} plan</strong><Badge value={expired?'EXPIRED':company.status}/>
-     <span>{renewalLabel}</span>{company.expiresAt&&<small>{expired?'Ended':'Ends'} {displayDate(company.expiresAt)}</small>}</div>
+     <span>{managesTrial?trialCancel.text:renewalLabel}</span>{company.expiresAt&&<small>{expired?'Ended':'Ends'} {displayDate(company.expiresAt)}</small>}</div>
     <div className="pc-current-actions">
-     {canPay&&expired&&!mandate&&<button type="button" className="btn primary" disabled={!renewReady} onClick={()=>current&&pick(current,renewalCycle)}>Renew plan <ArrowRight size={16}/></button>}
+     {canPay&&expired&&!mandate&&!trialBlocksCheckout&&<button type="button" className="btn primary" disabled={!renewReady} onClick={()=>current&&pick(current,renewalCycle)}>Renew plan <ArrowRight size={16}/></button>}
      {canPay&&mandateStatus==='created'&&mandate.providerRef&&<button type="button" className="btn secondary" onClick={()=>router.push('/subscription/payment/'+encodeURIComponent(mandate.id))}>Resume payment</button>}
      {canPay&&mandate?.providerRef&&<button type="button" className="btn secondary" onClick={()=>setStopAutoPay(mandate.id)}>Turn off AutoPay</button>}
+     {managesTrial&&trialCancel.action}
      <a href="#billing-history">Billing history</a>
     </div>
+    {managesTrial&&trialCancel.message&&<p className="pc-current-message" role="status">{trialCancel.message}</p>}
+    {managesTrial&&trialCancel.error&&<p className="pc-current-message" role="alert">{trialCancel.error}</p>}
     {data.renewalInvoice&&<p className="pc-current-message">
      Renewal invoice <strong>{data.renewalInvoice.number}</strong> · {money(data.renewalInvoice.total)} · {data.renewalInvoice.status==='OVERDUE'?'Overdue':'Awaiting payment'} <a href="#billing-history">View invoice</a>
     </p>}
     {expired&&mandate&&!autopayActive&&<p className="pc-current-message">Resolve or turn off the existing mandate before paying manually.</p>}
     {expired&&!mandate&&!renewReady&&<p className="pc-current-message">Online renewal is temporarily unavailable. Contact billing for help.</p>}
    </section>
-   <PlanComparison plans={plans} currentPlan={company.plan} cycle={cycle} includeGst={data.pricesIncludeGst} rate={rate} currency={currency} canPay={canPay} canCheckout={canCheckout&&!mandate} expired={expired} onPick={pick} onContactSales={()=>setSalesOpen(true)}/>
+   <PlanComparison plans={plans} currentPlan={company.plan} cycle={cycle} includeGst={data.pricesIncludeGst} rate={rate} currency={currency} canPay={canPay} canCheckout={canCheckout&&!mandate&&!trialBlocksCheckout} expired={expired} onPick={pick} onContactSales={()=>setSalesOpen(true)}/>
    
    {!canCheckout&&<p className="pricing-inline-note">{isYear?'Yearly checkout becomes available after annual prices and the gateway are configured.':'Online payment setup is in progress. Contact your administrator for billing assistance.'}</p>}
    <section id="billing-history" className="pricing-surface pricing-history pc-history"><div className="pricing-section-title"><div><h2>Billing history</h2></div><span>{invoices.length} invoices</span></div><div className="pricing-history-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th>Status</th><th>Invoice PDF</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id}><td>{inv.number}</td><td>{displayDate(inv.createdAt)}</td><td>{money(inv.total)}</td><td><Badge value={inv.status}/></td><td><button className="btn secondary small" disabled={!!downloading} onClick={()=>downloadInvoice(inv)}><Download size={14}/>{downloading===inv.id?'Preparing…':'Download'}</button></td></tr>)}{!invoices.length&&<tr><td colSpan={5}><div className="pc-invoice-empty"><Download size={29}/><strong>No invoices yet</strong><p>Renewal invoices appear here when your plan ends.</p></div></td></tr>}</tbody></table></div>{charges.some(c=>c.mode==='TEST')&&<small className="pricing-test-history">Sandbox payments are recorded separately and do not appear as paid production invoices.</small>}</section>
   </>}
-  {!routePlan&&<p className="pc-footnote"><ShieldCheck size={14}/> {autopayActive?'Auto Pay is active for your approved mandate. Manage or cancel recurring payments through your payment app or bank.':'Manual renewal · No automatic debits.'} Login, profiles and attendance remain available after expiry.</p>}
+  {!routePlan&&<p className="pc-footnote"><ShieldCheck size={14}/> {managesTrial&&trialCancel.state!=='CANCELLED'?'Manage Trial AutoPay here or in your UPI app.':autopayActive?'Auto Pay is active for your approved mandate. Manage or cancel recurring payments through your payment app or bank.':'Manual renewal · No automatic debits.'} Login, profiles and attendance remain available after expiry.</p>}
   {error&&<div className="pricing-feedback error" role="alert"><X size={18}/><span>{error}</span></div>}
   {stopAutoPay&&<Confirm title="Turn off AutoPay?" description="This stops future automatic renewals once Razorpay confirms cancellation. Any paid time on your plan stays available."
     onClose={()=>setStopAutoPay(null)} onConfirm={async()=>{await api('subscription/autopay-cancel','POST',{checkoutId:stopAutoPay,immediate:true,confirm:true},session.csrf);await q.refetch();notify('AutoPay status updated.');}}/>}
+  {managesTrial&&trialCancel.modal}
   {salesOpen&&<ContactSales cycle={cycle} onClose={()=>setSalesOpen(false)}/>}
 
  </div>;
