@@ -40,7 +40,7 @@ export function MobilePlatformDashboard({session,companies,trials,trialSummary,p
  return <section className="platform-mobile-dashboard">
   <div className="mobile-unified-hero mobile-unified-hero-platform">
    <div className="mobile-unified-brand"><span className="mobile-unified-logo"><BrandLogo alt="TCW HR Software"/></span><div className="mobile-unified-brand-copy"><strong>TCW HR Software</strong><small>Super Admin</small></div><div className="mobile-hero-actions"><Link href="/notifications" className="mobile-unified-action" aria-label="Notifications"><Bell size={19}/></Link><button type="button" className="mobile-unified-action" aria-label="Open navigation menu" aria-controls="workspace-sidebar" onClick={()=>window.dispatchEvent(new Event('tcw-open-navigation'))}><Menu size={20}/></button></div></div>
-   <div className="mobile-unified-user"><Avatar name={session.user.name} src={session.user.avatar}/><div><small>{greeting} 👋</small><strong>{firstName}!</strong><span>Platform Administrator</span></div><div className="mobile-hero-date"><ClockWeather/></div></div>
+   <div className="mobile-unified-user"><Avatar name={session.user.name} src={session.user.avatar}/><div><small>{greeting}</small><strong>{firstName}!</strong><span>Platform Administrator</span></div><div className="mobile-hero-date"><ClockWeather/></div></div>
   </div>
   <Link href="/companies" className="mobile-business-banner"><div><strong>Manage Your<br/>Business Smarter</strong></div><TrendingUp size={52}/><ChevronRight size={20}/></Link>
   <div className="platform-mobile-stats">
@@ -167,3 +167,4 @@ export function Dashboard(){
  return <HROverview session={session} data={d} events={d.events??[]} currency={currency} can={can} greeting={dashboardGreeting}/>;
 }
 function Activity({rows}:{rows:Row[]}){return <section className="panel activity-panel"><div className="panel-heading"><h2>Recent activity</h2><span className="muted">Latest recorded changes</span></div>{rows.length?<div className="activity-list">{rows.slice(0,6).map(r=><div key={r.id}><span className="activity-marker"/><div><strong>{readable(r.action.toLowerCase())}</strong><small>{readable(r.entity)} · {new Date(r.createdAt).toLocaleString('en-IN')}</small></div></div>)}</div>:<p>No recent activity.</p>}</section>}
+
