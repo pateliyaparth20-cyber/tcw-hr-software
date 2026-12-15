@@ -348,7 +348,8 @@ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
  .page-title,.attendance-v2-hero,.attendance-v4-hero,.calendar-v2-hero,.workforce-v2-hero,
  .pd-hero,.employee-directory-hero,.org-hero,.organization-v2-hero,.rc-hero,
  .sw-heading,.security-heading,.platform-hero,.employee-home-hero,
- .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero
+ .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero,
+ .payroll-workspace-header,.rc-header,.recruit-v3-head,.pc-hero,.timeoff-v3-head,.an-page-intro
 ) {
  min-width:0;
  min-height:0!important;
@@ -367,11 +368,19 @@ html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title {
  flex-wrap:wrap;
 }
 html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title::before {display:none}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.profile-page-heading,.ma-heading,.shift-v3-head,.shift-v5-form-head) h1 {
+ font-size:var(--workspace-heading-size)!important;
+ font-weight:750!important;
+ line-height:1.14!important;
+ letter-spacing:-.035em!important;
+ overflow-wrap:anywhere;
+}
 html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
  .page-title,.attendance-v2-hero,.attendance-v4-hero,.calendar-v2-hero,.workforce-v2-hero,
  .pd-hero,.employee-directory-hero,.org-hero,.organization-v2-hero,.rc-hero,
  .sw-heading,.security-heading,.platform-hero,.employee-home-hero,
- .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero
+ .support-v4-hero,.device-v3-head,.devices-v2-hero,.field-hero,.performance-hero,
+ .payroll-workspace-header,.rc-header,.recruit-v3-head,.pc-hero,.timeoff-v3-head,.an-page-intro
 ) h1 {
  margin-block:0!important;
  font-size:var(--workspace-heading-size)!important;
@@ -568,3 +577,14 @@ html body .navigation-design :is(.page-stage,.employee-page-stage)
  line-height:1.2;
  text-overflow:clip;
 }
+
+/* Keep the current module visible when it lives under More. */
+html body .navigation-design .workspace-fab-dock .dock-link[data-current-section=true],
+html body .navigation-design .employee-more-links a[aria-current=page] {
+ color:#5b21b6!important;
+}
+html body .navigation-design .workspace-fab-dock .dock-link[data-current-section=true] > :is(svg,span),
+html body .navigation-design .employee-more-links a[aria-current=page] > :is(svg,span) {
+ color:inherit!important;
+}
+html body .navigation-design .employee-more-links a[aria-current=page] {font-weight:750}
