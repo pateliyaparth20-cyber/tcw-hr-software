@@ -1,0 +1,249 @@
+/* HR portal only. Import after the existing shared workspace CSS. */
+@media (max-width: 760px) {
+  :is(.people-workspace,.performance-workspace,.appraisal-workspace,.org-workspace,
+      .payroll-workspace,.leave-workspace,.monthly-attendance,.device-workspace,.shift-v5-layout,
+      .field-work-page,.recruit-v3,.company-payments,.attendance-corrections,.rc-filter-panel,.rc-cards,.sw-layout,.appraisal-dialog,
+      .employee-editor-modal,.employee-checklist-dialog,.pd-profile-modal,
+      .payroll-confirm-dialog,.payroll-release-dialog,.report-dialog) {
+    --hr-mobile-ink: #20183d;
+    --hr-mobile-muted: #534b69;
+    --hr-mobile-accent: #4d2abe;
+    --hr-mobile-tint: #f2efff;
+    --hr-mobile-line: #e5e0f0;
+    --hr-mobile-r: 17px;
+    min-width: 0;
+  }
+
+  /* Goals, appraisal cycles and nested review screens. */
+  html body .navigation-design :is(.page-stage,.employee-page-stage) .performance-hero {
+    align-items: flex-start;
+    padding: 16px;
+    gap: 12px;
+    border: 1px solid var(--hr-mobile-line);
+    border-radius: var(--hr-mobile-r);
+    background: linear-gradient(127deg,#f1ecff 0%,#fff 76%);
+    box-shadow: none;
+  }
+  .performance-workspace .performance-hero :is(h1,h2) {
+    color: var(--hr-mobile-ink);
+    font-size: clamp(1.23rem,5.8vw,1.6rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .navigation-design .performance-view-switch {
+    gap: 4px;
+    padding-inline: 4px;
+    background: #fff;
+    border: 1px solid #e5e0f0;
+    border-radius: 13px;
+  }
+  .navigation-design .performance-view-switch button { flex: 1 1 0; min-width: 0; min-height: 44px; padding-inline: 8px; }
+  .navigation-design .performance-view-switch button[aria-pressed=true]::after { inset-inline: 12px; bottom: 2px; }
+  :is(.performance-workspace,.appraisal-workspace) :is(.performance-library,.performance-goal,.appraisal-panel) {
+    background: #fff;
+    border: 1px solid var(--hr-mobile-line);
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+    min-width: 0;
+  }
+  .performance-workspace .performance-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .performance-workspace :is(.performance-library-head,.performance-filters,.performance-goal,.performance-detail) { overflow-wrap: anywhere; }
+  .performance-workspace .performance-goal-icon { background: var(--hr-mobile-tint); color: var(--hr-mobile-accent); }
+  .performance-workspace .performance-filters { gap: 8px; }
+  .performance-workspace :is(.performance-search,.performance-filters select) { min-width: 0; max-width: 100%; }
+  .appraisal-workspace .appraisal-panel { padding: 14px; }
+  :is(.appraisal-workspace,.appraisal-dialog) :is(.appraisal-list li,.appraisal-goals li,.appraisal-detail section) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .appraisal-dialog .appraisal-detail section {
+    border: 1px solid var(--hr-mobile-line);
+    border-radius: 13px;
+    background: #fff;
+    padding: 12px;
+  }
+  .appraisal-dialog .appraisal-search { min-height: 44px; color: var(--hr-mobile-muted); }
+  :is(.appraisal-workspace,.appraisal-dialog) :is(.appraisal-actions,.appraisal-item-actions) > .btn { min-height: 44px; }
+
+  /* People directory, employee editor/profile and joiner/exit checklist. */
+  .people-workspace { gap: 14px; }
+  .people-workspace :is(.pd-directory,.pd-toolbar,.pd-card,.pd-directory-tools) {
+    min-width: 0;
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+  }
+  .people-workspace .pd-toolbar { gap: 8px; }
+  .people-workspace .pd-person { min-width: 0; overflow-wrap: anywhere; }
+  .people-workspace :is(.pd-view button,.pd-actions .icon-button,.pd-pagination button) { min-height: 44px; min-width: 44px; }
+  .pd-profile-modal :is(.pd-profile-head,.pd-profile-actions,.pd-profile-tabs,.pd-profile-footer) { gap: 8px; }
+  .pd-profile-modal .pd-profile-tabs,
+  .employee-checklist-dialog .employee-checklist-tabs {
+    max-width: 100%;
+    display: flex;
+    flex-flow: row nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  .pd-profile-modal .pd-profile-tabs button,
+  .employee-checklist-dialog .employee-checklist-tabs button { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+  .pd-profile-modal .pd-profile-section { overflow-wrap: anywhere; }
+  .employee-editor-modal .employee-editor-shell { padding-inline: 12px; }
+  .employee-editor-modal .employee-editor-shell .form-grid,
+  .employee-checklist-dialog .employee-clearance-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .employee-editor-modal :is(.employee-editor-intro,.record-form-section),
+  .employee-checklist-dialog :is(.employee-checklist-toolbar,.hr-task-list label) {
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  .employee-editor-modal .employee-editor-links button { min-height: 40px; }
+  .employee-editor-modal .form-actions-end .btn,
+  .employee-checklist-dialog .employee-checklist-actions .btn { min-height: 44px; }
+
+  /* Organization including Departments list and edit/delete controls. */
+  .org-workspace :is(.org-section-head,.org-tools,.org-card,.org-list) {
+    min-width: 0;
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+  }
+  .org-workspace .org-section-head h2 { line-height: 1.2; overflow-wrap: anywhere; }
+  .org-workspace :is(.org-search,.org-sort) { min-width: 0; min-height: 44px; }
+  .org-workspace .org-search:focus-within { border-color: var(--hr-mobile-accent); box-shadow: none; }
+  .org-workspace .org-records-refined :is(.org-action,.org-view button) { min-width: 44px; min-height: 44px; }
+  .org-workspace .org-records-refined .org-row-actions { gap: 3px; }
+  .org-workspace .org-records-refined .org-record-code { max-width: 100%; overflow-wrap: anywhere; }
+  .org-workspace :is(.org-card-description,.org-address,.org-team-members) { overflow-wrap: anywhere; }
+
+  /* Payroll: one swipe row, flat active state, scroll contained to tables. */
+  .payroll-workspace .payroll-workspace-nav {
+    display: flex;
+    flex-flow: row nowrap;
+    max-width: 100%;
+    gap: 3px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    border: 1px solid var(--hr-mobile-line);
+    border-radius: 13px;
+    background: #fff;
+  }
+  .payroll-workspace .payroll-workspace-nav button { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+  .payroll-workspace .payroll-workspace-nav button:is(:hover,[aria-current="page"]) {
+    background: transparent;
+    color: var(--hr-mobile-accent);
+    box-shadow: none;
+  }
+  .payroll-workspace :is(.py-finance,.py-employee-panel,.py-action-card,.payroll-pay-items,
+      .payroll-pre-check,.py-calculation-details,.wf-statutory-editor,.hr-operation-picker,.hr-salary-detail,.hr-loan-panel) {
+    min-width: 0;
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+  }
+  .payroll-workspace :is(.payroll-items-toolbar,.py-table-toolbar,.wf-statutory-toolbar,.payment-table-heading,.payout-actions) {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .payroll-workspace :is(.payroll-items-toolbar,.py-table-toolbar,.wf-statutory-toolbar) :is(.field,.py-search) { min-width: 0; max-width: 100%; }
+  .payroll-workspace :is(.table-scroll,.py-table-scroll,.bank-statement-table) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .payroll-workspace :is(.payment-settings-layout,.payment-form-grid,.hr-operation-grid) {
+    grid-template-columns: minmax(0,1fr);
+    gap: 10px;
+  }
+  .payroll-workspace :is(.payment-readiness,.wf-statutory-record) { flex-wrap: wrap; }
+  .payroll-workspace .payroll-pre-check-list > li {
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+  }
+  .payroll-workspace :is(.py-person,.payroll-person-label,.wf-statutory-history) { overflow-wrap: anywhere; }
+
+  /* Mobile field service, time off, attendance, devices, shifts and reports. */
+  :is(.leave-workspace,.field-work-page,.device-workspace,.shift-v5-layout,.ma-register,.rc-filter-panel,.rc-cards,.sw-layout)
+    :is(.timeoff-v3-list,.timeoff-v3-detail,.field-visit-card,.field-person-card,.field-settings,
+        .device-v3-list-panel,.device-v3-editor,.shift-v5-form-panel,.ma-records,.rc-card,.sw-content) {
+    min-width: 0;
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+  }
+  :is(.leave-workspace,.field-work-page,.device-workspace,.shift-v5-layout)
+    :is(.timeoff-v3-tabs,.field-tabs,.device-v3-tabs,.shift-v3-tabs) {
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-flow: row nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  :is(.leave-workspace,.field-work-page,.device-workspace,.shift-v5-layout)
+    :is(.timeoff-v3-tabs,.field-tabs,.device-v3-tabs,.shift-v3-tabs) button { flex: 0 0 auto; min-height: 44px; }
+  :is(.leave-workspace,.monthly-attendance) :is(.timeoff-v3-table-wrap,.ma-register-scroll) { max-width: 100%; overflow-x: auto; }
+  .leave-workspace .timeoff-v3-search:focus-within { box-shadow: none; border-color: var(--hr-mobile-accent); }
+  .field-work-page :is(.field-setting-grid,.field-visit-site-grid),
+  .device-workspace .device-v3-info-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  :is(.field-work-page,.device-workspace,.shift-v5-layout,.rc-filter-panel,.sw-layout)
+    :is(.field-actions,.field-visit-management-actions,.device-v3-head-actions,.device-v3-connection-actions,.shift-v5-form-footer,.sw-save-controls) {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  :is(.field-work-page,.device-workspace,.shift-v5-layout,.rc-filter-panel,.sw-layout)
+    :is(.field-visit-notes,.device-v3-list-copy,.shift-v5-list-copy,.rc-filter-head,.sw-heading) { overflow-wrap: anywhere; }
+
+  /* Hiring and attendance exception flows retain roles and workflow actions. */
+  :is(.recruit-v3,.attendance-corrections,.company-payments)
+    :is(.recruit-v3-panel,.recruit-v3-candidate,.recruit-v3-detail-cards > article,.correction-stat,.payment-method) {
+    min-width: 0;
+    border-radius: var(--hr-mobile-r);
+    box-shadow: none;
+  }
+  .recruit-v3 :is(.recruit-v3-main-grid,.recruit-v3-bottom-grid) { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .recruit-v3 :is(.recruit-v3-filterbar,.recruit-v3-head-actions,.recruit-v3-candidate-foot) { min-width: 0; gap: 8px; flex-wrap: wrap; }
+  .recruit-v3 :is(.recruit-v3-board,.recruit-v3-table-wrap,.recruit-v3-detail-tabs) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .recruit-v3 .recruit-v3-detail-tabs button,
+  .attendance-corrections .correction-actions .btn,
+  .monthly-attendance .ma-button { min-height: 44px; }
+  .company-payments :is(.payment-settings-layout,.payment-form-grid) { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  :is(.attendance-corrections,.company-payments) :is(.correction-actions,.payment-save-actions) { flex-wrap: wrap; gap: 8px; }
+  .modal:has(.correction-form) .correction-form { max-width: 100%; }
+  .modal:has(.correction-form) .correction-form :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size: max(16px,1rem); }
+
+  /* Independent modal roots may be mounted outside the page shell. */
+  :is(.appraisal-dialog,.employee-editor-modal,.employee-checklist-dialog,.pd-profile-modal,.payroll-confirm-dialog,.report-dialog)
+    .modal-head h2 { min-width: 0; font-size: 1.12rem; line-height: 1.25; overflow-wrap: anywhere; }
+  :is(.appraisal-dialog,.employee-editor-modal,.employee-checklist-dialog,.pd-profile-modal,
+      .payroll-confirm-dialog,.payroll-release-dialog,.report-dialog)
+    :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden]),select,textarea) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: max(16px,1rem);
+  }
+  :is(.appraisal-dialog,.employee-editor-modal,.employee-checklist-dialog,.pd-profile-modal,
+      .payroll-confirm-dialog,.payroll-release-dialog,.report-dialog)
+    :is(input:not([type=checkbox],[type=radio],[type=file],[type=hidden]),select,textarea):focus {
+    box-shadow: none;
+  }
+  :is(.appraisal-dialog,.employee-editor-modal,.employee-checklist-dialog,.pd-profile-modal,
+      .payroll-confirm-dialog,.payroll-release-dialog,.report-dialog)
+    :is(.form-footer,.form-actions-end,.report-dialog-footer) { flex-wrap: wrap; gap: 8px; }
+  .report-dialog :is(.report-dialog-table,.table-scroll) { max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 390px) {
+  .org-workspace .org-records-refined[data-directory="departments"] .org-list .col-actions { width: 108px; }
+  html body .navigation-design .org-workspace .org-records-refined[data-directory="departments"] .org-list :is(th,td) { padding-inline: 6px !important; }
+  .people-workspace .pd-toolbar > :is(.pd-search,select) { min-width: 0; flex: 1 1 100%; }
+  .appraisal-dialog .appraisal-period-fields { grid-template-columns: minmax(0,1fr); }
+  :is(.appraisal-dialog,.employee-editor-modal,.employee-checklist-dialog,.payroll-confirm-dialog)
+    :is(.appraisal-actions,.form-actions-end,.form-footer) > .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
+}
