@@ -34,6 +34,7 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  const routePlan=pathname.endsWith('/checkout')?plans.find(p=>p.name===params.get('plan')):null;
  const routeCycle=params.get('cycle')==='YEARLY'?'YEARLY':'MONTHLY';
  const paymentId=pathname.match(/\/subscription\/payment\/([a-f0-9-]+)$/i)?.[1];
+ if(company.profile?.trialSubscriptionPending===true)return <TrialPlanReview plans={plans} rate={rate} inclusive={data.pricesIncludeGst===true} currency={currency} pending onClose={async()=>{await api('auth/logout','POST',{},session.csrf);window.location.replace('/login')}}/>;
  if(paymentId)return <SubscriptionPayment checkoutId={paymentId}/>;
  if(!routePlan&&params.get('trialSetup')==='1'&&company.status==='TRIAL'&&!expired&&canPay)return <TrialPlanReview plans={plans} rate={rate} inclusive={data.pricesIncludeGst===true} currency={currency} trialEnd={company.expiresAt} onClose={()=>router.push('/dashboard')}/>;
  return <div className={'tcw-pricing '+(!manage?'tcw-pricing-locked':'')}>
@@ -71,7 +72,7 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
 
 
 
-function TrialPlanReview({plans,rate,inclusive,currency,trialEnd,onClose}:{plans:Row[];rate:number;inclusive:boolean;currency:string;trialEnd:string;onClose:()=>void}){
+function TrialPlanReview({plans,rate,inclusive,currency,trialEnd,pending=false,onClose}:{plans:Row[];rate:number;inclusive:boolean;currency:string;trialEnd?:string;pending?:boolean;onClose:()=>void}){
  const [chosen,setChosen]=useState('');
  const offered=plans.filter(p=>['STARTER','GROWTH','ENTERPRISE'].includes(p.name)&&Number(p.monthlyPrice)>0);
  const selected=offered.find(p=>p.name===chosen);
@@ -79,14 +80,14 @@ function TrialPlanReview({plans,rate,inclusive,currency,trialEnd,onClose}:{plans
  const total=(p:Row)=>inclusive?price(p):price(p)+Math.round(price(p)*rate/100);
  const money=(n:number)=>currencyValue(n,currency);
  return <section className="trial-plan-review" aria-labelledby="trial-review-title">
-  <header><span className="trial-review-icon"><Layers size={22} aria-hidden="true"/></span><div><h1 id="trial-review-title">Choose a Plan</h1><p>Trial Ends: {displayDate(trialEnd)}</p></div></header>
+  <header><span className="trial-review-icon"><Layers size={22} aria-hidden="true"/></span><div><h1 id="trial-review-title">Choose a Plan</h1><p>{pending?'Your 3-Day Trial Starts After AutoPay Is Verified':`Trial Ends: ${displayDate(trialEnd)}`}</p></div></header>
   <div className="trial-review-summary"><span>Trial Subscription</span><strong>{money(0)}</strong></div>
   <fieldset className="trial-review-options"><legend>Monthly Plans</legend>
    {offered.map(p=><label key={p.name}><input type="radio" name="trial-plan-review" value={p.name} checked={chosen===p.name} onChange={()=>setChosen(p.name)}/><span>{title(p.name)}</span><strong>{money(total(p))} / Month</strong></label>)}
    {!offered.length&&<p>No Monthly Plans Available.</p>}
   </fieldset>
-  {selected&&<div className="trial-review-status" role="status"><strong>{title(selected.name)}: {money(total(selected))} / Month After Trial</strong><span>AutoPay Isn’t Available Yet. Your Current Plan Is Unchanged.</span></div>}
-  <div className="trial-review-actions"><button className="btn primary" type="button" onClick={onClose}>Continue to Workspace <ArrowRight size={16} aria-hidden="true"/></button></div>
+  {selected&&<div className="trial-review-status" role="status"><strong>{title(selected.name)}: {money(total(selected))} / Month After Trial</strong><span>{pending?'AutoPay setup is not available in this preview. Your trial has not started.':'AutoPay Isn’t Available Yet. Your Current Plan Is Unchanged.'}</span></div>}
+  <div className="trial-review-actions"><button className="btn primary" type="button" onClick={onClose}>{pending?'Sign Out':'Continue to Workspace'} <ArrowRight size={16} aria-hidden="true"/></button></div>
  </section>;
 }
 
