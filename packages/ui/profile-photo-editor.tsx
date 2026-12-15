@@ -55,7 +55,7 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,
   const image=new Image();
   image.onload=()=>{
    if(sequence!==readSequence.current)return;
-   if(image.naturalWidth<256||image.naturalHeight<256){notify(logo?'Choose a clearer logo of at least 256 × 256 px.':'Choose a clearer photo of at least 256 × 256 px. 512 × 512 px or larger is recommended.',true);return;}
+   if(logo?Math.max(image.naturalWidth,image.naturalHeight)<256:image.naturalWidth<256||image.naturalHeight<256){notify(logo?'Choose a clearer logo at least 256 px on its longer side.':'Choose a clearer photo of at least 256 × 256 px. 512 × 512 px or larger is recommended.',true);return;}
    if(logo&&image.naturalWidth*image.naturalHeight>25_000_000){notify('Choose a smaller logo, under 25 megapixels.',true);return;}
    setFrame(logo?(keepFraming&&image.naturalWidth===image.naturalHeight?{zoom:Math.SQRT2,x:0,y:0}:initial):(keepFraming&&image.naturalWidth===image.naturalHeight?{zoom:1.42,x:0,y:0}:fillFrame(image)));setPhoto(image);
   };
@@ -106,7 +106,7 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,
   </div>
   {photo&&<Modal title={logo?"Adjust Company Logo":"Adjust profile photo"} onClose={close} className={logo?"photo-framing-dialog company-logo-framing":"photo-framing-dialog"}>
    <div className="photo-framing">
-    <p className="photo-framing-intro" id="photo-framing-help">{logo?'Fit Logo keeps the whole image visible. Use Fill Circle or drag and zoom to frame it the way you want.':'Drag or zoom to position the face inside the dotted circle. The square stays visible while you edit; the circle shows what will appear after saving.'}</p>
+    <p className={logo?"sr-only":"photo-framing-intro"} id="photo-framing-help">{logo?'Fit Logo keeps the whole image visible. Use Fill Circle or drag and zoom to frame it the way you want.':'Drag or zoom to position the face inside the dotted circle. The square stays visible while you edit; the circle shows what will appear after saving.'}</p>
     <div className="photo-framing-stage"><div className="photo-framing-frame">
      <canvas ref={preview} width={size} height={size} role="img" aria-label={logo?"Round Company Logo Preview":"Square photo preview"} aria-describedby="photo-framing-help" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}/>
      {!logo&&<span className="photo-avatar-guide" aria-hidden="true"/>}
