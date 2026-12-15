@@ -9,7 +9,7 @@ import {recurringTrialAutoPayPrice} from './trial-autopay-pricing';
 
 const plan=z.enum(['STARTER','GROWTH','ENTERPRISE']);
 const cycle=z.enum(['MONTHLY','YEARLY']);
-const choices=z.object({selectedPlan:plan,cycle});
+const choices=z.object({selectedPlan:plan,cycle,checkoutChannel:z.literal('RAZORPAY_REGISTRATION_LINK').optional()});
 const state=z.discriminatedUnion('state',[
   z.object({state:z.literal('CHOOSE_PLAN')}),
   choices.extend({state:z.literal('SETUP_AUTOPAY')}),
@@ -51,7 +51,7 @@ export function readTrialOnboarding(profile:unknown):TrialOnboarding|null {
   if(!parsed.success)return {state:'CHOOSE_PLAN'};
   const progress=parsed.data;
   if(metadata.trialAutoPayRequired===true&&(progress.state==='TRIAL_BILL'||progress.state==='WELCOME'||progress.state==='COMPLETE')){
-    const receipt=object(metadata.trialAutoPaySandbox),selection={selectedPlan:progress.selectedPlan,cycle:progress.cycle};
+    const receipt=object(metadata.trialAutoPaySandbox),selection={selectedPlan:progress.selectedPlan,cycle:progress.cycle,...(progress.checkoutChannel?{checkoutChannel:progress.checkoutChannel}:{})};
     if(receipt.state!=='VERIFIED'||receipt.plan!==progress.selectedPlan||receipt.cycle!==progress.cycle||!readTrialBill(profile))
       return {...selection,state:'SETUP_AUTOPAY'};
     if(progress.state!=='TRIAL_BILL'&&progress.trialBillAcknowledged!==true)
@@ -101,7 +101,7 @@ export async function assertFreshTrialOwner(tx:Prisma.TransactionClient,ctx:Cont
     requireTrialOwner({...ctx,user:session.user},profile);
 }
 
-export async function updateTrialOnboarding(db:Database,ctx:Context,body:unknown,autopaySandbox=false){
+export async function updateTrialOnboarding(db:Database,ctx:Context,body:unknown,autopaySandbox=false,hostedFixture=false){
   const tenantId=tenant(ctx),input=action.parse(body);
   return db.$transaction(async tx=>{
     await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tenantId}::uuid FOR UPDATE`;
@@ -126,7 +126,7 @@ export async function updateTrialOnboarding(db:Database,ctx:Context,body:unknown
       const requiresAutoPay=autopaySandbox&&current.state==='CHOOSE_PLAN';
       if(requiresAutoPay&&(company.currency!=='INR'||await recurringTrialAutoPayPrice(tx,input.plan,input.cycle)===null))
         throw new ConflictException('This plan and billing cycle are not eligible for UPI AutoPay at the tax-inclusive price. Choose another plan or cycle.');
-      next={state:requiresAutoPay?'SETUP_AUTOPAY':'WELCOME',selectedPlan:input.plan,cycle:input.cycle};
+      next={state:requiresAutoPay?'SETUP_AUTOPAY':'WELCOME',selectedPlan:input.plan,cycle:input.cycle,...(requiresAutoPay&&hostedFixture?{checkoutChannel:'RAZORPAY_REGISTRATION_LINK' as const}:{})};
       if(current.state==='WELCOME'&&current.selectedPlan===input.plan&&current.cycle===input.cycle)return {trialOnboarding:current};
     }else if(input.action==='ACK_TRIAL_BILL'){
       if(!trialBill||(current.state!=='TRIAL_BILL'&&current.state!=='WELCOME'&&current.state!=='COMPLETE'))
