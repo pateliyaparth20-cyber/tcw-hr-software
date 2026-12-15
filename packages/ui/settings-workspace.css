@@ -21,3 +21,5 @@
 .settings-company .company-summary-logo-actions>.company-logo-remove{color:#bc7b86!important;border-color:#eddee3!important}
 .settings-company .saved-note{display:inline-flex;align-items:center;max-width:100%;border-radius:999px!important;padding:9px 16px!important;line-height:1.6;font-size:11px;margin:14px 0 0!important}
 @media(max-width:760px){.settings-company .company-summary-logo-actions{gap:12px!important}.settings-company .company-summary-logo-actions>.btn{padding:10px 16px!important;min-height:44px!important}}
+
+.settings-company .sw-save-controls{justify-content:flex-end}
