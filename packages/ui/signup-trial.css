@@ -1,0 +1,18 @@
+/* Signup plan card, scoped to the current registration form. */
+.entry-form .signup-trial{
+ display:grid;gap:12px;min-width:0;padding:14px 15px;background:#faf8fd;
+ border:1px solid #e7e0ee;border-radius:16px
+}
+.signup-trial-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.signup-trial-heading h3{margin:0;flex:1 1 auto}
+html body .auth-welcome .signup-trial-heading h3 label{font-size:.95rem;font-weight:700;color:#302442}
+.signup-trial-icon{display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:11px;background:#eee6fa;color:#6a35b9}
+.signup-trial-duration{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#604581;font-size:.78rem;font-weight:650}
+.signup-trial-duration svg,.signup-trial-picker svg,.signup-create-action p svg{flex:none;color:#7040b6}
+.signup-trial-picker{position:relative;min-width:0}
+.entry-form .signup-trial-picker select{display:block;width:100%;appearance:none;padding-inline:13px 38px;margin:0;cursor:pointer}
+.signup-trial-picker>svg{position:absolute;inset-inline-end:13px;top:50%;transform:translateY(-50%);pointer-events:none}
+.signup-create-action{display:grid;justify-items:center;gap:9px}
+.signup-create-action .entry-submit{width:100%}
+.signup-create-action p{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:0;color:#61546d;text-align:center;line-height:1.5;font-size:.8rem}
+.signup-create-action p svg{margin-top:2px}
