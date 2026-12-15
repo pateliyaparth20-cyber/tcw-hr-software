@@ -9,6 +9,23 @@ import {audit,tenant,type Context} from './context';
 import {assertFreshTrialOwner,readTrialOnboarding,readTrialBill,requireTrialOwner} from './trial-onboarding';
 
 const authorizationAmount=200,trialSeconds=72*60*60,checkoutSeconds=15*60;
+// Do not wire the generic gateway here. Neither a subscription add-on nor a
+// normal one-time order is proof of the total UPI authorization debit.
+const liveReadiness={
+  status:'BLOCKED' as const,
+  code:'RAZORPAY_TRIAL_CONTRACT_UNVERIFIED' as const,
+  requiredAuthorizationAmount:authorizationAmount,
+  currency:'INR' as const,
+  minimumRecurringDelayHours:trialSeconds/3600,
+  alternateCheckoutAllowed:false,
+  blockers:[
+    'EXACT_UPI_AUTHORIZATION_TOTAL_UNVERIFIED',
+    'MERCHANT_UPI_CAPABILITY_UNVERIFIED',
+    'PROVIDER_FIRST_RECURRING_CHARGE_WINDOW_UNVERIFIED',
+    'MANDATE_CANCELLATION_AND_NO_FURTHER_DEBITS_UNVERIFIED',
+  ] as const,
+};
+const liveUnavailableMessage='Exact ₹2 UPI setup has not been verified in Razorpay Test Mode. This checkout will not charge you or switch to another payment method.';
 const paymentId=z.string().regex(/^pay_[a-zA-Z0-9]{6,60}$/);
 const subscriptionId=z.string().regex(/^sub_[a-zA-Z0-9]{6,60}$/);
 const invoiceId=z.string().regex(/^inv_[a-zA-Z0-9]{6,60}$/);
@@ -74,7 +91,7 @@ export class TrialAutoPaySandbox{
     requireTrialOwner(ctx,ctx.companyProfile);
     const trialOnboarding=readTrialOnboarding(ctx.companyProfile);
     if(!trialOnboarding)throw new NotFoundException('Trial setup is not required for this workspace.');
-    const common={simulation:true,trialOnboarding};
+    const common={simulation:true,trialOnboarding,liveReadiness};
     if(!this.available()||trialOnboarding.state!=='SETUP_AUTOPAY')
       return {...common,available:false,reason:'TEST_MODE_NOT_VERIFIED'};
     const attempt=stored(ctx.companyProfile);
@@ -86,7 +103,7 @@ export class TrialAutoPaySandbox{
   }
   async update(ctx:Context,body:unknown){
     const tenantId=tenant(ctx),input=actionSchema.parse(body),provider=this.provider;
-    if(!this.available()||!provider)throw new ServiceUnavailableException('Exact ₹2 UPI setup has not been verified in Razorpay Test Mode.');
+    if(!this.available()||!provider)throw new ServiceUnavailableException(liveUnavailableMessage);
     const now=()=>Math.floor(this.clock()/1000);
     const lock=async<T>(run:(tx:Prisma.TransactionClient,company:{profile:Prisma.JsonValue;currency:string})=>Promise<T>)=>this.db.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM tenants WHERE id=${tenantId}::uuid FOR UPDATE`;

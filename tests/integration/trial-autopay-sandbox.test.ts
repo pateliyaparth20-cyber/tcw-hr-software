@@ -42,7 +42,17 @@ test('trial AutoPay simulation rejects real/unverified checkout and unlocks only
     await db.plan.update({where:{id:starter.id},data:{monthlyPrice:starter.monthlyPrice}});
     const picked=await tenant.call(api,'subscription/trial-onboarding',selection) as {trialOnboarding:{state:string;selectedPlan:string;cycle:string}};
     assert.deepEqual(picked.trialOnboarding,{state:'SETUP_AUTOPAY',selectedPlan:'STARTER',cycle:'MONTHLY'});
-    assert.deepEqual(await tenant.call(api,'subscription/trial-autopay'),{available:false,simulation:true,reason:'TEST_MODE_NOT_VERIFIED',trialOnboarding:picked.trialOnboarding});
+    const unavailable=await tenant.call(api,'subscription/trial-autopay') as {
+      available:boolean;simulation:boolean;reason:string;trialOnboarding:unknown;liveReadiness:unknown;
+    };
+    assert.equal(unavailable.available,false);assert.equal(unavailable.simulation,true);assert.equal(unavailable.reason,'TEST_MODE_NOT_VERIFIED');
+    assert.deepEqual(unavailable.trialOnboarding,picked.trialOnboarding);
+    assert.deepEqual(unavailable.liveReadiness,{
+      status:'BLOCKED',code:'RAZORPAY_TRIAL_CONTRACT_UNVERIFIED',requiredAuthorizationAmount:200,currency:'INR',
+      minimumRecurringDelayHours:72,alternateCheckoutAllowed:false,
+      blockers:['EXACT_UPI_AUTHORIZATION_TOTAL_UNVERIFIED','MERCHANT_UPI_CAPABILITY_UNVERIFIED',
+        'PROVIDER_FIRST_RECURRING_CHARGE_WINDOW_UNVERIFIED','MANDATE_CANCELLATION_AND_NO_FURTHER_DEBITS_UNVERIFIED'],
+    });
     const create={action:'CREATE',requestKey:randomUUID(),consent:true,expectedRecurringAmount:295882};
     await assert.rejects(tenant.call(api,'subscription/trial-autopay',create),/has not been verified/);
     await assert.rejects(tenant.call(api,'subscription/trial-onboarding',{action:'ENTER_WORKSPACE'}),/Verify the ₹2/);
@@ -81,7 +91,20 @@ test('trial AutoPay simulation rejects real/unverified checkout and unlocks only
     await assert.rejects(tenant.call(api,'subscription/trial-autopay',create),/has not been verified/);
     assert.equal(creations,0);
     process.env.NODE_ENV='test';
-    const preview=await tenant.call(api,'subscription/trial-autopay') as {available:boolean;recurringAmount:number;authorizationAmount:number;currency:string};
+    for(const mode of ['TEST','LIVE']){
+      // A test key or generic Razorpay mode cannot enable this path.
+      api.trialAutoPay=new TrialAutoPaySandbox(db,{...provider,mode} as unknown as SimulatedTrialAutoPayProvider,()=>time);
+      const status=await tenant.call(api,'subscription/trial-autopay') as typeof unavailable;
+      assert.equal(status.available,false);
+      assert.deepEqual(status.liveReadiness,unavailable.liveReadiness);
+      await assert.rejects(tenant.call(api,'subscription/trial-autopay',create),/will not charge you or switch/);
+      assert.equal(creations,0);
+      const profile=(await db.tenant.findUniqueOrThrow({where:{id:tenant.company.id},select:{profile:true}})).profile as Record<string,unknown>;
+      assert.equal(profile.trialAutoPaySandbox,undefined);
+    }
+    api.trialAutoPay=new TrialAutoPaySandbox(db,provider,()=>time);
+    const preview=await tenant.call(api,'subscription/trial-autopay') as {available:boolean;recurringAmount:number;authorizationAmount:number;currency:string;liveReadiness:unknown};
+    assert.deepEqual(preview.liveReadiness,unavailable.liveReadiness);
     assert.equal(preview.available,true);assert.equal(preview.recurringAmount,294882);assert.equal(preview.authorizationAmount,200);assert.equal(preview.currency,'INR');
     await assert.rejects(tenant.call(api,'subscription/trial-autopay',{...create,expectedRecurringAmount:preview.recurringAmount+1}),/Refresh the disclosed price/);
     assert.equal(creations,0);
