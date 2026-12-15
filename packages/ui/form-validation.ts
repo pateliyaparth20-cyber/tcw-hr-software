@@ -7,7 +7,7 @@ function fieldsIn(form:HTMLFormElement){
     .filter(field=>!field.disabled&&field.type!=='hidden');
 }
 
-function controlKey(field:FieldControl){return field.id.startsWith('field-')?field.id.slice(6):field.name;}
+function controlKey(field:FieldControl){return field.id.startsWith('field-')?field.id.slice(6):(field.name||field.id);}
 
 export function visibleFieldErrors(form:HTMLFormElement,error:unknown){
   if(!(error instanceof FieldValidationError))return {};
@@ -57,8 +57,13 @@ function putInlineError(field:FieldControl,message:string){
   node.className='field-validation-message';
   node.setAttribute('role','alert');
   node.textContent=message;
-  const wrapper=field.closest('label')??field;
-  if(wrapper===field)field.insertAdjacentElement('afterend',node);else wrapper.append(node);
+  const wrapper=field.closest('.signup-contact-field')??field.closest('label');
+  if(wrapper?.classList.contains('entry-terms-check'))wrapper.insertAdjacentElement('afterend',node);
+  else if(wrapper)wrapper.append(node);
+  else {
+    const control=field.closest('.entry-field-control,.entry-password-control,.password-field');
+    (control??field).insertAdjacentElement('afterend',node);
+  }
   const invalid=field.getAttribute('aria-invalid'),describedBy=field.getAttribute('aria-describedby');
   inlineMessages.set(field,{node,invalid,describedBy});
   field.setAttribute('aria-invalid','true');
