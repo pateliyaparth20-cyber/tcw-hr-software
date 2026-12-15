@@ -44,7 +44,7 @@ html body .navigation-design .org-records-refined .org-list tbody tr:hover {back
 .org-records-refined .org-action {min-width:36px;min-height:36px;background:transparent;box-shadow:none}
 .org-records-refined .org-action:hover {background:transparent;color:#6328bf;border-color:#c9b8e3}
 .org-records-refined .org-action.org-delete:hover {background:transparent;color:#b42335;border-color:#e3a8af}
-.org-records-refined[data-directory="departments"] .org-list table {min-width:0;width:100%;table-layout:fixed}
+html body .navigation-design .org-records-refined[data-directory="departments"] .table-scroll table {min-width:0!important;width:100%!important;max-width:100%;table-layout:fixed}
 .org-records-refined[data-directory="departments"] .org-list .col-code {width:24%}
 .org-records-refined[data-directory="departments"] .org-list .col-actions {width:112px}
 @media(max-width:650px){
