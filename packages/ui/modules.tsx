@@ -15,14 +15,14 @@ import {AttendanceMachineCatalogModal,DeviceNativeSetupModal,DevicePunchModal,De
 export {AttendanceMachineCatalogModal,DeviceNativeSetupModal,DevicePunchModal,DeviceMappingModal,DeviceLogModal} from './device-tools';
 
 const inferDeviceFromSerial=(serial:string)=>{const s=serial.trim().toUpperCase();if(!s)return null;const rules=[{test:/^(BM|BIO|SPEEDFACE)/,vendor:'BIOMAX',model:'SpeedFace 5SE Lite',connectionMode:'NATIVE_PUSH',port:4370},{test:/^(ZK|ZKT|SF|ICLOCK)/,vendor:'ZKTECO',model:'Generic ZKTeco PUSH compatible',connectionMode:'NATIVE_PUSH',port:4370},{test:/^(ESSL|K30|X990|MB160|F22)/,vendor:'ESSL',model:'eSSL biometric terminal',connectionMode:'LAN_PULL',port:4370},{test:/^(HIK|DS-K1)/,vendor:'HIKVISION',model:'Hikvision attendance terminal',connectionMode:'LAN_PULL',port:80},{test:/^(CP|CPPLUS)/,vendor:'CPPLUS',model:'CP Plus attendance terminal',connectionMode:'LAN_PULL',port:80},{test:/^(DAHUA|ASI)/,vendor:'DAHUA',model:'Dahua attendance terminal',connectionMode:'LAN_PULL',port:80},{test:/^(ANVIZ|FACEDEEP|EP300)/,vendor:'ANVIZ',model:'Anviz attendance terminal',connectionMode:'CLOUD_PUSH',port:5010}];const r=rules.find(x=>x.test.test(s));return r?{name:`${r.vendor} Attendance Device`,vendor:r.vendor,model:r.model,serialNumber:serial.trim(),connectionMode:r.connectionMode,port:r.port,timezone:'Asia/Kolkata'}:{name:'Attendance Device',vendor:'GENERIC',model:'Other / Custom model',serialNumber:serial.trim(),connectionMode:'MIDDLEWARE',port:5005,timezone:'Asia/Kolkata'}};
-function DeleteCompanyDialog({company,onClose,onDelete}:{company:Row;onClose:()=>void;onDelete:()=>Promise<void>}){
+function DeleteCompanyDialog({company,onClose,onDelete}:{company:Row;onClose:()=>void;onDelete:(confirmation:string)=>Promise<void>}){
  const [confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const code=String(company.code??'');
  async function submit(event:React.FormEvent){
   event.preventDefault();
   if(busy||!code||confirmation.trim().toUpperCase()!==code.toUpperCase())return;
   setBusy(true);setError('');
-  try{await onDelete();}
+  try{await onDelete(confirmation.trim());}
   catch(failure){setError(failure instanceof Error?failure.message:'Unable to delete the company.');}
   finally{setBusy(false);}
  }
@@ -62,9 +62,11 @@ export function ModulePage({name}:{name:string}){
  const companies=useData('platform/companies',session.user.scope==='PLATFORM'&&can('tenants'));
  const lookups:Record<string,Row[]>={employeeId:employees.data?.items??[],managerId:employees.data?.items??[],departmentId:departments.data?.items??[],leaveTypeId:leaveTypes.data?.items??[],jobId:jobs.data?.items??[],tenantId:companies.data?.items??[]};
  const label=(key:string,value:any)=>{const r=lookups[key]?.find(r=>r.id===value);return r?r.firstName?`${r.firstName} ${r.lastName}`:r.name??r.title:value?'Record '+String(value).slice(0,8):'—';};
- const raw:Row[]=query.data?.items??[];
+ const [deletedCompanies,setDeletedCompanies]=useState<Set<string>>(()=>new Set());
+ const allRows:Row[]=query.data?.items??[];
+ const raw=name==='companies'?allRows.filter(row=>!deletedCompanies.has(row.id)):allRows;
  const rows:Row[]=raw;
- const total=query.data?.total??raw.length;
+ const total=Math.max(0,(query.data?.total??allRows.length)-(allRows.length-raw.length));
  const options=[...new Set([...(name==='companies'?['TRIAL','ACTIVE','SUSPENDED','EXPIRED','ARCHIVED']:[]),...(cfg.fields.find(f=>f.key==='status'||f.key==='stage')?.options??[]),...raw.map((r:Row)=>r.status??r.stage).filter(Boolean)])] as string[];
  useEffect(()=>{if(query.data&&!query.isFetching&&paginated)setPage(current=>Math.min(current,Math.max(1,Math.ceil(total/25))))},[query.data,query.isFetching,paginated,total]);
  const exportQuery=name==='employees'?new URLSearchParams({q:search,status:filter}).toString():'';
@@ -135,7 +137,7 @@ export function ModulePage({name}:{name:string}){
  {devicePunch&&<DevicePunchModal device={devicePunch} onClose={()=>setDevicePunch(null)}/>}
  {deviceMap&&<DeviceMappingModal device={deviceMap} onClose={()=>setDeviceMap(null)}/>}
  {deviceLog&&<DeviceLogModal device={deviceLog} onClose={()=>setDeviceLog(null)}/>}
- {remove&&name==='companies'&&<DeleteCompanyDialog company={remove} onClose={()=>setRemove(null)} onDelete={async()=>{await mutate(`${endpoint}/${remove.id}`,'DELETE');setRemove(null)}}/>}
+ {remove&&name==='companies'&&<DeleteCompanyDialog company={remove} onClose={()=>setRemove(null)} onDelete={async confirmation=>{const deletedId=remove.id;await mutate(`${endpoint}/${deletedId}`,'DELETE',{confirmation});setDeletedCompanies(ids=>new Set(ids).add(deletedId));setRemove(null)}}/>}
  {remove&&name!=='companies'&&<Confirm title={name==='employees'?'Delete employee permanently?':name==='invoices'?'Delete invoice?':'Delete '+cfg.singular+'?'} description={name==='employees'?'This deactivates the employee, removes linked login accounts, and deletes operational records including daily attendance, leave, goals, expenses, travel and document records. Raw punches and historical payroll are retained. Assigned assets become available. Operational deletions cannot be undone.':name==='invoices'?'This permanently deletes this unpaid invoice. Invoices with recorded payments cannot be deleted.':'This will permanently remove the record. Referenced records cannot be removed.'} onClose={()=>setRemove(null)} onConfirm={()=>mutate(`${endpoint}/${remove.id}`,'DELETE')}/>}
  {review&&<Modal title={(review.decision==='APPROVED'?'Approve':'Reject')+' request'} onClose={()=>setReview(null)}><RecordForm fields={[{key:'note',label:'Review note',type:'textarea',required:false}]} onCancel={()=>setReview(null)} onSave={async body=>{await mutate(`${endpoint}/${review.row.id}/review`,'POST',{...body,decision:review.decision});setReview(null)}} submit={review.decision==='APPROVED'?'Approve request':'Reject request'}/></Modal>}
  {exit&&<Modal title="Review offboarding" onClose={()=>setExit(null)}><RecordForm fields={[{key:'status',label:'Next step',type:'select',required:true,options:exit.status==='REQUESTED'?['APPROVED','REJECTED']:exit.status==='APPROVED'?['CLEARANCE']:['CLEARANCE','COMPLETED']},{key:'assetCleared',label:'Assets cleared',type:'checkbox'},{key:'payrollCleared',label:'Payroll cleared',type:'checkbox'}]} initial={exit} onCancel={()=>setExit(null)} onSave={async body=>{await mutate(`exit/${exit.id}/review`,'POST',body);setExit(null)}}/></Modal>}
