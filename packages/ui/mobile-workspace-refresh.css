@@ -1,0 +1,279 @@
+/* Phone layout shared by the existing TCW portals. The desktop styles and app behaviour stay intact. */
+@media (max-width: 768px) {
+ :root {
+  --phone-purple:#4e22ad;
+  --phone-accent:#5834bd;
+  --phone-ink:#20193b;
+  --phone-muted:#5f576e;
+  --phone-line:#e8e3f3;
+  --phone-page:#f7f5fc;
+  --phone-wash:#f1ebfe;
+  --phone-radius:18px;
+  --phone-hero:linear-gradient(144deg,#28216c 0%,#40209d 52%,#632ac8 100%);
+  --phone-card:linear-gradient(140deg,#45249c 0%,#7440d9 100%);
+ }
+ html body .navigation-design {
+  --workspace-heading-ink:var(--phone-ink);
+  --workspace-secondary-ink:var(--phone-muted);
+  --workspace-panel-border:var(--phone-line);
+  --workspace-panel-radius:var(--phone-radius);
+  --workspace-panel-shadow:none;
+  --workspace-header-surface:#fff;
+  --workspace-control-radius:12px;
+  --workspace-heading-size:clamp(1.4rem,5.5vw,1.8rem);
+  --workspace-header-padding:16px;
+ }
+ html body .navigation-design :is(.workspace-main,.employee-app-main) {
+  background:var(--phone-page)!important;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  min-width:0;
+  scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom));
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) {
+  color:#fff!important;
+  background:var(--phone-hero)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) :is(.concept-mobile-brand,.studio-mobile-brand,.employee-app-brand,.breadcrumb) {
+  color:#fff!important;
+  min-width:0;
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) :is(.studio-mobile-brand,.employee-app-brand,.breadcrumb) :is(strong,small) {color:#fff!important}
+ html body .navigation-design :is(.topbar,.employee-app-header) :is(.mobile-toggle,.notification-button,.employee-header-icon,.employee-header-avatar,.header-avatar,.studio-mobile-search,.studio-search-trigger,.studio-module-search) {
+  min-width:44px;min-height:44px;
+  color:#fff!important;background:#ffffff19!important;
+  border-color:#ffffff4a!important;
+  box-shadow:none!important;
+  border-radius:14px!important;
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) :is(.header-avatar,.employee-header-avatar)>.avatar {
+  width:34px;height:34px;border:1px solid #ffffff77!important;
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) .workspace-logo-ring {
+  flex-shrink:0;width:42px!important;height:42px!important;
+  border-color:#ffffff42!important;background:#fff!important;
+ }
+ html body .navigation-design :is(.topbar,.employee-app-header) :is(.employee-profile-popover,.notification-popover) {color:var(--phone-ink)!important}
+ html body .navigation-design .workspace-fab-dock {
+  left:0!important;right:0!important;bottom:0!important;
+  grid-template-columns:minmax(0,2fr) minmax(47px,1fr) minmax(0,2fr)!important;
+  align-items:center;
+  background:#fff!important;border:0!important;border-top:1px solid var(--phone-line)!important;
+  border-radius:18px 18px 0 0!important;
+  min-height:64px!important;
+  padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important;
+  box-shadow:0 -3px 14px #25144910!important;
+ }
+ html body .navigation-design .workspace-fab-dock::before,html body .navigation-design .workspace-fab-dock::after {content:none!important}
+ html body .navigation-design .workspace-fab-dock .dock-side {align-items:stretch!important;gap:0!important}
+ html body .navigation-design .workspace-fab-dock :is(.dock-link,.dock-fab) {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  min-width:0!important;
+  min-height:50px!important;
+  padding:4px 1px!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  font-size:10px!important;
+  font-weight:650!important;
+  line-height:1.22!important;
+  color:var(--phone-muted)!important;
+  text-align:center;
+ }
+ html body .navigation-design .workspace-fab-dock .dock-fab {
+  position:static!important;
+  align-self:center!important;
+  width:100%!important;height:auto!important;margin:0!important;
+  transform:none!important;
+ }
+ html body .navigation-design .workspace-fab-dock .dock-fab span {display:block!important}
+ html body .navigation-design .workspace-fab-dock .dock-fab svg {width:26px;height:26px;padding:3px;border-radius:9px;background:var(--phone-wash);color:var(--phone-purple)}
+ html body .navigation-design .workspace-fab-dock .dock-link.active {color:var(--phone-purple)!important;font-weight:800!important}
+ html body .navigation-design .workspace-fab-dock .dock-link.active svg {stroke-width:2.55}
+ html body .navigation-design .employee-more-sheet {bottom:calc(64px + env(safe-area-inset-bottom))!important}
+ html body .navigation-design .tcw-agent-fab {bottom:calc(78px + env(safe-area-inset-bottom))!important}
+ html body .navigation-design :is(.workspace-main,.employee-app-main) :is(.page-stage,.employee-page-stage) {min-width:0;max-width:100%}
+ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.page-title,.panel,.record-card,.ov-panel,.employee-home-card) {
+  border-color:var(--phone-line)!important;
+  border-radius:var(--phone-radius)!important;
+  box-shadow:none!important;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title {background:#fff!important;margin-block-end:14px}
+ html body .navigation-design :is(.page-stage,.employee-page-stage) .page-title :is(h1,p) {overflow-wrap:anywhere}
+ html body .navigation-design :is(.page-stage,.employee-page-stage) .btn:not(.small) {min-height:44px}
+ html body .navigation-design :is(.page-stage,.employee-page-stage) .btn.primary {
+  background:var(--phone-accent)!important;border-color:var(--phone-accent)!important;color:#fff!important;box-shadow:none!important;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.field label,.field>span,.form-label) {color:var(--phone-muted)}
+ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.field,.field>*,.toolbar,.title-actions,.form-grid) {
+  min-width:0;max-width:100%;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.table-scroll,.table-wrap,.data-table-scroll,.grid-scroll) {
+  max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+ }
+ html body .navigation-design :is(.page-stage,.employee-page-stage) :is(input,textarea,select):focus-visible,
+ html body .navigation-design :is(.dock-link,.dock-fab):focus-visible {
+  outline:2px solid var(--phone-accent)!important;
+  outline-offset:2px;
+  box-shadow:none!important;
+ }
+ html body :is(.modal,.confirm-modal,.drawer) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {font-size:16px}
+ html body :is(.modal,.drawer) .form-footer {gap:8px;flex-wrap:wrap}
+ html body :is(.modal,.drawer) .form-footer .btn {min-height:44px}
+ html body .entry-main .entry-card {max-width:540px;width:100%;margin-inline:auto}
+ html body .entry-main .entry-mobile-brand {
+  align-items:center;
+  padding:14px 15px!important;
+  border-radius:16px!important;
+  background:var(--phone-hero)!important;
+  color:#fff!important;
+  box-shadow:none!important;
+ }
+ html body .entry-main .entry-mobile-brand :is(strong,small) {color:#fff!important}
+ html body .entry-main .entry-mobile-brand .entry-logo {background:#fff!important;border-radius:12px!important}
+ html body .entry-main .entry-form :is(input:not([type=checkbox]):not([type=radio]),select) {font-size:16px}
+ html body .entry-main .entry-form :is(input,select):focus-visible {outline:2px solid var(--phone-accent);outline-offset:1px;box-shadow:none!important}
+ html body .entry-main .entry-form .btn.primary {background:var(--phone-accent)!important;box-shadow:none!important}
+ /* Opening sections use the reference's dark violet headline, luminous key card and quiet white surfaces. */
+ html body .navigation-design .hr-overview .an-page-head,
+ html body .navigation-design .employee-home-dashboard .employee-home-hero,
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-unified-hero {
+  background:var(--phone-hero)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:none!important;
+  border-radius:0 0 24px 24px!important;
+  padding:16px!important;
+ }
+ html body .navigation-design .hr-overview .an-page-head :is(h1,.an-page-intro>p),
+ html body .navigation-design .employee-home-dashboard .employee-home-hero :is(h1,p,.employee-home-person>div>span),
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-unified-hero :is(.mobile-unified-brand-copy>strong,.mobile-unified-brand-copy>small,.mobile-unified-user>div>strong,.mobile-unified-user>div>small,.mobile-unified-user>div>span) {
+  color:#fff!important;
+ }
+ html body .navigation-design .hr-overview .an-page-head :is(button,select) {
+  color:var(--phone-ink)!important;background:#fff!important;border-color:#ffffff70!important;box-shadow:none!important;
+ }
+ html body .navigation-design .hr-overview .an-page-head :is(button,select):focus-visible {outline-color:#fff}
+ html body .navigation-design .hr-overview .ov-metrics {gap:9px!important}
+ html body .navigation-design .hr-overview .dashboard-metric:first-child,
+ html body .navigation-design .employee-home-dashboard .employee-work-status,
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-business-banner {
+  background:var(--phone-card)!important;color:#fff!important;
+  border:0!important;border-radius:var(--phone-radius)!important;box-shadow:none!important;
+ }
+ html body .navigation-design .hr-overview .dashboard-metric:first-child :is(strong,small,span),
+ html body .navigation-design .employee-home-dashboard .employee-work-status :is(.employee-work-status-main strong,.employee-work-status-main small,.employee-work-status-main em),
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-business-banner :is(strong,small,svg) {color:#fff!important}
+ html body .navigation-design .hr-overview .dashboard-metric:first-child svg {color:var(--phone-purple)!important}
+ html body .navigation-design .employee-home-dashboard .employee-work-status :is(.btn.primary,.btn.secondary) {
+  background:#fff!important;color:var(--phone-purple)!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ html body .navigation-design .employee-home-dashboard .employee-work-status .btn:disabled {opacity:.82;color:#50496a!important}
+ html body .navigation-design .employee-home-dashboard .employee-home-quick>a,
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-quick-action {
+  background:#fff!important;border:1px solid var(--phone-line)!important;border-radius:16px!important;box-shadow:none!important;
+ }
+ html body .navigation-design .employee-home-dashboard .employee-home-quick>a>span,
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-quick-icon {
+  background:var(--phone-wash)!important;color:var(--phone-purple)!important;
+ }
+ html body .navigation-design .employee-home-dashboard .employee-home-quick :is(strong,small) {white-space:normal;overflow-wrap:anywhere}
+ html body .navigation-design .employee-home-dashboard .employee-home-quick {gap:9px}
+ html body .navigation-design.platform-shell .platform-mobile-dashboard .mobile-quick-grid {gap:9px!important}
+ html body .navigation-design .notification-popup,html body .navigation-design .startup-notification-popup {bottom:calc(80px + env(safe-area-inset-bottom))!important}
+}
+.phone-quick-launch,.dock-quick-label {display:none}
+@media (max-width:768px) {
+ html body .navigation-design .phone-quick-launch {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(62px,1fr));
+  gap:5px;
+  padding:8px 5px;
+  margin:0 0 15px;
+  background:#fff;
+  border:1px solid var(--phone-line);
+  border-radius:var(--phone-radius);
+ }
+ .phone-quick-launch>a {
+  display:flex;min-width:0;min-height:64px;padding:4px 0;gap:6px;
+  flex-direction:column;align-items:center;justify-content:center;
+  color:var(--phone-ink);text-decoration:none;text-align:center;
+  font-size:11px;font-weight:750;line-height:1.25;
+ }
+ .phone-quick-launch>a>span:first-child {
+  display:grid;place-items:center;width:36px;height:36px;border-radius:13px;
+  color:var(--phone-purple);background:var(--phone-wash);
+ }
+ .phone-quick-launch>a>span:last-child {overflow-wrap:anywhere}
+ .phone-quick-launch>a:focus-visible {outline:2px solid var(--phone-accent);outline-offset:-1px}
+ html body .navigation-design .hr-overview .an-page-head .an-period {color:var(--phone-ink)!important;background:#fff!important;border-color:transparent!important}
+ html body .navigation-design .hr-overview .an-page-head .an-export {color:var(--phone-ink)!important;background:#fff!important;border-color:transparent!important}
+ html body .navigation-design .hr-overview:has(.phone-quick-launch) .ov-panel:has(.ov-shortcut-grid) {display:none}
+}
+@media (max-width:768px) {
+ html body .navigation-design .studio-overview .studio-overview-head {
+  padding:16px!important;
+  background:var(--phone-hero)!important;color:#fff!important;
+  border-color:transparent!important;border-radius:0 0 24px 24px!important;box-shadow:none!important;
+ }
+ html body .navigation-design .studio-overview .studio-overview-head :is(h1,p,.studio-kicker) {color:#fff!important}
+ html body .navigation-design .studio-overview .studio-overview-head :is(.btn.secondary,.studio-inline-link) {
+  background:#fff!important;color:var(--phone-purple)!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ html body .navigation-design .studio-overview .studio-metric:first-child {
+  background:var(--phone-card)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:none!important;
+ }
+ html body .navigation-design .studio-overview .studio-metric:first-child :is(strong,small,span) {color:#fff!important}
+ html body .navigation-design .studio-overview .studio-metric:first-child svg {color:var(--phone-purple)!important}
+ html body .navigation-design .studio-overview :is(.studio-panel,.studio-metric) {
+  border-radius:var(--phone-radius)!important;box-shadow:none!important;
+ }
+}
+@media (max-width:768px) {
+ html body .navigation-design .hr-overview .an-page-head .an-page-intro {
+  color:#fff!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;
+ }
+ html body .navigation-design .hr-overview .an-page-head .an-page-intro h1 {
+  color:#fff!important;text-shadow:none!important;font-size:clamp(1.5rem,6vw,1.85rem)!important;
+ }
+ html body .navigation-design .hr-overview .an-page-head .an-page-intro p {color:#f4ecff!important;font-size:.85rem!important}
+ html body .platform-shell.platform-studio.navigation-design .main-shell>.topbar {
+  background:var(--phone-hero)!important;border-color:transparent!important;box-shadow:none!important;color:white!important;
+ }
+ html body .platform-shell.platform-studio.navigation-design .main-shell>.topbar :is(.studio-mobile-brand,.studio-mobile-brand small,.mobile-toggle,.studio-module-search,.header-avatar) {
+  color:white!important;
+ }
+ html body .platform-shell.platform-studio.navigation-design .main-shell>.topbar :is(.studio-module-search,.mobile-toggle,.header-avatar) {
+  background:#ffffff19!important;border-color:#ffffff4a!important;box-shadow:none!important;
+ }
+ html body .platform-shell.platform-studio.navigation-design .workspace-fab-dock .dock-fab {
+  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+ }
+ html body .platform-shell.platform-studio.navigation-design .studio-overview .studio-metric:first-child svg {color:white!important}
+}
+@media (max-width:768px) {
+ html body .navigation-design :is(.sidebar.open,.employee-more-sheet) {
+  background:#fff!important;border:1px solid var(--phone-line)!important;box-shadow:none!important;
+ }
+ html body .navigation-design .sidebar.open .brand {
+  background:var(--phone-hero)!important;color:#fff!important;border-bottom-color:transparent!important;
+ }
+ html body .navigation-design .sidebar.open .brand :is(strong,small) {color:#fff!important}
+ html body .navigation-design .sidebar.open :is(.nav-item,.account>a),html body .navigation-design .employee-more-links> :is(a,button) {
+  min-height:44px;border-radius:12px;
+ }
+ html body .navigation-design .employee-more-links>[aria-current=page] {
+  color:var(--phone-purple)!important;background:var(--phone-wash)!important;box-shadow:none!important;
+ }
+ html body .navigation-quick-grid {gap:9px!important;padding:0!important}
+ html body .navigation-quick-grid>a {
+  min-height:58px!important;padding:10px!important;border-radius:14px!important;
+  background:#fff!important;border-color:var(--phone-line)!important;box-shadow:none!important;
+ }
+ html body .navigation-quick-grid>a>span {width:38px!important;height:38px!important;background:var(--phone-wash)!important;color:var(--phone-purple)!important}
+}
