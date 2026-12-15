@@ -1,6 +1,6 @@
 import {planAllowsResource} from '../../../packages/plan-access';
 import type {Tenant} from '@prisma/client';
-import {FieldValidationError} from '../../../packages/validation/field-errors';
+import {setTimeout as wait} from 'node:timers/promises';
 import {roleOnboardingStage} from './role-onboarding';
 import {assertSignupContactAvailability} from './contact-availability';
 import {verifySecondFactor} from './two-factor';
@@ -18,6 +18,10 @@ import {syncCompanyAccess} from './billing';
 import {SignupVerification,signupCodes,signupEmail,signupPhone,signupVerificationStatus} from './signup-verification';
 import {queueSignupWhatsAppWelcome} from './whatsapp-email-notices';
 const dummyHash=hashPassword('unusable-dummy-password');
+const maxEmailLoginCandidates=20;
+function companyLoginAllowed(company:Pick<Tenant,'status'|'profile'>){
+  return company.status!=='ARCHIVED'&&!(company.status==='SUSPENDED'&&(company.profile as {suspensionReason?:string}|null)?.suspensionReason!=='BILLING');
+}
 export class AuthService {
   constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
   publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,...(roleOnboardingStage(user)?{roleOnboarding:roleOnboardingStage(user)}:{}),permissions:roleOnboardingStage(user)?[]:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
@@ -70,34 +74,71 @@ export class AuthService {
   }
   async login(body:unknown,req:Request,res:Response){
     const input=loginSchema.parse(body);
-    const key=digest(`${req.ip}:${input.companyCode??'PLATFORM'}:${input.email}`);
+    const scope=input.scope??(input.companyCode?'TENANT':'PLATFORM');
+    const emailOnly=!!input.scope&&!input.companyCode;
+    const key=digest(`${req.ip}:${input.companyCode?.toUpperCase()??(emailOnly?'EMAIL-'+scope:'PLATFORM')}:${input.email}`);
     const attempt=await this.db.loginAttempt.findUnique({where:{key}});
     if(attempt?.lockedUntil&&attempt.lockedUntil>new Date())throw new HttpException('Too many attempts. Try again in 15 minutes.',429);
     let company=input.companyCode?await this.db.tenant.findUnique({where:{code:input.companyCode.toUpperCase()}}):null;
-    // Platform identities can have tenantId=NULL, and PostgreSQL composite UNIQUE constraints allow
-    // more than one NULL-scoped row. Older local seeds could therefore leave duplicate platform
-    // admins behind. Never authenticate an arbitrary findFirst() result: verify every matching
-    // candidate and select the account whose password actually matches.
     let employeeLoginId:string|null=null;
     if(company){
       const employee=await this.db.employee.findFirst({where:{tenantId:company.id,deletedAt:null,employeeCode:{equals:input.email,mode:'insensitive'}},select:{id:true}});
       employeeLoginId=employee?.id??null;
       if(!employeeLoginId){const digits=input.email.replace(/\D/g,'');if(digits.length>=10){const matches=await this.db.employee.findMany({where:{tenantId:company.id,deletedAt:null,phone:{contains:digits.slice(-10)}},select:{id:true},take:2});if(matches.length===1)employeeLoginId=matches[0].id;}}
     }
-    const candidates=input.companyCode&&!company?[]:await this.db.user.findMany({where:{tenantId:company?.id??null,OR:[{email:input.email.toLowerCase()},{loginId:input.email.toUpperCase()},...(employeeLoginId?[{employeeId:employeeLoginId}]:[])]},include:{role:true},orderBy:{updatedAt:'desc'}});
-    let user:any=null;
-    for(const candidate of candidates){if(candidate.active&&await verifyPassword(input.password,candidate.passwordHash)){user=candidate;break;}}
-    if(!candidates.length)await verifyPassword(input.password,await dummyHash);
+    const candidates=input.companyCode&&!company?[]:await this.db.user.findMany({
+      where:{
+        tenantId:scope==='PLATFORM'?null:(company?.id??input.workspaceId??{not:null}),
+        role:{scope},
+        ...(emailOnly?{active:true,email:{equals:input.email,mode:'insensitive'}}:{
+          OR:[{email:input.email.toLowerCase()},{loginId:input.email.toUpperCase()},...(employeeLoginId?[{employeeId:employeeLoginId}]:[])],
+        }),
+      },
+      include:{role:true},orderBy:{updatedAt:'desc'},...(emailOnly?{take:maxEmailLoginCandidates+1}:{}),
+    });
+    const matches:typeof candidates=[];
+    if(candidates.length&&(!emailOnly||candidates.length<=maxEmailLoginCandidates)){
+      for(const candidate of candidates){
+        if(candidate.active&&await verifyPassword(input.password,candidate.passwordHash)){
+          matches.push(candidate);
+          if(!emailOnly)break;
+        }
+      }
+    }else await verifyPassword(input.password,await dummyHash);
+
+    let user=matches.at(0);
+    if(emailOnly&&scope==='PLATFORM'&&matches.length>1)user=undefined;
+    if(emailOnly&&scope==='TENANT'&&matches.length){
+      const companies=await this.db.tenant.findMany({
+        where:{id:{in:[...new Set(matches.flatMap(candidate=>candidate.tenantId?[candidate.tenantId]:[]))]}},
+        orderBy:[{name:'asc'},{id:'asc'}],
+      });
+      const eligible=companies.flatMap(workspace=>{
+        if(!companyLoginAllowed(workspace))return [];
+        const accounts=matches.filter(candidate=>candidate.tenantId===workspace.id);
+        return accounts.length===1?[{workspace,user:accounts[0]}]:[];
+      });
+      if(eligible.length>1){
+        // Possession of the password only reveals the matched workspace names. A
+        // selection is not authentication: the selected password and 2FA are rechecked.
+        return {workspaceSelectionRequired:true,workspaces:eligible.map(({workspace})=>({id:workspace.id,name:workspace.name}))};
+      }
+      const selected=eligible.at(0);
+      company=selected?.workspace??null;
+      user=selected?.user;
+    }
     if(!user){
       const row=await this.db.loginAttempt.upsert({where:{key},create:{key,failures:1},update:{failures:{increment:1}}});
       if(row.failures>=5)await this.db.loginAttempt.update({where:{key},data:{lockedUntil:new Date(Date.now()+15*60000),failures:0}});
       await this.db.auditLog.create({data:{tenantId:company?.id,action:'LOGIN_FAILED',entity:'auth',ip:req.ip}});
+      if(emailOnly)throw new UnauthorizedException('Could not sign in with this email and password.');
       if(input.companyCode&&!company)throw new UnauthorizedException('Company Code not found. Check the code provided by your HR team.');
       if(!candidates.length)throw new UnauthorizedException(input.companyCode?'User ID, email or phone number not found in this company. Check your Company Code and sign-in details.':'Admin User ID or email not found. Check your administrator sign-in details.');
       if(!candidates.some(candidate=>candidate.active))throw new ForbiddenException('This user account is disabled. Contact your HR team or administrator.');
       throw new UnauthorizedException('Incorrect password. Try again or use Forgot password to reset it.');
     }
     if(company){await syncCompanyAccess(this.db,company.id);company=await this.db.tenant.findUnique({where:{id:company.id}});}
+    if(scope==='TENANT'&&!company)throw new UnauthorizedException('This company is unavailable.');
     if(company&&company.status==='ARCHIVED')throw new ForbiddenException('This company account has been archived. Contact your software administrator.');
     if(company&&company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING')throw new ForbiddenException('This company is suspended. Contact your software administrator.');
     if(company&&user.role?.code==='COMPANY_OWNER'){
@@ -159,7 +200,6 @@ export class AuthService {
       email:z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.')),
       companyCode:companyCode.optional(),
     }).strict().superRefine((value,ctx)=>{
-      if(value.scope==='TENANT'&&!value.companyCode)ctx.addIssue({code:'custom',path:['companyCode'],message:'Company Code is required.'});
       if(value.scope==='PLATFORM'&&value.companyCode)ctx.addIssue({code:'custom',path:['companyCode'],message:'Use the company recovery page for a Company Code.'});
     }).parse(body);
     const key=digest('password-recovery:'+ (req.ip??'unknown'));
@@ -172,33 +212,48 @@ export class AuthService {
       const lockedUntil=failures>=10?new Date(+now+15*60000):null;
       await tx.loginAttempt.upsert({where:{key},create:{key,failures,lockedUntil},update:{failures,lockedUntil}});
     });
+    const start=Date.now();
     const result={message:'If this email matches an active account, a password reset link will arrive by email.'};
+    // No workspace details or account count ever appear in the response. Reset
+    // links are individually bound to each account and sent to the stored mailbox.
+    const scope=input.scope??(input.companyCode?'TENANT':'PLATFORM');
     const company=input.companyCode?await this.db.tenant.findUnique({where:{code:input.companyCode}}):null;
-    if(input.companyCode&&!company)throw new FieldValidationError({companyCode:'Company Code not found. Enter the code provided by your HR team.'},400,'Company Code: Enter the code provided by your HR team.');
-    if(company&&(company.status==='ARCHIVED'||company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING'))return result;
-    const scope=company?'TENANT':'PLATFORM';
-    const users=await this.db.user.findMany({
-      where:{email:{equals:input.email,mode:'insensitive'},tenantId:company?.id??null,active:true,role:{scope}},
-      select:{id:true,tenantId:true,email:true},take:2,
-    });
-    if(users.length!==1)return result;
-    const [user]=users;
-    await this.db.$transaction(async tx=>{
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'password-recovery-user:'+user.id}, 0))`;
-      const current=await tx.user.findFirst({where:{id:user.id,active:true,tenantId:user.tenantId,email:user.email,role:{scope}},select:{id:true}});
-      if(!current)return;
-      const recent=await tx.passwordReset.findFirst({where:{userId:user.id,expiresAt:{gt:new Date(Date.now()+9*60000)}}});
-      if(recent)return;
-      const raw=token();
-      const url=new URL(user.tenantId?'/reset-password':'/admin-reset-password',user.tenantId?process.env.WEB_URL??'http://localhost:3000':process.env.ADMIN_URL??'http://localhost:3001');
-      url.searchParams.set('token',raw);
-      await tx.passwordReset.deleteMany({where:{userId:user.id,usedAt:null}});
-      await tx.passwordReset.create({data:{tenantId:user.tenantId,userId:user.id,tokenHash:digest(raw),expiresAt:new Date(Date.now()+10*60000)}});
-      await tx.outbox.create({data:{tenantId:user.tenantId,kind:'EMAIL',payload:{
-        type:'PASSWORD_RESET',to:user.email,subject:'Reset your TCW HR Software password',resetUrl:url.toString(),
-        text:`Create your new password within 10 minutes: ${url}. This reset link can be opened once and cannot be reused. If you did not request this, ignore this email.`,
-      }}});
-    });
+    if(!input.companyCode||company&&companyLoginAllowed(company)){
+      const found=await this.db.user.findMany({
+        where:{email:{equals:input.email,mode:'insensitive'},tenantId:scope==='PLATFORM'?null:(company?.id??{not:null}),active:true,role:{scope}},
+        select:{id:true,tenantId:true,email:true},orderBy:{id:'asc'},take:maxEmailLoginCandidates+1,
+      });
+      const workspaces=scope==='TENANT'?await this.db.tenant.findMany({
+        where:{id:{in:found.flatMap(user=>user.tenantId?[user.tenantId]:[])}},
+        select:{id:true,name:true,code:true,status:true,profile:true},
+      }):[];
+      if(found.length<=maxEmailLoginCandidates)for(const user of found){
+        const workspace=workspaces.find(item=>item.id===user.tenantId);
+        if(scope==='TENANT'&&(!workspace||!companyLoginAllowed(workspace)))continue;
+        await this.db.$transaction(async tx=>{
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'password-recovery-user:'+user.id}, 0))`;
+          const current=await tx.user.findFirst({where:{id:user.id,active:true,tenantId:user.tenantId,email:user.email,role:{scope}},
+            select:{id:true}});
+          if(!current)return;
+          const recent=await tx.passwordReset.findFirst({where:{userId:user.id,expiresAt:{gt:new Date(Date.now()+9*60000)}}});
+          if(recent)return;
+          const raw=token();
+          const url=new URL(user.tenantId?'/reset-password':'/admin-reset-password',user.tenantId?process.env.WEB_URL??'http://localhost:3000':process.env.ADMIN_URL??'http://localhost:3001');
+          url.searchParams.set('token',raw);
+          await tx.passwordReset.deleteMany({where:{userId:user.id,usedAt:null}});
+          await tx.passwordReset.create({data:{tenantId:user.tenantId,userId:user.id,tokenHash:digest(raw),expiresAt:new Date(Date.now()+10*60000)}});
+          const account=workspace?workspace.name+' ('+workspace.code+')':'Super Admin';
+          // Strip header control characters from the human-readable email subject.
+          const subjectAccount=account.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,120);
+          await tx.outbox.create({data:{tenantId:user.tenantId,kind:'EMAIL',payload:{
+            type:'PASSWORD_RESET',to:user.email,subject:'Reset your TCW HR Software password: '+subjectAccount,resetUrl:url.toString(),
+            text:`For ${account}, create your new password within 10 minutes: ${url}. This reset link can be opened once and cannot be reused. If you did not request this, ignore this email.`,
+          }}});
+        });
+      }
+    }
+    // A small floor reduces externally observable differences for ordinary requests.
+    await wait(Math.max(0,350-(Date.now()-start)));
     return result;
   }
   async claimReset(body:unknown,req:Request,res:Response){
