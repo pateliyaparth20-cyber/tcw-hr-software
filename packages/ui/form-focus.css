@@ -62,3 +62,49 @@
     :where(input, select, textarea):focus { outline-color: Highlight !important; }
   }
 }
+
+/* Flat action controls. Keep solid primary fills and a distinct keyboard cue,
+   but use icon/text color alone to mark the current navigation item. */
+@layer tcw-form-focus {
+  :where(button, .btn, .icon-button, [role=button], [role=tab],
+    .dock-link, .nav-item, .concept-settings-link,
+    .employee-desktop-sidebar nav a, .employee-desktop-nav a,
+    .employee-app-bottom-nav a, .mobile-bottom-nav a) {
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(button, .btn, .icon-button, [role=button], [role=tab],
+    .dock-link, .nav-item, .concept-settings-link,
+    .employee-desktop-sidebar nav a, .employee-desktop-nav a,
+    .employee-app-bottom-nav a, .mobile-bottom-nav a):focus-visible {
+    outline: 1px solid #7641bd !important;
+    outline-offset: 2px !important;
+  }
+
+  :where(.workspace-fab-dock, .employee-app-bottom-nav, .mobile-bottom-nav) {
+    box-shadow: none !important;
+  }
+
+  :where(.dock-link, .nav-item, .concept-settings-link, .nav-collapse-control,
+    .employee-desktop-sidebar nav a, .employee-desktop-nav a,
+    .employee-app-bottom-nav > :is(a,button), .mobile-bottom-nav > :is(a,button),
+    .tabs > :is(a,button,[role=tab])):is(:hover,:active,.active,.selected,[aria-current=page],[aria-selected=true],[aria-expanded=true]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  :where(.dock-link, .nav-item, .concept-settings-link,
+    .employee-desktop-sidebar nav a, .employee-desktop-nav a,
+    .employee-app-bottom-nav > :is(a,button), .mobile-bottom-nav > :is(a,button),
+    .tabs > :is(a,button,[role=tab])):is(.active,.selected,[aria-current=page],[aria-selected=true],[aria-expanded=true]) {
+    color: #6429dd !important;
+  }
+
+  @media (forced-colors: active) {
+    :where(button, .btn, .icon-button, [role=button], [role=tab],
+      .dock-link, .nav-item, .concept-settings-link):focus-visible {
+      outline-color: Highlight !important;
+    }
+  }
+}
