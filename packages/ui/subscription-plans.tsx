@@ -3,6 +3,8 @@ import {PasswordField} from './password-field';
 import React,{useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {SubscriptionPayment} from './subscription-payment';
+import {TrialAutoPaySetup,type TrialProgress} from './trial-autopay-setup';
+import {TrialBillReview,readTrialBill,type TrialBill} from './trial-bill-review';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Check,CheckCircle2,Clock3,CreditCard,Download,Layers,Loader2,LockKeyhole,Monitor,MessageCircle,RefreshCw,ShieldCheck,Sparkles,Users,Wallet,X,KeyRound,Webhook,Copy,FlaskConical,Radio,ChevronRight,Pencil} from 'lucide-react';
 import {api,useApp,useData,Loading,Failure,Badge,Confirm,Modal,currencyValue,displayDate,saveLocalSessionSnapshot,clearLocalSessionState,type Session} from './core';
 import {billingLimited} from '../billing-access';
@@ -70,24 +72,28 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
 
 
 
-type TrialProgress={state:'CHOOSE_PLAN'|'WELCOME'|'COMPLETE';selectedPlan?:string;cycle?:'MONTHLY'|'YEARLY'};
 const trialKeys=['STARTER','GROWTH','ENTERPRISE'];
 export function TrialPlanOnboarding({session,initial}:{session:Session;initial:TrialProgress}){
  const router=useRouter();
- const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null);
+ const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null),[trialBill,setTrialBill]=useState<TrialBill|null>(null);
  const [cycle,setCycle]=useState<'MONTHLY'|'YEARLY'>('MONTHLY'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[catalogAttempt,setCatalogAttempt]=useState(0);
  const inFlight=useRef(false);
  useEffect(()=>{
   if(window.location.pathname!=='/subscription'||window.location.search)router.replace('/subscription');
  },[router]);
  useEffect(()=>{
-  if(progress.state!=='CHOOSE_PLAN')return;
+  if(progress.state!=='CHOOSE_PLAN'&&progress.state!=='TRIAL_BILL')return;
   let active=true;setError('');
   api('subscription').then(data=>{
    if(!active)return;
    setCatalog(data);
    const fromServer=data.trialOnboarding??data.company?.profile?.trialOnboarding;
-   if(fromServer?.state==='WELCOME')setProgress(fromServer);
+   if(fromServer?.state==='TRIAL_BILL'){
+    const bill=readTrialBill(data.trialBill);
+    if(!bill)throw new Error('The verified Trial Bill could not be loaded. Try again.');
+    setTrialBill(bill);
+    if(progress.state!=='TRIAL_BILL')setProgress(fromServer);
+   }else if(fromServer?.state==='WELCOME'||fromServer?.state==='SETUP_AUTOPAY')setProgress(fromServer);
    else if(fromServer?.state==='COMPLETE')openDashboard(fromServer);
   }).catch(e=>{if(active)setError(e?.message??'Plans are temporarily unavailable. Please try again.')});
   return()=>{active=false};
@@ -100,14 +106,14 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   try{window.localStorage.setItem('tcw:first-login-welcome:'+session.user.id,String(Date.now()))}catch{}
   window.location.replace('/dashboard');
  }
- async function save(action:'SELECT_PLAN'|'ENTER_WORKSPACE',plan?:Row){
+ async function save(action:'SELECT_PLAN'|'ACK_TRIAL_BILL'|'ENTER_WORKSPACE',plan?:Row){
   if(inFlight.current)return;
   inFlight.current=true;setBusy(true);setError('');
   try{
    const result=await api('subscription/trial-onboarding','POST',action==='SELECT_PLAN'?{action,plan:plan?.name,cycle}:{action},session.csrf);
    const next=result?.trialOnboarding;
    if(next?.state==='COMPLETE'){openDashboard(next);return;}
-   if(next?.state!=='WELCOME')throw new Error('The plan selection could not be saved. Try again.');
+   if(next?.state!=='WELCOME'&&next?.state!=='SETUP_AUTOPAY')throw new Error('Your change could not be saved. Try again.');
    setProgress(next);
   }catch(e:any){setError(e.message??'Your change could not be saved. Try again.');}
   finally{inFlight.current=false;setBusy(false);}
@@ -118,7 +124,9 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   try{await api('auth/logout','POST',{},session.csrf);clearLocalSessionState();window.location.replace('/login');}
   catch(e:any){setError(e.message??'Unable to sign out. Try again.');inFlight.current=false;setBusy(false);}
  }
- if(progress.state==='WELCOME')return <TrialWorkspaceTour name={session.user.name} busy={busy} error={error} onFinish={()=>void save('ENTER_WORKSPACE')} onSignOut={()=>void signOut()}/>;
+ if(progress.state==='SETUP_AUTOPAY')return <TrialAutoPaySetup session={session} progress={progress} onVerified={next=>next.state==='COMPLETE'?openDashboard(next):setProgress(next)} onSignOut={signOut} signingOut={busy}/>;
+ if(progress.state==='TRIAL_BILL')return <TrialBillReview bill={trialBill} progress={progress} busy={busy} error={error} onRetry={()=>setCatalogAttempt(n=>n+1)} onContinue={()=>void save('ACK_TRIAL_BILL')} onSignOut={()=>void signOut()}/>;
+ if(progress.state==='WELCOME')return <TrialWorkspaceTour direct={progress.trialBillAcknowledged===true} name={session.user.name} busy={busy} error={error} onFinish={()=>void save('ENTER_WORKSPACE')} onSignOut={()=>void signOut()}/>;
  const plans:Row[]=(catalog?.plans??[]).filter((p:Row)=>trialKeys.includes(String(p.name)));
  const currency=String(session.company?.currency??'INR'),year=cycle==='YEARLY';
  const trialEnd=session.company?.expiresAt;
@@ -128,7 +136,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
    <div className="pc-cycle" role="group" aria-label="Billing Cycle"><button type="button" aria-pressed={!year} disabled={busy} onClick={()=>setCycle('MONTHLY')}>Monthly</button><button type="button" aria-pressed={year} disabled={busy} onClick={()=>setCycle('YEARLY')}>Yearly</button></div>
   </header>
   <section className="pc-current" aria-label="Trial and payment information">
-   <div className="pc-current-details"><strong>Trial</strong>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></div>
+   <div className="pc-current-details"><strong>Trial</strong>{catalog?.trialAutoPayRequired===true?<span>Choose Your Plan To Continue To Subscription Checkout.</span>:<>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></>}</div>
   </section>
   {error&&<div className="pricing-feedback error trial-onboarding-error" role="alert"><span>{error}</span>{!catalog&&<button type="button" className="btn secondary small" onClick={()=>setCatalogAttempt(n=>n+1)}>Retry Plans</button>}</div>}
   {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} currency={currency} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
@@ -142,8 +150,8 @@ const tourPages=[
  {title:'Manage Attendance And Time Off',icon:Clock3,summary:'Set shifts and attendance rules, review attendance records and approve leave requests.',module:'Attendance · Time Off'},
  {title:'Review Payroll And Performance',icon:Wallet,summary:'Review payroll and publish payslips when ready. Track goals, appraisals and reports where your plan includes them.',module:'Payroll · Goals · Appraisals · Reports'},
 ] as const;
-function TrialWorkspaceTour({name,busy,error,onFinish,onSignOut}:{name?:string;busy:boolean;error:string;onFinish:()=>void;onSignOut:()=>void}){
- const [step,setStep]=useState(-1);
+function TrialWorkspaceTour({direct=false,name,busy,error,onFinish,onSignOut}:{direct?:boolean;name?:string;busy:boolean;error:string;onFinish:()=>void;onSignOut:()=>void}){
+ const [step,setStep]=useState(direct?0:-1);
  const heading=useRef<HTMLHeadingElement>(null);
  const page=step<0?null:tourPages[step];
  const last=step===tourPages.length-1;
@@ -159,7 +167,7 @@ function TrialWorkspaceTour({name,busy,error,onFinish,onSignOut}:{name?:string;b
    {last&&<p className="trial-welcome-muted">Available Features Depend On Your Plan And Role.</p>}
    {error&&<p className="trial-onboarding-error" role="alert">{error}</p>}
    <div className="trial-tour-actions">
-    {page&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>setStep(n=>n-1)}><ArrowLeft size={17} aria-hidden="true"/> Back</button>}
+    {page&&(!direct||step>0)&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>setStep(n=>n-1)}><ArrowLeft size={17} aria-hidden="true"/> Back</button>}
     <button type="button" className="btn primary" disabled={busy} onClick={()=>last?onFinish():setStep(n=>n+1)}>
      {last?(busy?'Opening Dashboard…':'Open Dashboard'):page?'Next':'Start Tour'} <ArrowRight size={17} aria-hidden="true"/>
     </button>
