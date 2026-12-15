@@ -50,7 +50,6 @@ html body .company-profile-v2-banner .company-profile-v2-logo.company-round-logo
  width:100%!important;height:100%!important;object-fit:contain!important;padding:3px!important;box-sizing:border-box;
 }
 .company-summary-logo-actions .profile-photo-actions-only,.company-summary-logo-actions .profile-photo-copy{padding:0;margin:0}
-.company-logo-pending{color:#59677c;font-size:.8rem}
 @media(max-width:600px){
  html body .company-profile-v2-banner .company-profile-v2-logo.company-round-logo{width:56px!important;height:56px!important;flex-basis:56px!important}
 }
