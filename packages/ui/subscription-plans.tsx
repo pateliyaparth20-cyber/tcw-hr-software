@@ -10,6 +10,7 @@ import {isPlanDowngrade} from '../subscription-policy';
 import type {Row} from './config';
 import {useProductLogo} from './product-logo';
 import './subscription-plans.css';
+import './signup-trial.css';
 import './payment-settings.css';
 const title=(s:string)=>s.slice(0,1)+s.slice(1).toLowerCase();
 export function SubscriptionPlans({manage=false}:{manage?:boolean}){
@@ -34,6 +35,7 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  const routeCycle=params.get('cycle')==='YEARLY'?'YEARLY':'MONTHLY';
  const paymentId=pathname.match(/\/subscription\/payment\/([a-f0-9-]+)$/i)?.[1];
  if(paymentId)return <SubscriptionPayment checkoutId={paymentId}/>;
+ if(!routePlan&&params.get('trialSetup')==='1'&&company.status==='TRIAL'&&!expired&&canPay)return <TrialPlanReview plans={plans} rate={rate} inclusive={data.pricesIncludeGst===true} currency={currency} trialEnd={company.expiresAt} onClose={()=>router.push('/dashboard')}/>;
  return <div className={'tcw-pricing '+(!manage?'tcw-pricing-locked':'')}>
   <div className="pricing-path"><span>Workspace</span><span>/</span><strong>{routePlan?'Upgrade plan / Checkout':'Subscription Plans'}</strong>{!manage&&<button onClick={async()=>{await api('auth/logout','POST',undefined,session.csrf);window.location.href='/login';}}>Sign out</button>}</div>
   {routePlan?<SubscriptionCheckout key={String(company.updatedAt??'')+routePlan.name+routeCycle} onRefresh={()=>q.refetch()} data={data} blockedByMandate={Boolean(mandate)} selected={routePlan} cycle={routeCycle} onCycle={value=>router.replace('/subscription/checkout?plan='+routePlan.name+'&cycle='+value)} onClose={()=>router.push('/subscription')}/>:<>
@@ -68,6 +70,25 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
 }
 
 
+
+function TrialPlanReview({plans,rate,inclusive,currency,trialEnd,onClose}:{plans:Row[];rate:number;inclusive:boolean;currency:string;trialEnd:string;onClose:()=>void}){
+ const [chosen,setChosen]=useState('');
+ const offered=plans.filter(p=>['STARTER','GROWTH','ENTERPRISE'].includes(p.name)&&Number(p.monthlyPrice)>0);
+ const selected=offered.find(p=>p.name===chosen);
+ const price=(p:Row)=>Number(p.monthlyPrice);
+ const total=(p:Row)=>inclusive?price(p):price(p)+Math.round(price(p)*rate/100);
+ const money=(n:number)=>currencyValue(n,currency);
+ return <section className="trial-plan-review" aria-labelledby="trial-review-title">
+  <header><span className="trial-review-icon"><Layers size={22} aria-hidden="true"/></span><div><h1 id="trial-review-title">Choose a Plan</h1><p>Trial Ends: {displayDate(trialEnd)}</p></div></header>
+  <div className="trial-review-summary"><span>Trial Subscription</span><strong>{money(0)}</strong></div>
+  <fieldset className="trial-review-options"><legend>Monthly Plans</legend>
+   {offered.map(p=><label key={p.name}><input type="radio" name="trial-plan-review" value={p.name} checked={chosen===p.name} onChange={()=>setChosen(p.name)}/><span>{title(p.name)}</span><strong>{money(total(p))} / Month</strong></label>)}
+   {!offered.length&&<p>No Monthly Plans Available.</p>}
+  </fieldset>
+  {selected&&<div className="trial-review-status" role="status"><strong>{title(selected.name)}: {money(total(selected))} / Month After Trial</strong><span>AutoPay Isn’t Available Yet. Your Current Plan Is Unchanged.</span></div>}
+  <div className="trial-review-actions"><button className="btn primary" type="button" onClick={onClose}>Continue to Workspace <ArrowRight size={16} aria-hidden="true"/></button></div>
+ </section>;
+}
 
 function PlanComparison({plans,currentPlan,cycle,includeGst,rate,currency,canPay,canCheckout,expired,onPick,onContactSales}:{plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;currency:string;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
  const money=(n:number)=>currencyValue(n,currency),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];

@@ -1,18 +1,16 @@
-/* Signup plan card, scoped to the current registration form. */
-.entry-form .signup-trial{
- display:grid;gap:12px;min-width:0;padding:14px 15px;background:#faf8fd;
- border:1px solid #e7e0ee;border-radius:16px
-}
-.signup-trial-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.signup-trial-heading h3{margin:0;flex:1 1 auto}
-html body .auth-welcome .signup-trial-heading h3 label{font-size:.95rem;font-weight:700;color:#302442}
-.signup-trial-icon{display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:11px;background:#eee6fa;color:#6a35b9}
-.signup-trial-duration{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#604581;font-size:.78rem;font-weight:650}
-.signup-trial-duration svg,.signup-trial-picker svg,.signup-create-action p svg{flex:none;color:#7040b6}
-.signup-trial-picker{position:relative;min-width:0}
-.entry-form .signup-trial-picker select{display:block;width:100%;appearance:none;padding-inline:13px 38px;margin:0;cursor:pointer}
-.signup-trial-picker>svg{position:absolute;inset-inline-end:13px;top:50%;transform:translateY(-50%);pointer-events:none}
-.signup-create-action{display:grid;justify-items:center;gap:9px}
-.signup-create-action .entry-submit{width:100%}
-.signup-create-action p{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:0;color:#61546d;text-align:center;line-height:1.5;font-size:.8rem}
-.signup-create-action p svg{margin-top:2px}
+.trial-plan-review{width:min(100%,740px);margin-inline:auto;display:grid;gap:16px;padding:clamp(16px,3vw,28px);border:1px solid #e6deef;border-radius:22px;background:#fff;color:#2d2140}
+.trial-plan-review header{display:flex;gap:12px;align-items:center}
+.trial-plan-review header h1,.trial-plan-review header p{margin:0}
+.trial-plan-review header p{color:#655771;font-size:.9rem}
+.trial-review-icon{background:#f2eafb;color:#6d35bd;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;flex:none}
+.trial-review-summary,.trial-review-options label,.trial-review-status{padding:12px;border:1px solid #e7deef;border-radius:12px;background:#faf8fd;min-width:0}
+.trial-review-summary{display:flex;justify-content:space-between;gap:12px}
+.trial-review-options{display:grid;gap:8px;padding:0;border:0;min-width:0}
+.trial-review-options legend{font-weight:650;margin-bottom:8px}
+.trial-review-options label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;background:#fff;cursor:pointer}
+.trial-review-options label:has(:checked){border-color:#7641bd}
+.trial-review-options input[type=radio]{width:16px;height:16px;margin:0;accent-color:#7641bd}
+.trial-review-options strong{font-size:.85rem;text-align:right}
+.trial-review-status{display:grid;gap:5px;font-size:.9rem}
+.trial-review-status span{color:#655771}
+.trial-review-actions{display:flex;justify-content:flex-end}

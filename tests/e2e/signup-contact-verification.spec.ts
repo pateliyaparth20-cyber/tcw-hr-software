@@ -25,13 +25,8 @@ test('Sign Up uses one verification step and keeps both contact fields free of s
  const continueSignup=signup.getByRole('button',{name:'Create Account',exact:true});
  const dialog=page.getByRole('dialog',{name:'OTP verification',exact:true});
  await expect(continueSignup).toBeVisible();
- await expect(continueSignup).toHaveAccessibleDescription('Verify Your Email and WhatsApp Number to Finish.');
- await expect(signup.getByText('3-Day Trial',{exact:true})).toBeVisible();
- const plan=signup.getByRole('combobox',{name:'Trial Plan',exact:true});
- await expect(plan).toHaveValue('STARTER');
- await expect(plan.locator('option')).toHaveText(['Starter','Growth','Enterprise']);
- await plan.selectOption('GROWTH');
- await expect(signup.locator('.signup-trial svg')).toHaveCount(3);
+ await expect(signup.getByRole('combobox',{name:'Trial Plan'})).toHaveCount(0);
+ await expect(signup.getByText('Verify Your Email and WhatsApp Number to Finish.',{exact:true})).toHaveCount(0);
  await expect(signup.locator('.signup-contact-field button')).toHaveCount(1);
  await expect(signup.locator('.signup-contact-field button')).toHaveAccessibleName('Country code: India +91');
  await signup.getByLabel('Company name',{exact:true}).fill('Synthetic Trial');
@@ -87,5 +82,38 @@ test('Sign Up uses one verification step and keeps both contact fields free of s
  await dialog.getByRole('button',{name:'Verify and Create Account'}).click();
  await expect(page.getByRole('heading',{name:'Check your email for login details'})).toBeVisible();
  expect(submissions).toHaveLength(2);
- expect(submissions[1]).toMatchObject({companyName:'Synthetic Trial',plan:'GROWTH',ownerEmail:'corrected@example.test',phone:'+919000000123',acceptTerms:true,contactConsent:true,verification:{id:'00000000-0000-4000-8000-000000000002',emailCode:'123456',whatsappCode:'654321'}});
+ expect(submissions[1]).not.toHaveProperty('plan');
+ await page.getByRole('button',{name:'Sign In to Choose a Plan'}).click();
+ await expect.poll(()=>new URL(page.url()).searchParams.get('next')).toBe('/subscription?trialSetup=1');
+ expect(submissions[1]).toMatchObject({companyName:'Synthetic Trial',ownerEmail:'corrected@example.test',phone:'+919000000123',acceptTerms:true,contactConsent:true,verification:{id:'00000000-0000-4000-8000-000000000002',emailCode:'123456',whatsappCode:'654321'}});
+});
+
+test('Trial review is shown only after sign-in and never starts a payment',async({page})=>{
+ const writes:string[]=[];
+ const trialEnd=new Date(Date.now()+3*86400000).toISOString();
+ const company={id:'trial-company',code:'TCW-QA',name:'Synthetic Workspace',status:'TRIAL',plan:'STARTER',currency:'INR',expiresAt:trialEnd};
+ const user={id:'trial-admin',scope:'TENANT',role:'HR_ADMIN',name:'Synthetic Admin',email:'qa@example.test',permissions:['dashboard:VIEW','company:VIEW','company:EDIT','subscription:VIEW']};
+ await page.addInitScript(()=>{localStorage.setItem('tcw_cookie_consent_v1','essential');sessionStorage.setItem('tcw_active_window_tenant','1')});
+ await page.route('**/api/**',route=>{
+  const path=new URL(route.request().url()).pathname,method=route.request().method();
+  if(method!=='GET')writes.push(path);
+  if(path==='/api/auth/me')return route.fulfill({json:{user,company,csrf:'qa'}});
+  if(path==='/api/subscription')return route.fulfill({json:{company,plans:[{name:'STARTER',monthlyPrice:10000},{name:'GROWTH',monthlyPrice:20000},{name:'ENTERPRISE',monthlyPrice:30000}],gstPercent:18,pricesIncludeGst:false,gateway:{configured:true,autoPayEnabled:true}}});
+  return route.fulfill({json:{items:[]}});
+ });
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/subscription?trialSetup=1&proxy=1');
+ const review=page.getByRole('region',{name:'Choose a Plan',exact:true});
+ await expect(review).toBeVisible();
+ await expect(review.getByText('₹0.00',{exact:true})).toBeVisible();
+ await review.getByRole('radio',{name:/Growth/}).check();
+ await expect(review.getByRole('status')).toContainText('Growth: ₹236.00 / Month After Trial');
+ await expect(review.getByRole('status')).toContainText('Your Current Plan Is Unchanged');
+ await expect(review.locator('button')).toHaveCount(1);
+ await expect(review.getByRole('button',{name:/autopay|pay now/i})).toHaveCount(0);
+ await page.setViewportSize({width:320,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await review.getByRole('button',{name:'Continue to Workspace'}).click();
+ await page.waitForURL('**/dashboard');
+ expect(writes).toEqual([]);
 });
