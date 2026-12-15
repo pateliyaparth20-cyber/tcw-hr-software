@@ -40,7 +40,7 @@ import {SupportPage} from './support';
 import {MEGHNA_AVATAR} from './meghna-avatar';
 import './auth-design.css';
 import {LogoutDialog} from './logout-dialog';
-import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verification';
+import {OtpCode,OtpDialog,maskedOtpContact} from './otp-verification';
 import './auth-welcome.css';
 import './employee-layout.css';
 import './sidebar-brand.css';
@@ -295,12 +295,6 @@ function Shell({page}:{page:string}){
  </div>;
 }
 
-async function checkSignupAvailability(){
- const result=await api('auth/signup-verification');
- if(typeof result?.required!=='boolean')throw new Error('The registration service is starting or temporarily unavailable. Please try again.');
- return result.required;
-}
-
 export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_prefillCompanyCode='',prefillUser=''}:{scope:'TENANT'|'PLATFORM';mode?:string;resetToken?:string;prefillCompanyCode?:string;prefillUser?:string}){
  const productLogo=useProductLogo();
  useEffect(trackNativeValidation,[]);
@@ -310,27 +304,16 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  const [workspaces,setWorkspaces]=useState<Array<{id:string;name:string}>>([]),[workspaceId,setWorkspaceId]=useState('');
  const resetWorkspace=()=>{setWorkspaces([]);setWorkspaceId('');setTwoFactorRequired(false);setTwoFactorCode('');};
  const[email,setEmail]=useState(prefillUser.includes('@')?prefillUser:''),[password,setPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState(''),[remember,setRemember]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[resetReady,setResetReady]=useState(mode!=='reset-password'),[resetChecking,setResetChecking]=useState(mode==='reset-password');
- const[companyName,setCompanyName]=useState(''),[ownerName,setOwnerName]=useState(''),[phone,setPhone]=useState(''),[terms,setTerms]=useState(false),[contactConsent,setContactConsent]=useState(false),[created,setCreated]=useState<Row|null>(null),[employeeApp,setEmployeeApp]=useState(false);
+ const[companyName,setCompanyName]=useState(''),[ownerName,setOwnerName]=useState(''),[phone,setPhone]=useState(''),[terms,setTerms]=useState(false),[contactConsent,setContactConsent]=useState(false),[employeeApp,setEmployeeApp]=useState(false);
  const signup=scope==='TENANT'&&mode==='signup';
  const[phonePossible,setPhonePossible]=useState(false);
- const[otpRequired,setOtpRequired]=useState<boolean|null>(null);
- const[signupChecking,setSignupChecking]=useState(true);
- const[signupCheckAttempt,setSignupCheckAttempt]=useState(0);
  const[signupChallenge,setSignupChallenge]=useState<{id:string;resendAt:number}|null>(null);
+ const signupRequestActive=useRef(false);
  const[signupOtpOpen,setSignupOtpOpen]=useState(false),[signupSending,setSignupSending]=useState(false),[signupOtpError,setSignupOtpError]=useState('');
  const[signupEmailCode,setSignupEmailCode]=useState(''),[signupWhatsAppCode,setSignupWhatsAppCode]=useState('');
  const[resendSeconds,setResendSeconds]=useState(0);
  const[recoveryErrors,setRecoveryErrors]=useState<{companyCode?:string;email?:string}>({});
  const[recoveryChecked,setRecoveryChecked]=useState(false);
- useEffect(()=>{
-  if(!signup)return;
-  let active=true;
-  setSignupChecking(true);
-  checkSignupAvailability().then(required=>{if(active)setOtpRequired(required)}).catch(error=>{
-   if(active){setOtpRequired(null);setError(error.message);}
-  }).finally(()=>{if(active)setSignupChecking(false)});
-  return()=>{active=false};
- },[signup,signupCheckAttempt]);
  useEffect(()=>{
   if(!signupChallenge)return;
   const update=()=>setResendSeconds(Math.max(0,Math.ceil((signupChallenge.resendAt-Date.now())/1000)));
@@ -342,34 +325,35 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
   setSignupChallenge(null);setSignupOtpOpen(false);setSignupOtpError('');setSignupEmailCode('');setSignupWhatsAppCode('');setResendSeconds(0);setError('');
  }
  async function requestSignupCodes(){
+  if(signupRequestActive.current)return;
+  signupRequestActive.current=true;
   setSignupOtpOpen(true);setSignupSending(true);setSignupOtpError('');
+  setSignupChallenge(null);setSignupEmailCode('');setSignupWhatsAppCode('');
   try{
    const result=await api('auth/signup-verification','POST',{ownerEmail:email.trim(),phone:phone.trim(),allowWhatsAppCode:true});
-   setSignupEmailCode('');setSignupWhatsAppCode('');
+   if(!result?.id)throw new Error('Unable to send verification codes. Please try again.');
    setResendSeconds(result.resendAfterSeconds);
    setSignupChallenge({id:result.id,resendAt:Date.now()+result.resendAfterSeconds*1000});
   }catch(failure){
    setSignupOtpError(failure instanceof Error?failure.message:'Unable to send verification codes.');
-  }finally{setSignupSending(false)}
+  }finally{signupRequestActive.current=false;setSignupSending(false)}
  }
 
- async function createSignup(verification?:{id:string;emailCode:string;whatsappCode:string}){
+ async function createSignup(verification:{id:string;emailCode:string;whatsappCode:string}){
   const r=await api('auth/signup','POST',{
-   companyName,ownerName,ownerEmail:email.trim(),phone:phone.trim(),password,acceptTerms:true,contactConsent:true,
-   ...(verification?{verification}:{}),
+   companyName,ownerName,ownerEmail:email.trim(),phone:phone.trim(),password,acceptTerms:true,contactConsent:true,verification,
   });
-  resetSignupCodes();setPassword('');setConfirmPassword('');
-  if(r.user?.scope==='TENANT'&&r.csrf){
-   try{window.localStorage.setItem('tcw_portal_scope','TENANT');window.sessionStorage.setItem('tcw_active_window_tenant','1');window.localStorage.removeItem('tcw_remember_tenant')}catch{}
-   router.replace('/subscription?trialSetup=1');
-   return;
+  if(r.user?.scope!=='TENANT'||!r.csrf){
+   throw new Error('Automatic sign-in could not finish. Sign in with your email and the password you chose.');
   }
-  setCreated(r);setMessage('Your company workspace is ready.');
+  resetSignupCodes();setPassword('');setConfirmPassword('');
+  try{window.localStorage.setItem('tcw_portal_scope','TENANT');window.sessionStorage.setItem('tcw_active_window_tenant','1');window.localStorage.removeItem('tcw_remember_tenant')}catch{}
+  router.replace('/subscription?trialSetup=1');
  }
 
  async function verifySignup(event:React.FormEvent){
   event.preventDefault();
-  if(busy||!signupChallenge)return;
+  if(busy||signupSending||!signupChallenge)return;
   if(signupEmailCode.length!==6||signupWhatsAppCode.length!==6){
    setSignupOtpError('Enter both six-digit verification codes.');
    const inputs=event.currentTarget.querySelectorAll<HTMLInputElement>('.otp-code-control input');
@@ -384,7 +368,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  }
 
  async function resendSignup(){
-  if(busy||(signupChallenge&&resendSeconds>0))return;
+  if(busy||signupSending||(signupChallenge&&resendSeconds>0))return;
   setBusy(true);
   try{await requestSignupCodes()}finally{setBusy(false)}
  }
@@ -412,9 +396,8 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
    if(!terms)invalid.acceptTerms='Accept the Terms and Privacy notice to start a trial.';
    if(!contactConsent)invalid.contactConsent='Please allow us to contact you about your trial.';
    if(form&&Object.keys(invalid).length){showInlineFormErrors(form,invalid);return;}
-   if(otpRequired===null)return;
-   if(otpRequired){setSignupOtpOpen(true);return;}
-   await createSignup();
+   if(signupChallenge){setSignupOtpError('');setSignupOtpOpen(true);return;}
+   await requestSignupCodes();
   }
   else if(mode==='reset-password'){if(password!==confirmPassword){if(form)showInlineFormErrors(form,{confirmPassword:'Passwords do not match.'});return;}const r=await api('auth/reset-password','POST',{password});setMessage(r.message);setResetReady(false);setPassword('');setConfirmPassword('')}
   else if(mode==='forgot-password'){
@@ -464,19 +447,16 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
     <div className="entry-mobile-brand"><span className="entry-logo">{scope==='TENANT'?<LogoImage src={loginBrandLogo} alt={loginBrandName+' logo'} onError={e=>{e.currentTarget.src=TCW_PRODUCT_LOGO}}/>:<BrandLogo alt="TCW HR Software"/>}</span><span><strong>{scope==='PLATFORM'?'TCW HR Software':loginBrandName}</strong><small>{scope==='PLATFORM'?'SUPER ADMIN':employeeApp?'EMPLOYEE SELF SERVICE':'HR & ADMIN PORTAL'}</small></span></div>
     <div className="entry-head"><span className="entry-badge">{scope==='PLATFORM'?'SECURE LOGIN':signup?'HR ADMIN SIGNUP':employeeApp?'EMPLOYEE APP':'COMPANY PORTAL'}</span><span className="entry-secure"><LockKeyhole size={14}/> Secure access</span></div>
     <h2>{title}</h2>{subtitle&&<p className="entry-subtitle">{subtitle}</p>}{scope==='TENANT'&&employeeApp&&mode==='login'&&returnParams.get('install')==='1'&&<button type="button" className="btn secondary entry-install-cta" onClick={installApp}>Install TCW Employee app</button>}
-    {resetChecking?<section className="reset-success-panel"><span className="auth-spinner"/><h3>Checking reset link</h3></section>:mode==='reset-password'&&!resetReady&&!message?<section className="reset-success-panel"><span className="reset-success-icon"><LockKeyhole size={24}/></span><h3>Link unavailable</h3><p>{error||'This reset link is invalid, expired, or has already been used.'}</p><Link className="btn primary" href={forgotPath}>Request a new link <ArrowRight size={16}/></Link></section>:message?(created?<section className="trial-success-panel"><div className="trial-success-head"><span className="trial-success-icon"><ShieldCheck size={22}/></span><div><small>TRIAL WORKSPACE READY</small><h3>Check your email for login details</h3><p>Your Company Code, User ID and temporary password were sent to <strong>{email}</strong>.</p></div></div><div className="signup-email-delivery"><ShieldCheck size={18}/><div><strong>Credentials sent securely by email</strong><small>Check Inbox and Spam/Junk. Use the temporary password once, then create your private password.</small></div></div><div className="signup-created-actions"><button className="btn primary" type="button" onClick={()=>router.push(workspaceSignInPath('TENANT','/subscription?trialSetup=1'))}>Sign In to Choose a Plan <ArrowRight size={16}/></button></div></section>:mode==='reset-password'?<section className="reset-success-panel"><span className="reset-success-icon"><ShieldCheck size={24}/></span><h3>Password created</h3><p>Your reset link has been consumed and cannot be used again. Sign in with your new password.</p><Link className="btn primary" href={loginPath}>Go to sign in <ArrowRight size={16}/></Link></section>:<div className="notice success-notice">{message}{!signup&&<Link href={loginPath}>Back to sign in</Link>}</div>):
-    <form onSubmit={submit} noValidate={signup||mode==='forgot-password'} className="entry-form" aria-label={signup?'Company signup':mode==='login'?'Account sign in':'Account recovery'}>{signup?<><div className="entry-section-heading"><Building2 size={17}/><span>Company & administrator</span></div><div className="entry-signup-grid"><label>Company name<input name="companyName" required value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" placeholder="Your company name"/></label><label>HR admin name<input name="ownerName" required value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" placeholder="HR admin full name"/></label><SignupContactFields email={email} onEmailChange={next=>{setEmail(next);resetSignupCodes()}} onPhoneChange={(next,possible)=>{setPhone(next);setPhonePossible(possible);resetSignupCodes()}} disabled={busy||signupOtpOpen}/><label>New Password<PasswordField entry name="password" minLength={8} maxLength={128} autoComplete="new-password" placeholder="Create your password" value={password} onChange={event=>setPassword(event.target.value)} required/></label><label>Confirm Password<PasswordField entry name="confirmPassword" minLength={8} maxLength={128} autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)} required/></label></div><label className="entry-terms-check"><input name="acceptTerms" type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/><span>I agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy notice</Link>.</span></label><label className="entry-terms-check"><input name="contactConsent" type="checkbox" checked={contactConsent} onChange={e=>setContactConsent(e.target.checked)}/><span>I agree that TCW HR Software may contact me by phone or email about this trial.</span></label>{error&&<div className="verification-error" role="alert">{error}</div>}{otpRequired===null?<button type="button" className="btn primary entry-submit" disabled={signupChecking} onClick={()=>{setError('');setSignupCheckAttempt(attempt=>attempt+1)}}>{signupChecking?'Connecting to registration…':'Try connecting again'}<ArrowRight size={17}/></button>:<button type="submit" className="btn primary entry-submit" disabled={busy}>{busy?'Please Wait…':'Create Account'}<ArrowRight size={17} aria-hidden="true"/></button>}</>:<>{mode!=='reset-password'&&<label>Email Address<span className="entry-field-control"><UserRound size={18}/><input type="email" name="username" required maxLength={254} autoComplete="username" value={email} onChange={e=>{setEmail(e.target.value);resetWorkspace();setRecoveryChecked(false);setRecoveryErrors(previous=>({...previous,email:undefined}))}} aria-invalid={!!recoveryErrors.email} aria-describedby={recoveryErrors.email?'recovery-email-error':recoveryChecked?'recovery-email-notice':undefined} placeholder="name@example.com"/></span>{recoveryErrors.email&&<small id="recovery-email-error" className="recovery-field-error" role="alert">{recoveryErrors.email}</small>}</label>}{mode==='forgot-password'&&recoveryChecked&&<div id="recovery-email-notice" className="recovery-email-notice" role="status"><strong>Check your email address</strong><span>{scope==='TENANT'?'Use the email registered for this Company Code. A reset link is sent only if both details match an active account.':'A reset link is sent only if this email matches an active administrator account.'}</span></div>}{mode!=='forgot-password'&&<label>{mode==='reset-password'?'Create password':'Password'}<PasswordField entry name="password" required minLength={mode==='reset-password'?8:undefined} maxLength={128} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>{setPassword(e.target.value);resetWorkspace()}} placeholder="Enter your password"/></label>}{mode==='reset-password'&&<label>Confirm password<PasswordField name="confirmPassword" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Re-enter your new password"/></label>}{mode==='login'&&workspaces.length>0&&<label>Choose Workspace<select name="workspaceId" required value={workspaceId} onChange={e=>setWorkspaceId(e.target.value)}><option value="" disabled>Select Workspace</option>{workspaces.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}{mode==='login'&&<div className="entry-options"><label className="entry-remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/><span>Remember me</span></label><Link className="entry-forgot-link" href={forgotPath}>Forgot password?</Link></div>}{error&&!twoFactorRequired&&<div className="entry-error" role="alert">{error}</div>}<button className="btn primary entry-submit" disabled={busy||(mode==='login'&&workspaces.length>0&&!workspaceId)} aria-busy={mode==='login'&&busy||undefined}>{busy?(mode==='login'?'Signing in…':mode==='forgot-password'?'Sending reset link…':'Creating password…'):mode==='login'?'Sign in':mode==='forgot-password'?'Send reset link':'Create password'}{mode==='login'&&busy?<span className="entry-sign-in-spinner" aria-hidden="true"/>:<ArrowRight size={17} aria-hidden="true"/>}</button>{mode!=='login'&&<Link className="back-login" href={loginPath}>Back to sign in</Link>}</>}</form>}
+    {resetChecking?<section className="reset-success-panel"><span className="auth-spinner"/><h3>Checking reset link</h3></section>:mode==='reset-password'&&!resetReady&&!message?<section className="reset-success-panel"><span className="reset-success-icon"><LockKeyhole size={24}/></span><h3>Link unavailable</h3><p>{error||'This reset link is invalid, expired, or has already been used.'}</p><Link className="btn primary" href={forgotPath}>Request a new link <ArrowRight size={16}/></Link></section>:message?(mode==='reset-password'?<section className="reset-success-panel"><span className="reset-success-icon"><ShieldCheck size={24}/></span><h3>Password created</h3><p>Your reset link has been consumed and cannot be used again. Sign in with your new password.</p><Link className="btn primary" href={loginPath}>Go to sign in <ArrowRight size={16}/></Link></section>:<div className="notice success-notice">{message}{!signup&&<Link href={loginPath}>Back to sign in</Link>}</div>):
+    <form onSubmit={submit} noValidate={signup||mode==='forgot-password'} className="entry-form" aria-label={signup?'Company signup':mode==='login'?'Account sign in':'Account recovery'}>{signup?<><div className="entry-section-heading"><Building2 size={17}/><span>Company & administrator</span></div><div className="entry-signup-grid"><label>Company name<input name="companyName" required value={companyName} onChange={e=>setCompanyName(e.target.value)} autoComplete="organization" placeholder="Your company name"/></label><label>HR admin name<input name="ownerName" required value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" placeholder="HR admin full name"/></label><SignupContactFields email={email} onEmailChange={next=>{setEmail(next);resetSignupCodes()}} onPhoneChange={(next,possible)=>{setPhone(next);setPhonePossible(possible);resetSignupCodes()}} disabled={busy||signupOtpOpen}/><label>New Password<PasswordField entry name="password" minLength={8} maxLength={128} autoComplete="new-password" placeholder="Create your password" value={password} onChange={event=>setPassword(event.target.value)} required/></label><label>Confirm Password<PasswordField entry name="confirmPassword" minLength={8} maxLength={128} autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)} required/></label></div><label className="entry-terms-check"><input name="acceptTerms" type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/><span>I agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy notice</Link>.</span></label><label className="entry-terms-check"><input name="contactConsent" type="checkbox" checked={contactConsent} onChange={e=>setContactConsent(e.target.checked)}/><span>I agree that TCW HR Software may contact me by phone or email about this trial.</span></label>{error&&<div className="verification-error" role="alert">{error}</div>}<button type="submit" className="btn primary entry-submit" disabled={busy}>Create Account <ArrowRight size={17} aria-hidden="true"/></button></>:<>{mode!=='reset-password'&&<label>Email Address<span className="entry-field-control"><UserRound size={18}/><input type="email" name="username" required maxLength={254} autoComplete="username" value={email} onChange={e=>{setEmail(e.target.value);resetWorkspace();setRecoveryChecked(false);setRecoveryErrors(previous=>({...previous,email:undefined}))}} aria-invalid={!!recoveryErrors.email} aria-describedby={recoveryErrors.email?'recovery-email-error':recoveryChecked?'recovery-email-notice':undefined} placeholder="name@example.com"/></span>{recoveryErrors.email&&<small id="recovery-email-error" className="recovery-field-error" role="alert">{recoveryErrors.email}</small>}</label>}{mode==='forgot-password'&&recoveryChecked&&<div id="recovery-email-notice" className="recovery-email-notice" role="status"><strong>Check your email address</strong><span>{scope==='TENANT'?'A reset link is sent if this email matches an active account.':'A reset link is sent only if this email matches an active administrator account.'}</span></div>}{mode!=='forgot-password'&&<label>{mode==='reset-password'?'Create password':'Password'}<PasswordField entry name="password" required minLength={mode==='reset-password'?8:undefined} maxLength={128} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>{setPassword(e.target.value);resetWorkspace()}} placeholder="Enter your password"/></label>}{mode==='reset-password'&&<label>Confirm password<PasswordField name="confirmPassword" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Re-enter your new password"/></label>}{mode==='login'&&workspaces.length>0&&<label>Choose Workspace<select name="workspaceId" required value={workspaceId} onChange={e=>setWorkspaceId(e.target.value)}><option value="" disabled>Select Workspace</option>{workspaces.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}{mode==='login'&&<div className="entry-options"><label className="entry-remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/><span>Remember me</span></label><Link className="entry-forgot-link" href={forgotPath}>Forgot password?</Link></div>}{error&&!twoFactorRequired&&<div className="entry-error" role="alert">{error}</div>}<button className="btn primary entry-submit" disabled={busy||(mode==='login'&&workspaces.length>0&&!workspaceId)} aria-busy={mode==='login'&&busy||undefined}>{busy?(mode==='login'?'Signing in…':mode==='forgot-password'?'Sending reset link…':'Creating password…'):mode==='login'?'Sign in':mode==='forgot-password'?'Send reset link':'Create password'}{mode==='login'&&busy?<span className="entry-sign-in-spinner" aria-hidden="true"/>:<ArrowRight size={17} aria-hidden="true"/>}</button>{mode!=='login'&&<Link className="back-login" href={loginPath}>Back to sign in</Link>}</>}</form>}
     {signup&&signupOtpOpen&&<OtpDialog title="OTP verification" onClose={()=>{if(!busy)setSignupOtpOpen(false)}}>
      <form className="otp-dialog-form" onSubmit={verifySignup} noValidate>
-      {signupSending?<OtpDeliveryStatus channels="Email and WhatsApp"/>:<>{signupChallenge&&<>
-      <OtpCode label="Email code" description={'Sent to '+maskedOtpContact(email)} value={signupEmailCode} onChange={setSignupEmailCode} invalid={/email/i.test(signupOtpError)||(/both/i.test(signupOtpError)&&signupEmailCode.length!==6)} autoFocus/>
-      <OtpCode label="WhatsApp code" description={'Sent to '+maskedOtpContact(phone)} value={signupWhatsAppCode} onChange={setSignupWhatsAppCode} invalid={/whatsapp/i.test(signupOtpError)||(/both/i.test(signupOtpError)&&signupWhatsAppCode.length!==6)} autoComplete="off"/>
-      <button className="otp-confirm" disabled={busy}>{busy?'Verifying…':'Verify and Create Account'}</button></>}
+      <OtpCode label="Email Code" description={(signupChallenge?'Sent To ':'')+maskedOtpContact(email)} value={signupEmailCode} onChange={setSignupEmailCode} invalid={!!signupChallenge&&(/email/i.test(signupOtpError)||(/both/i.test(signupOtpError)&&signupEmailCode.length!==6))} autoFocus/>
+      <OtpCode label="WhatsApp Code" description={(signupChallenge?'Sent To ':'')+maskedOtpContact(phone)} value={signupWhatsAppCode} onChange={setSignupWhatsAppCode} invalid={!!signupChallenge&&(/whatsapp/i.test(signupOtpError)||(/both/i.test(signupOtpError)&&signupWhatsAppCode.length!==6))} autoComplete="off"/>
+      <button className="otp-confirm" disabled={busy||signupSending||!signupChallenge} aria-busy={busy&&!signupSending}>Verify And Continue</button>
       {signupOtpError&&<p className="verification-error" role="alert">{signupOtpError}</p>}
-      {signupChallenge?<button type="button" className="otp-resend" disabled={busy||resendSeconds>0} onClick={()=>void resendSignup()}>{resendSeconds>0?`Resend OTP in ${resendSeconds}s`:'Resend OTP'}</button>:<>
-       <p className="signup-otp-description">We’ll send a code to your email and WhatsApp. Both are required to create your trial workspace.</p>
-       <button autoFocus type="button" className="otp-confirm" disabled={busy} onClick={()=>void resendSignup()}>{signupOtpError?'Try again':'Send OTP'}</button>
-      </>}</>}
+      {signupChallenge&&<button type="button" className="otp-resend" disabled={busy||signupSending||resendSeconds>0} onClick={()=>void resendSignup()}>{resendSeconds>0?`Resend OTP In ${resendSeconds}s`:'Resend OTP'}</button>}
+      {!signupChallenge&&signupOtpError&&!signupSending&&<button type="button" className="otp-resend" disabled={busy} onClick={()=>void resendSignup()}>Try Again</button>}
      </form>
     </OtpDialog>}
     {mode==='login'&&twoFactorRequired&&<OtpDialog title="Verify sign-in" onClose={()=>{
