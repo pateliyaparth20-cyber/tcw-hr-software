@@ -1,3 +1,4 @@
+import type {TrialLiveCancellation} from './trial-live-cancellation';
 import {TrialLiveSignupRoute,isLiveTrialSignup} from './trial-live-signup-route';
 import {TrialHostedSignup,publicHostedSignupCompany} from './trial-hosted-signup';
 import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
@@ -92,7 +93,7 @@ function allowedAppOrigin(origin:string|undefined){
   return configured.includes(origin)||localLanOrigin(origin);
 }
 // Runtime injection only for isolated contracts until the recurring collector is installed.
-type TrialSignupContract={enroll:(verifiedEmail:string)=>boolean;route:TrialLiveSignupRoute;gateway?:SubscriptionGateway};
+type TrialSignupContract={enroll:(verifiedEmail:string)=>boolean;route:TrialLiveSignupRoute;cancellation?:TrialLiveCancellation;gateway?:SubscriptionGateway};
 export class Api {
   roleOnboarding:RoleOnboarding;billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
@@ -161,6 +162,12 @@ export class Api {
     const trialOnboarding=readTrialOnboarding(ctx.companyProfile);
     if(resource==='subscription'&&key==='trial-onboarding'&&!action&&method==='POST')
       return updateTrialOnboarding(this.db,ctx,req.body,this.trialAutoPay.requested()||this.trialHosted.requested(),this.trialHosted.requested());
+    if(resource==='subscription'&&key==='trial-autopay-cancellation'&&!action&&isLiveTrialSignup(ctx.companyProfile)){
+      if(process.env.NODE_ENV!=='test'||!this.trialContract?.cancellation)
+        throw new ServiceUnavailableException('Trial AutoPay cancellation is not available right now.');
+      if(method==='GET')return this.trialContract.cancellation.status(ctx);
+      if(method==='POST')return this.trialContract.cancellation.update(ctx,req.body);
+    }
     if(resource==='subscription'&&key==='trial-razorpay'&&!action){
       if(isLiveTrialSignup(ctx.companyProfile)){
         if(!this.trialContract||process.env.NODE_ENV!=='test')throw new ServiceUnavailableException('Trial AutoPay is not available right now.');
@@ -290,7 +297,7 @@ export class Api {
         if(action==='request')return contacts.issue(ctx,body);
         if(action==='confirm')return contacts.confirm(ctx,body);
       }
-      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:publicHostedSignupCompany(ctx.company??null),...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
+      if(key==='me'&&method==='GET')return {user:this.auth.publicUser(ctx.user),csrf:ctx.session.csrf,sessionExpiresAt:ctx.session.expiresAt.toISOString(),company:publicHostedSignupCompany(ctx.company??null,ctx.session.proxyParentSessionId?undefined:ctx.user.id),...(ctx.session.proxyParentSessionId?{proxy:{actorName:ctx.user.name,expiresAt:ctx.session.expiresAt.toISOString(),returnUrl:new URL('/companies',process.env.ADMIN_URL??'http://localhost:3001').toString()}}:{})};
       if(key==='profile'&&method==='GET'){
         let profileUser:any=ctx.user;
         if(ctx.tenantId&&ctx.user.role?.code==='COMPANY_OWNER'){

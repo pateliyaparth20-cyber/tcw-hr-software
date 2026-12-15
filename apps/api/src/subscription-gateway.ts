@@ -25,9 +25,9 @@ type Version={mode:'TEST'|'LIVE';keyId:string;ciphertext:string};
 export class SubscriptionGateway{
  constructor(private db:Database,private transport:typeof fetch=fetch,private trialWebhook?:TrialWebhookHandler){}
  async version(revision:string){const row=await this.db.platformSetting.findUnique({where:{key:'billing-gateway-version:'+revision}});if(!row)throw new ServiceUnavailableException('This gateway configuration is unavailable. Contact support.');return row.value as unknown as Version;}
- async request(version:Version,path:string,body?:any){
+ async request(version:Version,path:string,body?:any,verb?:'DELETE'){
   const credentials=openPayoutCredentials('SUBSCRIPTIONS:'+version.mode,version.ciphertext);
-  let response:Response;try{response=await this.transport('https://api.razorpay.com/v1/'+path,{method:body===undefined?'GET':'POST',redirect:'error',headers:{authorization:'Basic '+Buffer.from(version.keyId.trim()+':'+String(credentials.keySecret??'').trim()).toString('base64'),'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});}catch{throw new ServiceUnavailableException('Razorpay did not confirm the request. Check status before trying again.');}
+  let response:Response;try{response=await this.transport('https://api.razorpay.com/v1/'+path,{method:verb??(body===undefined?'GET':'POST'),redirect:'error',headers:{authorization:'Basic '+Buffer.from(version.keyId.trim()+':'+String(credentials.keySecret??'').trim()).toString('base64'),'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});}catch{throw new ServiceUnavailableException('Razorpay did not confirm the request. Check status before trying again.');}
   const result=await response.json().catch(()=>null) as any;if(!response.ok||!result)throw new ServiceUnavailableException('Razorpay: '+String(result?.error?.description??'request unavailable').slice(0,220));return result;
  }
  async config(){return jsonObject((await this.db.platformSetting.findUnique({where:{key:'billing-gateway'}}))?.value);}
@@ -57,6 +57,16 @@ export class SubscriptionGateway{
    try{return await this.request(version,path,body);}
    catch{throw new ServiceUnavailableException('Razorpay did not confirm trial registration. Check status before retrying.');}
   };
+ }
+ /** Scoped to the original merchant revision. Turning off new enrollment must not strand an existing mandate. */
+ async trialCancellation(revision:string,customerId:string,tokenId:string,operation:'READ'|'CANCEL'){
+  const selected=id.parse(revision);
+  if(!/^cust_[A-Za-z0-9]{6,64}$/.test(customerId)||!/^token_[A-Za-z0-9]{6,64}$/.test(tokenId)||
+    (operation!=='READ'&&operation!=='CANCEL'))throw new ForbiddenException('Invalid trial cancellation target.');
+  const version=await this.version(selected);
+  if(version.mode!=='LIVE'||!/^rzp_live_[A-Za-z0-9]+$/.test(version.keyId))
+   throw new ServiceUnavailableException('Original trial gateway is not available.');
+  return this.request(version,'customers/'+customerId+'/tokens/'+tokenId,undefined,operation==='CANCEL'?'DELETE':undefined);
  }
  async settings(ctx:Context,method:'GET',body:any,query?:any):Promise<{enabled:boolean;autoPayEnabled:boolean;mode:'TEST'|'LIVE';activeMode:'TEST'|'LIVE';keyId:string;hasCredentials:boolean;webhookVerified:boolean;signedEventCount:number;lastSignedAt:Date|null;revision:string|null;webhookUrl:string|null;checkoutExperience:'STANDARD'}>;
  async settings(ctx:Context,method:string,body:any,query?:any):Promise<any>;

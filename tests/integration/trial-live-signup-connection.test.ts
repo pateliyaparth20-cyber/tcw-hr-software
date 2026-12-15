@@ -18,7 +18,9 @@ test('new signup uses the real-shaped server route and signed webhook with a moc
   EMAIL_OUTBOX_ENABLED:'false',TRIAL_HOSTED_SIGNUP_FIXTURE:'false',TRIAL_RAZORPAY_LIVE_ENABLED:'true'});
  const {db,pg,close}=await embeddedDatabase();
  await pg.exec(await readFile('docs/staging/trial-signup-registration.sql','utf8'));
+ await pg.exec(await readFile('docs/staging/trial-signup-cancellations.sql','utf8'));
  const revision=randomUUID(),webhookSecret='isolated-webhook-test-secret';
+ let deletes=0, tokenStatus='confirmed', tokenMismatch=false;
  let time=Math.floor(Date.now()/1000),paid=false,wrong=true,creates=0,amount=0;
  let invoice:Record<string,unknown>;
  const whatsapp=new WhatsApp(db);let emailCode='',whatsappCode='';
@@ -38,11 +40,15 @@ test('new signup uses the real-shaped server route and signed webhook with a moc
   if(path==='invoices/inv_Trial000')return Response.json({...invoice,...(paid?{status:'paid',amount_paid:200,amount_due:0,payment_id:'pay_Trial000',paid_at:time}:{})});
   if(path==='payments/pay_Trial000')return Response.json({id:'pay_Trial000',order_id:'order_Trial000',invoice_id:'inv_Trial000',customer_id:'cust_Trial000',method:'upi',
    currency:'INR',amount:wrong?500:200,captured:true,status:'captured',amount_refunded:0,token_id:'token_Trial000'});
-  if(path==='customers/cust_Trial000/tokens/token_Trial000')return Response.json({id:'token_Trial000',method:'upi',recurring:true,recurring_details:{status:'confirmed'},
-   expired_at:time+364*86400,max_amount:amount});
+  if(path==='customers/cust_Trial000/tokens/token_Trial000'){
+   if(init?.method==='DELETE'){deletes++;tokenStatus='cancellation_initiated';return Response.json({deleted:true});}
+   assert.equal(init?.method,'GET');
+   return Response.json({id:tokenMismatch?'token_Wrong123':'token_Trial000',method:'upi',recurring:true,recurring_details:{status:tokenStatus},
+    expired_at:time+364*86400,max_amount:amount});
+  }
   assert.fail('Unexpected provider request '+path);
  }});
- const {app,api}=await createApp(db,undefined,{enroll,route:lane.route,gateway:lane.gateway});
+ const {app,api}=await createApp(db,undefined,{enroll,route:lane.route,gateway:lane.gateway,cancellation:lane.cancellation});
  api.auth=new AuthService(db,verification,enroll);
  await db.platformSetting.createMany({data:[
   {key:'billing-gateway',value:{mode:'LIVE',enabled:true,autoPayEnabled:true,revisions:{LIVE:revision}}},
@@ -122,6 +128,31 @@ test('new signup uses the real-shaped server route and signed webhook with a moc
   assert.equal((await call('dashboard')).status,403);
   assert.equal((await call(advance,{action:'ENTER_WORKSPACE'})).status,200);
   assert.equal((await call('dashboard')).status,200);
+  const cancel='subscription/trial-autopay-cancellation';
+  assert.deepEqual((await call(cancel)).data,{state:'ACTIVE'});
+  assert.equal((await call(cancel,{action:'CANCEL',confirm:false})).status,400);
+  assert.equal((await call(cancel,{action:'CANCEL',confirm:true,tokenId:'token_Forged123'})).status,400);
+  assert.equal((await call(cancel,{action:'CANCEL',confirm:true},{cookie:founder.cookie,csrf:'forged'})).status,403);
+  assert.equal(deletes,0);
+  assert.equal(await db.$queryRaw`SELECT 1 FROM trial_signup_cancellations`.then(r=>(r as unknown[]).length),0);
+  // Turning off new enrollment and changing the active merchant may not strand an existing cancellation.
+  process.env.TRIAL_RAZORPAY_LIVE_ENABLED='false';
+  await db.platformSetting.update({where:{key:'billing-gateway'},data:{value:{mode:'TEST',enabled:false}}});
+  tokenMismatch=true;
+  assert.deepEqual((await call(cancel,{action:'CANCEL',confirm:true})).data,{state:'CANCELLATION_PENDING'});
+  assert.equal(await db.$queryRaw`SELECT 1 FROM trial_signup_cancellations WHERE tenant_id=${tid}::uuid`.then(r=>(r as unknown[]).length),1);
+  assert.equal(deletes,0);
+  tokenMismatch=false;
+  const requested=await call(cancel,{action:'CANCEL',confirm:true});
+  assert.equal(requested.status,200,JSON.stringify(requested.data));
+  assert.deepEqual(requested.data,{state:'CANCELLATION_PENDING'});
+  assert.deepEqual((await call(cancel,{action:'CANCEL',confirm:true})).data,{state:'CANCELLATION_PENDING'});
+  assert.equal(deletes,1);
+  tokenStatus='cancelled';
+  assert.deepEqual((await call(cancel,{action:'VERIFY'})).data,{state:'CANCELLED'});
+  assert.deepEqual((await call(cancel)).data,{state:'CANCELLED'});
+  assert.equal(deletes,1);
+  assert.equal((await db.tenant.findUniqueOrThrow({where:{id:tid}})).expiresAt?.toISOString(),activated.expiresAt?.toISOString());
   assert.equal(await db.billingCheckout.count({where:{tenantId:tid}}),0);
   assert.equal(await db.billingCharge.count({where:{tenantId:tid}}),0);
  }finally{

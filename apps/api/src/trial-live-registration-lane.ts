@@ -1,3 +1,4 @@
+import {TrialLiveCancellation} from './trial-live-cancellation';
 import {TrialLiveSignupRoute} from './trial-live-signup-route';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {Database} from '../../../packages/database';
@@ -23,5 +24,6 @@ export function createTrialLiveRegistrationLane(db:Database,activate:Activate,ov
   return {revision,transport:await gateway.bindLiveTrialRegistration(revision)};
  },overrides.clock);
  const route=new TrialLiveSignupRoute(db,store,checkout,revision=>gateway.bindLiveTrialRegistration(revision),overrides.clock);
- return {gateway,checkout,route};
+ const cancellation=new TrialLiveCancellation(db,(...args)=>gateway.trialCancellation(...args));
+ return {gateway,checkout,route,cancellation};
 }

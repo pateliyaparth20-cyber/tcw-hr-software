@@ -43,7 +43,7 @@ export class AuthService {
     for(const legacy of legacyNames)res.clearCookie(legacy,{path:'/'});
     const identity=this.publicUser(user);
     if(company)identity.permissions=identity.permissions.filter((permission:string)=>planAllowsResource(company.plan,permission.split(':')[0]));
-    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo,status:company.status,expiresAt:company.expiresAt}:publicHostedSignupCompany(company);
+    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo,status:company.status,expiresAt:company.expiresAt}:publicHostedSignupCompany(company,user.id);
     return {user:identity,csrf,company:workspace,sessionExpiresAt:expiresAt.toISOString(),...(process.env.NODE_ENV==='production'?{}:{localSessionToken:raw})};
   }
   async startProxy(ctx:Context,body:unknown){
