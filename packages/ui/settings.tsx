@@ -54,7 +54,7 @@ export function CompanySettings({onAfterSave}:{onAfterSave?:()=>Promise<void>}={
 }
 export function UsersPage(){
  const q=useData('users'),roles=useData('roles');const{mutate,can,session}=useApp();const[edit,setEdit]=useState<Row|null|undefined>(undefined),[roleView,setRoleView]=useState<Row|null>(null),[deleting,setDeleting]=useState<Row|null>(null);
- const canDelete=(row:Row)=>!session.proxy&&session.user.scope==='TENANT'&&Boolean(row.role?.scope==='TENANT'&&row.id!==session.user.id&&!row.employeeId&&!['COMPANY_OWNER','EMPLOYEE','MANAGER','TEAM_LEADER'].includes(row.role.code)&&String(row.loginId||row.email||'').trim());
+ const canDelete=(row:Row)=>!session.proxy&&session.user.scope==='TENANT'&&Boolean(row.role?.scope==='TENANT'&&row.isCompanyOwner!==true&&row.id!==session.user.id&&!row.employeeId&&!['COMPANY_OWNER','EMPLOYEE','MANAGER','TEAM_LEADER'].includes(row.role.code)&&String(row.loginId||row.email||'').trim());
  const adminRoles=(roles.data?.items??[]).filter((r:Row)=>!['EMPLOYEE','MANAGER','TEAM_LEADER'].includes(r.code));
  const fields:Field[]=[
   {key:'name',label:'Full name',required:true},
