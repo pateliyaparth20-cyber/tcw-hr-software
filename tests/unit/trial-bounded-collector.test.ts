@@ -1,6 +1,7 @@
-import {trialDebitWindow,collectVerifiedTrialDebit,claimBoundedTrialDebit,type Approval,type Hooks,type Transact} from '../../apps/api/src/trial-bounded-collector';
+import {trialDebitWindow,collectVerifiedTrialDebit,claimBoundedTrialDebit,type Approval,type Hooks} from '../../apps/api/src/trial-bounded-collector';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+type Transact=Parameters<typeof claimBoundedTrialDebit>[0];
 
 test('verified first-debit window, reconciliation and cancellation rules',async()=>{
 const at=2000000,n={merchantRevision:'r1',orderRef:'order_123456',mandateRef:'token_123456',amountPaise:177000,
