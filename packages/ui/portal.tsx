@@ -25,7 +25,7 @@ import {sidebarSessionStorage,useSidebarPosition} from './use-sidebar-position';
 import {useQueryClient} from '@tanstack/react-query';
 import {LayoutDashboard,Users,Building2,CalendarDays,Clock3,Monitor,Activity,CalendarClock,Wallet,Briefcase,Target,GraduationCap,Package,Receipt,Plane,Files,DoorOpen,BarChart3,Headphones,Settings,ShieldCheck,ScrollText,Bell,ChevronDown,ChevronRight,Ellipsis,PanelLeft,LogOut,Layers,TrendingUp,CreditCard,Server,LockKeyhole,ArrowRight,Command,X,PhoneCall,Send,RefreshCw,AlertTriangle,CheckCircle2,UserCircle,History,Trash2,Plus,UserCheck,UserRound,FileText,Search} from 'lucide-react';
 import {adminNavigation,navigation,employeeNavigation,modules,Row,readable} from './config';
-import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,takeFreshLoginSession,prefetchDashboard,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
+import {api,Providers,useApp,useData,Avatar,Modal,Session,Empty,Loading,Failure,Badge,BrandLogo,LogoImage,TCW_PRODUCT_LOGO,notificationTarget,currencyValue,displayDate,getLocalSessionToken,getLocalSessionSnapshot,takeFreshLoginSession,stageFreshSession,prefetchDashboard,saveLocalSessionSnapshot,clearLocalSessionState,isLocalBrowser} from './core';
 import {PerformanceDashboard} from './performance';
 import {ModulePage,Organization,Recruitment,LeavePage} from './modules';
 import {PeopleDirectory} from './people';
@@ -301,6 +301,9 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  useEffect(trackNativeValidation,[]);
  const returnParams=useSearchParams();const returnPath=workspaceReturnPath(returnParams.get('next'),scope);
  const router=useRouter();
+ const submitInProgress=useRef(false);
+ const resumeCheck=useRef<AbortController|null>(null);
+ const resumeRedirecting=useRef(false);
  const[twoFactorRequired,setTwoFactorRequired]=useState(false),[twoFactorCode,setTwoFactorCode]=useState('');
  const [workspaces,setWorkspaces]=useState<Array<{id:string;name:string}>>([]),[workspaceId,setWorkspaceId]=useState('');
  const resetWorkspace=()=>{setWorkspaces([]);setWorkspaceId('');setTwoFactorRequired(false);setTwoFactorCode('');};
@@ -339,14 +342,21 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  useEffect(()=>{setEmployeeApp(scope==='TENANT'&&isEmployeeNativeApp())},[scope]);
  useEffect(()=>{if(scope==='TENANT'&&mode==='signup'&&isEmployeeNativeApp())router.replace('/login')},[scope,mode,router]);
  useEffect(()=>{if(mode!=='login')return;let active=true;const key=`tcw_remember_${scope.toLowerCase()}`,activeKey=`tcw_active_window_${scope.toLowerCase()}`;let shouldResume=false;try{const saved=JSON.parse(window.localStorage.getItem(key)??'null');const windowActive=window.sessionStorage.getItem(activeKey)==='1';shouldResume=!!saved||windowActive;if(saved){setRemember(true);if(String(saved.email??'').includes('@'))setEmail(String(saved.email));}}catch{}
- if(!shouldResume)return()=>{active=false};
- (async()=>{try{const current=await api('auth/me');if(active&&current?.user?.scope===scope){
+ if(!shouldResume||submitInProgress.current)return()=>{active=false};
+ const controller=new AbortController();resumeCheck.current=controller;
+ (async()=>{try{const current=await api('auth/me','GET',undefined,undefined,{signal:controller.signal,persistSession:false});if(active&&!controller.signal.aborted&&!submitInProgress.current&&current?.user?.scope===scope){
+   resumeRedirecting.current=true;
    if(scope==='TENANT'&&isHrPortalHost()&&current.user?.role==='EMPLOYEE'){const code=String(current.company?.code??''),user=String(current.user?.loginId??current.user?.email??'');try{await api('auth/logout','POST',{},current.csrf)}catch{}clearLocalSessionState();window.location.replace(portalLoginUrl('EMPLOYEE',code,user));return;}
    if(scope==='TENANT'&&isEmployeePortalHost()&&current.user?.role!=='EMPLOYEE'){const code=String(current.company?.code??''),user=String(current.user?.loginId??current.user?.email??'');try{await api('auth/logout','POST',{},current.csrf)}catch{}clearLocalSessionState();window.location.replace(portalLoginUrl('HR',code,user));return;}
-   if(isEmployeeNativeApp()&&current.user?.role!=='EMPLOYEE'){try{await api('auth/logout','POST',{},current.csrf)}catch{}clearLocalSessionState();setError('This is the TCW Employee app. Sign in with an Employee account.');return;}
-   try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(activeKey,'1')}catch{}router.replace(returnPath)}}catch{}})();return()=>{active=false}},[mode,scope,router,returnPath]);
+   if(isEmployeeNativeApp()&&current.user?.role!=='EMPLOYEE'){try{await api('auth/logout','POST',{},current.csrf)}catch{}clearLocalSessionState();resumeRedirecting.current=false;setError('This is the TCW Employee app. Sign in with an Employee account.');return;}
+   try{window.localStorage.setItem('tcw_portal_scope',scope);window.sessionStorage.setItem(activeKey,'1')}catch{}
+   saveLocalSessionSnapshot(current);stageFreshSession(current);router.replace(returnPath);resumeRedirecting.current=false;
+  }}catch{}finally{if(resumeCheck.current===controller)resumeCheck.current=null}})();return()=>{active=false;controller.abort()}},[mode,scope,router,returnPath]);
  useEffect(()=>{if(mode!=='reset-password')return;let active=true;(async()=>{try{if(!resetToken)throw new Error('This reset link is invalid or expired.');await api('auth/reset-password/claim','POST',{token:resetToken});if(active){setResetReady(true);setResetChecking(false)}}catch(e:any){if(active){setResetReady(false);setResetChecking(false);setError(e?.message??'This reset link is invalid, expired, or already used.')}}})();return()=>{active=false}},[mode,resetToken]);
- async function submit(e:React.FormEvent){e.preventDefault();if(busy||(mode==='login'&&workspaces.length>0&&!workspaceId))return;const form=e.currentTarget instanceof HTMLFormElement?e.currentTarget:null;setBusy(true);setError('');setRecoveryErrors({});try{
+ async function submit(e:React.FormEvent){e.preventDefault();if(busy||submitInProgress.current||resumeRedirecting.current||(mode==='login'&&workspaces.length>0&&!workspaceId))return;
+ submitInProgress.current=true;
+ if(mode==='login')resumeCheck.current?.abort();
+ const form=e.currentTarget instanceof HTMLFormElement?e.currentTarget:null;setBusy(true);setError('');setRecoveryErrors({});try{
   if(signup){
    const invalid:Record<string,string>={};
    if(companyName.trim().length<2)invalid.companyName='Enter your company name.';
@@ -389,7 +399,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
     focusFormError(form,{...(companyError?{companyCode:companyError}:{}),...(emailError?{username:emailError}:{})});
    }else setError(problem);
   }else setError(problem);
- }finally{setBusy(false)}}
+ }finally{submitInProgress.current=false;setBusy(false)}}
 
  const title=signup?'Create your company workspace':mode==='forgot-password'?'Forgot password':mode==='reset-password'?'Create password':'Sign in';
  const subtitle=mode==='forgot-password'?'Reset access to your TCW HR Software account.':mode==='reset-password'?'This one-time link expires after 10 minutes.':null;
