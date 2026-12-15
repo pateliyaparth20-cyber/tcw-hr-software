@@ -1,6 +1,7 @@
 import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
 import {gstinToVerify} from './gst-verification';
 import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
+import {readTrialOnboarding,TrialOnboardingRequired,trialOnboardingCatalog,updateTrialOnboarding} from './trial-onboarding';
 import {CloudStorage} from './cloud-storage';
 import {planAllowsResource,planAccessMessage,planModuleFeatures} from '../../../packages/plan-access';
 import {pricedPlan,isPlanDowngrade} from '../../../packages/subscription-policy';
@@ -145,6 +146,14 @@ export class Api {
         (onboarding==='password'&&key==='change-password'&&method==='POST')
       );
       if(!allowed)throw new ForbiddenException('Finish setting up your account to open the workspace.');
+    }
+    const trialOnboarding=readTrialOnboarding(ctx.companyProfile);
+    if(resource==='subscription'&&key==='trial-onboarding'&&!action&&method==='POST')
+      return updateTrialOnboarding(this.db,ctx,req.body);
+    if(trialOnboarding&&trialOnboarding.state!=='COMPLETE'){
+      if(resource==='subscription'&&!key&&method==='GET')return trialOnboardingCatalog(this.db,ctx);
+      const allowed=resource==='auth'&&!action&&((key==='me'&&method==='GET')||(key==='logout'&&method==='POST'));
+      if(!allowed)throw new TrialOnboardingRequired();
     }
     if(resource==='auth'&&key==='whatsapp-notifications'&&!action&&(method==='GET'||method==='PUT'))return whatsappEmailPreference(this.db,ctx,method,req.body);
     if(resource==='devices'&&key==='employee-logins'&&!action&&method==='GET'){
@@ -718,7 +727,7 @@ class RootController {
       else if(e.code==='LIMIT_FILE_SIZE'){status=400;message='Maximum file size is 10 MB.';}
       else if(e.message?.startsWith('Payroll cannot')||e.message==='Deductions exceed pay'){status=400;message=e.message;}
       if(status===500)console.error('Request failed',process.env.NODE_ENV==='test'?e.message:(e.code??e.name));
-      res.status(status).json({message,...(fields?{fields}:{}),...(e instanceof EmployeePlanExpiredException?{code:employeePlanExpiredCode}:{})});
+      res.status(status).json({message,...(fields?{fields}:{}),...(e instanceof EmployeePlanExpiredException?{code:employeePlanExpiredCode}:e instanceof TrialOnboardingRequired?{code:'TRIAL_ONBOARDING_REQUIRED'}:{})});
     }
   }
 }
@@ -782,6 +791,8 @@ export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCa
     const headers={...socket.handshake.headers,...(process.env.NODE_ENV!=='production'&&socket.handshake.auth?.localSessionToken?{'x-tcw-local-session':String(socket.handshake.auth.localSessionToken)}:{})};
     const ctx=await authenticate(db,{cookies,headers,method:'GET',ip:socket.handshake.address} as Request);
     if(roleOnboardingStage(ctx.user)){next(new Error('Finish setting up your account.'));return;}
+    const trial=readTrialOnboarding(ctx.companyProfile);
+    if(trial&&trial.state!=='COMPLETE'){next(new Error('Finish trial setup to open the workspace.'));return;}
     socket.data.ctx=ctx;next();
   }catch{next(new Error('Authentication required.'));}});
   io.on('connection',socket=>{const ctx:Context=socket.data.ctx;socket.join(ctx.tenantId??'PLATFORM');

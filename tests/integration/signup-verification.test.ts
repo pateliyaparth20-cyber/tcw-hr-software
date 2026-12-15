@@ -53,6 +53,10 @@ test('public signup requires two distinct, single-use codes bound to the origina
     await assert.rejects(auth.signup({...signup,password:undefined,verification:details},req,res),/Choose a password/);
     const created=await auth.signup({...signup,verification:details},req,res);
     assert.equal(created.user.email,signup.ownerEmail);
+    const createdWorkspace=await db.tenant.findUniqueOrThrow({where:{id:created.company!.id}});
+    assert.deepEqual((createdWorkspace.profile as any).trialOnboarding,{state:'CHOOSE_PLAN'});
+    assert.equal((createdWorkspace.profile as any).trialOnboardingOwnerId,created.user.id);
+    assert.equal(await db.notification.count({where:{tenantId:created.company!.id}}),0);
     await assert.rejects(verification.issue({ownerEmail:signup.ownerEmail,phone:'+919000000002',allowWhatsAppCode:true},req.ip!),/available for a new account/);
     await assert.rejects(verification.issue({ownerEmail:'another@example.test',phone:signup.phone,allowWhatsAppCode:true},req.ip!),/available for a new account/);
     assert.equal(await db.tenant.count(),1);

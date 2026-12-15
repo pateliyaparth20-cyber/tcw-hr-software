@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {FieldValidationError} from "../../../packages/validation/field-errors";
 import {planAllowsResource} from '../../../packages/plan-access';
 import type {Tenant} from '@prisma/client';
@@ -177,11 +178,11 @@ export class AuthService {
     const created=await this.db.$transaction(async tx=>{
       await assertSignupContactAvailability(tx,input.ownerEmail,normalizedPhone);
       await this.signupVerification.consume(tx,verifiedId);
-      const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,signupContactsVerifiedAt:new Date().toISOString(),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
+      const trialOnboardingOwnerId=randomUUID();
+      const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialOnboarding:{state:'CHOOSE_PLAN'},trialOnboardingOwnerId,trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,signupContactsVerifiedAt:new Date().toISOString(),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
       const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);
-      const user=await tx.user.create({data:{tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:false,verifiedEmail:input.ownerEmail,registeredMobile:normalizedPhone,...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
+      const user=await tx.user.create({data:{id:trialOnboardingOwnerId,tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:false,verifiedEmail:input.ownerEmail,registeredMobile:normalizedPhone,...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
       await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});
-      await tx.notification.create({data:{tenantId:company.id,userId:user.id,title:'Welcome to TCW HR Software',message:`Your ${trialDays}-day ${input.plan.toLowerCase()} trial is active until ${trialEndsAt.toISOString().slice(0,10)}. Start by adding your company profile, employees and attendance rules.`}});
       const loginUrl=new URL('/login',process.env.WEB_URL??'http://localhost:3000');
       loginUrl.searchParams.set('next','/subscription?trialSetup=1');
       const whatsappWelcomeQueued=!!input.whatsappWelcomeConsent&&await queueSignupWhatsAppWelcome(tx,user);

@@ -8,7 +8,7 @@ import {employeePlanExpired,employeePlanExpiredMessage} from '../../../packages/
 export class EmployeePlanExpiredException extends ForbiddenException {
  constructor(){super(employeePlanExpiredMessage);}
 }
-export interface Context {user:any;session:any;tenantId:string|null;ip:string;planName?:string;}
+export interface Context {user:any;session:any;tenantId:string|null;ip:string;planName?:string;companyProfile?:unknown;}
 export type PortalScope='TENANT'|'PLATFORM';
 export const sessionCookieName=(scope:PortalScope)=>scope==='PLATFORM'?'tcw_admin_session_v2':'tcw_hr_session_v2';
 export function requestPortalScope(req:Pick<Request,'headers'>):PortalScope|null{
@@ -71,10 +71,11 @@ export async function authenticate(db:Database,req:Request,{allowExpiredEmployee
     await db.session.update({where:{id:session.id},data:{expiresAt:nextExpiry}});
     session.expiresAt=nextExpiry;
   }
-  let planName:string|undefined;
+  let planName:string|undefined,companyProfile:unknown;
   if(session.user.tenantId){
     const company=await db.tenant.findUnique({where:{id:session.user.tenantId}});
     planName=company?.plan;
+    companyProfile=company?.profile;
     if(!allowExpiredEmployee&&employeePlanExpired(session.user.role.code,company,now.getTime()))throw new EmployeePlanExpiredException();
     if(!company||company.status==='ARCHIVED')throw new ForbiddenException('This company account is unavailable.');
     if(company.status==='SUSPENDED'&&(company.profile as any)?.suspensionReason!=='BILLING')throw new ForbiddenException('This company is suspended. Contact your software administrator.');
@@ -87,7 +88,7 @@ export async function authenticate(db:Database,req:Request,{allowExpiredEmployee
   }
   if(planName)session.user={...session.user,role:{...session.user.role,permissions:session.user.role.permissions.filter((p:string)=>planAllowsResource(planName,p.split(':')[0]))}};
   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!safeEqual(String(req.headers['x-csrf-token']??''),session.csrf))throw new ForbiddenException('Session verification failed. Refresh and try again.');
-  return {user:session.user,session,tenantId:session.user.tenantId,ip:req.ip??'',planName};
+  return {user:session.user,session,tenantId:session.user.tenantId,ip:req.ip??'',planName,companyProfile};
 }
 export async function employeeScope(db:any,ctx:Context):Promise<string[]|null>{
   if(!restrictedRoles.has(ctx.user.role.code))return null;
