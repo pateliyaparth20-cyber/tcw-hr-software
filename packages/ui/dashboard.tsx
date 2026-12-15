@@ -116,12 +116,12 @@ function EmployeeDashboard({session,currency,d,calendarEvents,onRefresh}:{sessio
 }
 
 export function Dashboard(){
- const{session,can,currency}=useApp();const q=useData('dashboard');const calendarQ=useData('calendar?pageSize=500',can('calendar'));
+ const{session,can,currency}=useApp();const q=useData('dashboard');const calendarQ=useData('calendar?pageSize=500',session.user.role==='EMPLOYEE'&&can('calendar')&&Boolean(q.data));
  const dashboardTimezone=q.data?.company?.timezone??'Asia/Kolkata';
  const dashboardGreeting=useTimeGreeting(dashboardTimezone);
  if(q.isLoading)return <Loading/>;if(q.error)return <Failure error={q.error} retry={()=>q.refetch()}/>;
  const d=q.data!;
  if(session.user.scope==='PLATFORM')return <PlatformStudioOverview data={d} busy={q.isFetching} refresh={()=>{void q.refetch()}}/>;
  if(session.user.role==='EMPLOYEE')return <EmployeeDashboard session={session} currency={currency} d={d} calendarEvents={calendarQ.data?.items} onRefresh={()=>q.refetch()}/>;
- return <HROverview session={session} data={d} events={calendarQ.data?.items??d.events??[]} currency={currency} can={can} greeting={dashboardGreeting}/>;
+ return <HROverview session={session} data={d} events={d.events??[]} currency={currency} can={can} greeting={dashboardGreeting}/>;
 }

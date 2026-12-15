@@ -7,6 +7,7 @@ const NORMAL_ROOTS=new Set([
   'employees','shifts','payroll','expenses','travel','assets','goals','courses','recruitment',
   'candidates','companies','trials','leads','invoices','payments','subscription','organization'
 ]);
+const SINGLE_ROOTS=new Set(['auth','system','weather','platform','account','self','performance','field-work','reports','payout-reconciliation','releases']);
 const NO_POLL_ROOTS=new Set(['ai','branding','tenant-branding','health','version']);
 
 function cleanRoot(path:string){
@@ -54,5 +55,8 @@ export function shouldRefreshForServerChange(path:string,resource?:string|null){
   if(!root)return false;
   if(!changed)return true;
   if(root==='dashboard'||root===changed)return true;
+  // The server often emits only a top-level path (for example platform or
+  // performance). Keep those and unknown write paths conservative.
+  if(SINGLE_ROOTS.has(changed)||!Object.prototype.hasOwnProperty.call(RELATED,changed))return true;
   return RELATED[changed]?.has(root)??false;
 }

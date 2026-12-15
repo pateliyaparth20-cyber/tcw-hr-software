@@ -10,5 +10,5 @@ import '../../../packages/ui/platform-studio.css';
 import {PwaClient} from '../../../packages/ui/pwa';
 import {CookieConsent} from '../../../packages/ui/legal';
 export const metadata:Metadata={title:'TCW HR Software · Super Admin',description:'TCW HR Software platform administration',manifest:'/manifest.webmanifest',icons:{icon:[{url:'/favicon-32.png?v=hr-tcw',type:'image/png',sizes:'32x32'}],shortcut:'/favicon-32.png?v=hr-tcw',apple:'/icons/icon-180.png?v=hr-tcw'},appleWebApp:{capable:true,statusBarStyle:'default',title:'TCW HR'}};
-export const viewport:Viewport={themeColor:'#f8f6f3',width:'device-width',initialScale:1,viewportFit:'cover'};
+export const viewport:Viewport={themeColor:'#f4f3f8',width:'device-width',initialScale:1,viewportFit:'cover'};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body data-tcw-build={process.env.RAILWAY_GIT_COMMIT_SHA??process.env.GIT_COMMIT_SHA??''}><PwaClient/>{children}<CookieConsent/></body></html>}

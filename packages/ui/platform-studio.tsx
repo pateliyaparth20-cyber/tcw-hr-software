@@ -52,7 +52,7 @@ function BillingChart({invoices,currency}:{invoices:Row[];currency:string}){
 export function PlatformStudioOverview({data,refresh,busy}:{data:Row;refresh:()=>void;busy:boolean}){
  const {can,session,currency}=useApp();
  const [showAllActivity,setShowAllActivity]=useState(false);
- const companies:Row[]=data.companies??[],invoices:Row[]=data.invoices??[],trials:Row[]=data.trials??[],leads:Row[]=data.leads??[],tickets:Row[]=data.support??[],activity:Row[]=data.activity??[];
+ const companies:Row[]=data.companies??[],invoices:Row[]=data.invoices??[],trials:Row[]=data.trials??[],leads:Row[]=data.leads??[],tickets:Row[]=data.support??[],activity:Row[]=(data.activity??[]).filter((row:Row)=>!/^(auth|session|user_session)$/i.test(String(row.entity??''))&&!/(?:^|[ _-])(login|logout|session)(?:$|[ _-])/i.test(String(row.action??'')));
  const invoiceRows=invoices.filter(r=>!['VOID','CANCELED','CANCELLED'].includes(r.status));
  const paid=invoiceRows.reduce((sum,r)=>sum+Math.max(0,numeric(r.paidAmount)),0),open=invoiceRows.reduce((sum,r)=>sum+Math.max(0,numeric(r.total)-numeric(r.paidAmount)),0);
  const ratio=paid+open>0?Math.round(100*paid/(paid+open)):null;
