@@ -1,18 +1,31 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ShieldCheck} from 'lucide-react';
+import {ArrowRight,LockKeyhole,ShieldCheck} from 'lucide-react';
 import {api,type Session} from './core';
 import {checkedSubscriptionPayment,paymentSdk} from './payment-provider';
 
 export type TrialProgress={state:'CHOOSE_PLAN'|'SETUP_AUTOPAY'|'TRIAL_BILL'|'WELCOME'|'COMPLETE';selectedPlan?:string;cycle?:'MONTHLY'|'YEARLY';trialBillAcknowledged?:boolean};
-type Quote={available?:boolean;authorizationAmount?:number;recurringAmount?:number;currency?:string};
+type Quote={available?:boolean;authorizationAmount?:number;recurringAmount?:number;currency?:string;reason?:string};
 type Proof={paymentId:string;subscriptionId:string;signature:string};
 const inr=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 const validAmount=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 const endpoint='subscription/trial-autopay';
+const availabilityCopy:Record<string,string>={
+ UPI_AMOUNT_NOT_AVAILABLE:'This Plan Amount Is Not Available For UPI AutoPay.',
+ RECONCILIATION_REQUIRED:'An Earlier Setup Needs To Be Checked. Do Not Start Another Payment.',
+ PROVIDER_NOT_CONNECTED:'Razorpay Is Not Connected For Trial AutoPay.',
+ TEST_MODE_NOT_VERIFIED:'Razorpay Is Not Ready To Confirm Trial AutoPay.',
+};
+function validCheckout(c:any,expectedRecurringAmount:number,now:number){
+ const expires=Date.parse(c?.expiresAt??''),first=Date.parse(c?.firstChargeAt??'');
+ // This browser path is staging-only. Never open the SDK for a simulated or a live-key response.
+ return c?.simulation===false&&c.authorizationAmount===200&&c.currency==='INR'&&c.recurringAmount===expectedRecurringAmount&&
+  /^rzp_test_[A-Za-z0-9]{6,60}$/.test(c.keyId??'')&&/^sub_[A-Za-z0-9]{6,60}$/.test(c.subscriptionId??'')&&
+  Number.isFinite(expires)&&Number.isFinite(first)&&expires>now&&first>=expires+3*86400000;
+}
 
 export function TrialAutoPaySetup({session,progress,onVerified,onSignOut,signingOut}:{session:Session;progress:TrialProgress;onVerified:(next:TrialProgress)=>void;onSignOut:()=>void;signingOut:boolean}){
- const [quote,setQuote]=useState<Quote|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[consent,setConsent]=useState(false),[attempt,setAttempt]=useState(0),[pending,setPending]=useState<Proof|null>(null);
+ const [quote,setQuote]=useState<Quote|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[consent,setConsent]=useState(false),[attempt,setAttempt]=useState(0),[pending,setPending]=useState<Proof|null>(null),[recheckOnly,setRecheckOnly]=useState(false);
  const lock=useRef(false),live=useRef(false),requestKey=useRef(''),heading=useRef<HTMLHeadingElement>(null),verified=useRef(onVerified);
  verified.current=onVerified;
  useEffect(()=>{live.current=true;heading.current?.focus({preventScroll:true});return()=>{live.current=false}},[]);
@@ -43,17 +56,17 @@ export function TrialAutoPaySetup({session,progress,onVerified,onSignOut,signing
   finally{finish()}
  }
  async function begin(){
-  if(lock.current||signingOut||!offered||!consent||pending||!validAmount(recurring))return;
+  if(lock.current||signingOut||!offered||!consent||pending||recheckOnly||!validAmount(recurring))return;
   lock.current=true;setBusy(true);setError('');
   try{
    requestKey.current ||= crypto.randomUUID();
    const result=await api(endpoint,'POST',{action:'CREATE',requestKey:requestKey.current,consent:true,expectedRecurringAmount:recurring},session.csrf);
    const c=result?.checkout;
    if(!live.current){finish();return;}
-   // Never run real checkout for an injected simulation or a production key.
-   const now=Date.now(),expires=Date.parse(c?.expiresAt??''),first=Date.parse(c?.firstChargeAt??'');
-   if(c?.simulation!==false||c?.authorizationAmount!==200||c?.currency!=='INR'||!/^rzp_test_[A-Za-z0-9]+$/.test(c?.keyId??'')||!/^sub_[A-Za-z0-9]+$/.test(c?.subscriptionId??'')||!(expires>now&&first>=expires+3*86400000)){
-    setError('AutoPay Checkout Is Not Available. No Plan Fee Was Charged.');finish();return;
+   if(!validCheckout(c,recurring,Date.now())){
+    setConsent(false);
+    setError('Checkout Details Could Not Be Confirmed. Razorpay Was Not Opened.');
+    finish();return;
    }
    const Constructor=await paymentSdk('STANDARD');
    if(!live.current){finish();return;}
@@ -68,9 +81,9 @@ export function TrialAutoPaySetup({session,progress,onVerified,onSignOut,signing
      try{
       const checked=checkedSubscriptionPayment(response,c.subscriptionId);
       void verify({paymentId:checked.razorpay_payment_id,subscriptionId:checked.razorpay_subscription_id,signature:checked.razorpay_signature});
-     }catch{setError('The AutoPay Response Did Not Match This Setup. Your Trial Has Not Been Activated.');finish()}
+     }catch{setRecheckOnly(true);setConsent(false);setError('The AutoPay Response Did Not Match. Check Status Before Starting Another Setup.');finish()}
     },
-    modal:{ondismiss:()=>{if(!callbackStarted){setError('AutoPay Was Not Confirmed. Your Trial Has Not Been Activated.');finish()}}}
+    modal:{ondismiss:()=>{if(!callbackStarted){setConsent(false);setError('Razorpay Was Closed Before Confirmation. Your Trial Is Not Active.');finish()}}}
    });
    instance.open();
   }catch{
@@ -84,20 +97,21 @@ export function TrialAutoPaySetup({session,progress,onVerified,onSignOut,signing
    <span className="trial-welcome-icon"><ShieldCheck size={32} aria-hidden="true"/></span>
    <h1 id="trial-autopay-title" ref={heading} tabIndex={-1}>Subscription Checkout</h1>
    {plan&&<p className="trial-welcome-muted">{plan} Plan · Billed {cadence==='Year'?'Yearly':'Monthly'} After Trial</p>}
-   {loading?<p role="status">Loading AutoPay Details…</p>:offered&&validAmount(recurring)?<>
+   <p className="trial-gateway-label"><LockKeyhole size={14} aria-hidden="true"/> UPI AutoPay With Razorpay</p>
+   {loading?<p role="status">Checking Razorpay…</p>:offered&&validAmount(recurring)?<>
     <dl className="trial-autopay-breakdown">
-     <div><dt>3-Day Trial</dt><dd>₹0.00</dd></div>
-     <div><dt>UPI AutoPay Authorization</dt><dd>₹2.00</dd></div>
+     <div><dt>Trial Plan Fee Today</dt><dd>₹0.00</dd></div>
+     <div><dt>AutoPay Setup Authorization Today</dt><dd>₹2.00</dd></div>
      <div><dt>Plan Fee After Trial</dt><dd>{inr.format(recurring/100)} / {cadence}</dd></div>
     </dl>
     <p className="trial-welcome-muted">Verify UPI AutoPay In Razorpay To Get Your ₹0 Trial Bill. The First Plan Fee Is Not Due For At Least 3 Days.</p>
-    {!pending&&<label className="trial-autopay-consent"><input type="checkbox" checked={consent} disabled={busy||signingOut} onChange={e=>setConsent(e.target.checked)}/><span>I Agree To The ₹2.00 Setup And {inr.format(recurring/100)} Per {cadence} After The Trial.</span></label>}
-   </>:<p role="status">AutoPay Is Not Available. Your Trial Has Not Been Activated Through This Setup.</p>}
+    {!pending&&!recheckOnly&&<label className="trial-autopay-consent"><input type="checkbox" checked={consent} disabled={busy||signingOut} onChange={e=>setConsent(e.target.checked)}/><span>I Agree To The ₹2.00 Setup And {inr.format(recurring/100)} Per {cadence} After The Trial.</span></label>}
+   </>:<p role="status">{availabilityCopy[quote?.reason??'']??'AutoPay Is Not Available.'} Your Trial Is Not Active.</p>}
    {error&&<p className="trial-onboarding-error" role="alert">{error}</p>}
    <div className="trial-autopay-actions">
     {pending?<button type="button" className="btn primary" disabled={busy||signingOut} onClick={()=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');void verify(pending)}}>{busy?'Checking AutoPay…':'Check AutoPay Status'}</button>
-     :offered?<button type="button" className="btn primary" disabled={!consent||busy||signingOut} onClick={()=>void begin()}>{busy?'Setting Up AutoPay…':'Continue To Razorpay'}<ArrowRight size={17} aria-hidden="true"/></button>:null}
-    {!loading&&!busy&&!pending&&(!offered||error)&&<button type="button" className="btn secondary" disabled={signingOut} onClick={()=>setAttempt(n=>n+1)}>Refresh Details</button>}
+     :offered&&!recheckOnly?<button type="button" className="btn primary" disabled={!consent||busy||signingOut} onClick={()=>void begin()}>{busy?'Setting Up AutoPay…':'Continue To Razorpay'}<ArrowRight size={17} aria-hidden="true"/></button>:null}
+    {!loading&&!busy&&!pending&&(!offered||error||recheckOnly)&&<button type="button" className="btn secondary" disabled={signingOut} onClick={()=>setAttempt(n=>n+1)}>{recheckOnly?'Check AutoPay Status':'Refresh Details'}</button>}
     <button type="button" className="co-text" disabled={busy||signingOut} onClick={onSignOut}>Sign Out</button>
    </div>
   </section>
