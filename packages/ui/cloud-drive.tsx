@@ -22,6 +22,9 @@ export function CloudDrive(){
  </div>;
 }
 export function CloudDriveSettings(){
+ return <div className="cloud-drive"><PageTitle title="TCW Cloud Drive"/><CloudDriveConnectionSettings/></div>;
+}
+function CloudDriveConnectionSettings(){
  const{session,notify}=useApp();const query=useData('system/cloud-drive');const[accountId,setAccount]=useState(''),[bucket,setBucket]=useState(''),[accessKeyId,setKey]=useState(''),[secretAccessKey,setSecret]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState('');
  useEffect(()=>{if(query.data){setAccount(query.data.accountId??'');setBucket(query.data.bucket??'')}},[query.data]);
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);setError('');try{await api('system/cloud-drive','PUT',{accountId:accountId.trim(),bucket:bucket.trim(),...(accessKeyId.trim()?{accessKeyId:accessKeyId.trim()}:{}),...(secretAccessKey.trim()?{secretAccessKey:secretAccessKey.trim()}:{}),expectedRevision:query.data?.revision??null},session.csrf);setKey('');setSecret('');await query.refetch();notify('Cloud Drive connected.')}catch(e:any){setError(e.message)}finally{setSaving(false)}}
