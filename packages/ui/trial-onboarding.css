@@ -20,4 +20,4 @@
  .trial-onboarding-plans .pc-card-grid.trial-onboarding-grid{grid-template-columns:minmax(0,1fr)}
 }
 /* Keep consent undecided during setup; show the normal consent prompt again after setup. */
-body:has(.trial-onboarding-plans,.trial-onboarding-stage) > .cookie-banner{display:none!important}
+html body:has(.trial-onboarding-plans,.trial-onboarding-stage) .cookie-banner{display:none!important}
