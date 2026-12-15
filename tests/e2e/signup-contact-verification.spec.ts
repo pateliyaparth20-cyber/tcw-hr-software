@@ -41,7 +41,7 @@ test('Sign Up uses one verification step and keeps both contact fields free of s
  await expect(signup.getByRole('button',{name:'Country code: United Kingdom +44',exact:true})).toBeVisible();
  await phone.fill('07911123456');
  await continueSignup.click();
- await expect(signup.getByRole('alert')).toContainText('Accept the Terms');
+ await expect(signup.getByText('Accept the Terms and Privacy notice to start a trial.',{exact:true})).toBeVisible();
  expect(sends).toHaveLength(0);
  await signup.getByRole('checkbox',{name:'I agree to the Terms and Privacy notice.'}).check();
  await signup.getByRole('checkbox',{name:/may contact me/}).check();

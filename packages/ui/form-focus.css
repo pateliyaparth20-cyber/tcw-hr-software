@@ -108,3 +108,40 @@
     }
   }
 }
+
+/* Only attempted invalid fields get a red edge. Keep validation local to
+   the current form and do not bring back colored focus shadows. */
+@layer tcw-form-focus {
+  :is(input,select,textarea)[aria-invalid=true],
+  :where(.field[data-invalid=true]) :is(input,select,textarea):not([type=hidden]) {
+    border-color:#b42335!important;
+    outline:1px solid #b42335!important;
+    outline-offset:-1px!important;
+    box-shadow:none!important;
+  }
+  :where(.entry-field-control,.entry-password-control,.password-field,.profile-field-control,
+    .auth-field-control,.auth-password-control):has(> input[aria-invalid=true]) {
+    border-color:#b42335!important;
+    outline:1px solid #b42335!important;
+    outline-offset:-1px!important;
+    box-shadow:none!important;
+  }
+  :where(.entry-field-control,.entry-password-control,.password-field,.profile-field-control,
+    .auth-field-control,.auth-password-control):has(> input[aria-invalid=true]) > input[aria-invalid=true] {
+    border-color:transparent!important;
+    outline:0!important;
+  }
+  :is(input[type=checkbox],input[type=radio])[aria-invalid=true]{outline-offset:2px!important}
+  .field-validation-message{
+    display:block;color:#a32032!important;font-weight:500;font-size:.8rem;line-height:1.45;
+    overflow-wrap:anywhere
+  }
+  @media (forced-colors:active){
+    :is(input,select,textarea)[aria-invalid=true]{outline-color:Highlight!important}
+  }
+}
+
+@layer tcw-form-focus {
+  .otp-code-control[data-invalid=true] input[aria-invalid=true]{outline:0!important}
+  .otp-code-control[data-invalid=true]:focus-within [data-active=true]{outline:1px solid #b42335!important;outline-offset:0!important}
+}
