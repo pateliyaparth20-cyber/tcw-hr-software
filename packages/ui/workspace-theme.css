@@ -599,3 +599,33 @@ html body .navigation-design.employee-app-shell .employee-page-stage
  color:var(--workspace-heading-ink)!important;
  letter-spacing:-.035em!important;
 }
+
+
+/* Align real actions at the end of the section they control; keep their hit areas. */
+.navigation-design :is(.an-overview,.hr-overview) .an-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.navigation-design .hr-overview .an-leave-actions {text-align:end;white-space:nowrap}
+.navigation-design .hr-overview .an-leave-actions>a {display:inline-flex;gap:5px;align-items:center;min-height:36px;padding:0 8px;text-decoration:none}
+.navigation-design .hr-overview .an-leave-actions>a:hover {color:var(--workspace-accent)}
+.navigation-design .hr-overview .an-weather {padding:14px}
+.navigation-design .hr-overview .an-weather .an-card-head h2 {display:flex;align-items:center;gap:7px}
+.navigation-design .hr-overview .an-weather .clock-weather {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px;margin-top:8px;color:var(--workspace-heading-ink)}
+.navigation-design .hr-overview .an-weather .workspace-weather {min-width:0;border-left:1px solid var(--workspace-panel-border);padding-left:10px;color:var(--workspace-secondary-ink);overflow-wrap:anywhere}
+.navigation-design .hr-overview .an-weather .weather-value {display:flex;gap:6px;align-items:center}
+.navigation-design .hr-overview .an-weather .workspace-clock :is(time,small),.navigation-design .hr-overview .an-weather .workspace-weather small {display:block}
+.navigation-design .hr-overview .an-weather .workspace-clock strong {font-size:1.25rem}
+.navigation-design .hr-overview .an-weather .workspace-weather a {text-decoration:underline}
+@media(max-width:420px){.navigation-design .hr-overview .an-toolbar{min-width:0;gap:8px}.navigation-design .hr-overview .an-actions{justify-content:flex-start}}
+
+/* Keep action columns predictable without shifting unrelated table cells. */
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .attendance-actions-head,td.row-actions,.py-actions-col,.timeoff-v3-actions-cell,td:has(>.pd-actions)
+) {text-align:end!important}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.table-action-group,.pd-actions) {
+ display:flex!important;justify-content:flex-end!important;align-items:center!important;flex-wrap:wrap;gap:5px!important
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.table-action-group,.pd-actions) .icon-button {
+ flex:0 0 auto;background:transparent!important;box-shadow:none!important
+}
+html body .navigation-design :is(.page-stage,.employee-page-stage) :is(.table-action-group,.pd-actions) .icon-button:hover {
+ color:var(--workspace-accent)!important
+}

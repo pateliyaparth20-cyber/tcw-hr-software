@@ -49,7 +49,7 @@ export function ClockWeather(){
  },[deviceWeather]);
 
  useEffect(()=>{if(deviceWeather)locate();else setLocation({status:'company'})},[deviceWeather,locate]);
- useEffect(()=>{setNow(new Date());const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer)},[]);
+ useEffect(()=>{setNow(new Date());const timer=setInterval(()=>setNow(new Date()),30_000);return()=>clearInterval(timer)},[]);
 
  const hasCoordinates=location.status==='current';
  const companyQ=useData('weather',can('dashboard')&&location.status!=='pending'&&!(deviceWeather&&hasCoordinates),15*60000);
@@ -105,11 +105,11 @@ export function ClockWeather(){
    </>:weather?.status==='LOCATION_REQUIRED'?<>
     <CloudSun size={24}/><span>{deviceWeather?'Location needed for weather':'Weather needs a location'}</span>
     <small>{locationMessage|| (deviceWeather?'Allow phone location to see nearby weather.':'Set a company city to show local weather.')}</small>
-    <button type="button" onClick={refresh} aria-label="Retry location weather"><RefreshCw size={13}/>Allow location / retry</button>
+    {deviceWeather?<button type="button" onClick={refresh} aria-label="Retry location weather"><RefreshCw size={13}/>Allow Location / Retry</button>:session.user.scope==='TENANT'&&can('company')?<a href="/settings">Company Settings</a>:null}
    </>:<>
     <CloudSun size={24}/><span>{q.isLoading?'Loading weather…':'Weather unavailable'}</span>
     <small role={q.error?'alert':'status'}>{locationMessage|| (q.error instanceof Error?q.error.message:'Weather data could not be loaded yet.')}</small>
-    {deviceWeather&&<button type="button" onClick={refresh} disabled={q.isFetching}>Retry location</button>}
+    {!q.isLoading&&<button type="button" onClick={refresh} disabled={q.isFetching}>{deviceWeather?'Retry Location':'Refresh Weather'}</button>}
    </>}
   </div>
  </div>;
