@@ -1,3 +1,4 @@
+import {TrialLiveSignupRoute} from './trial-live-signup-route';
 import {ServiceUnavailableException} from '@nestjs/common';
 import type {Database} from '../../../packages/database';
 import {SubscriptionGateway} from './subscription-gateway';
@@ -21,5 +22,6 @@ export function createTrialLiveRegistrationLane(db:Database,activate:Activate,ov
    throw new ServiceUnavailableException('The live trial gateway is not available. No checkout was requested.');
   return {revision,transport:await gateway.bindLiveTrialRegistration(revision)};
  },overrides.clock);
- return {gateway,checkout};
+ const route=new TrialLiveSignupRoute(db,store,checkout,revision=>gateway.bindLiveTrialRegistration(revision),overrides.clock);
+ return {gateway,checkout,route};
 }

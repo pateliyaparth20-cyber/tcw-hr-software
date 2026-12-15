@@ -26,8 +26,6 @@ test('durable live-shaped signup proof records once and rolls back on activation
    return store.reserve(t,tx);
   });
   const original=await reserve(terms);assert.equal(original.state,'reserved');
-  assert.notEqual(original.state,'conflict');
-  if(original.state==='conflict')assert.fail('Missing reservation');
   assert.deepEqual(await reserve(terms),{state:'existing',id:original.id});
   assert.equal((await reserve({...terms,requestKey:randomUUID()})).state,'conflict');
   const now=Math.floor(Date.now()/1000),paidAt=now-4;

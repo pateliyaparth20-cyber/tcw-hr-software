@@ -138,7 +138,7 @@ export class TrialHostedSignup {
 
 /** Never expose the hosted checkout's internal ledger in the session view. */
 export function publicHostedSignupCompany<T extends {profile:Prisma.JsonValue}>(company:T|null){
- if(!company||obj(company.profile).trialHostedRegistration===undefined)return company;
- const {trialHostedRegistration:_registration,trialAutoPaySandbox:_bridge,trialBillSandbox:_bill,...profile}=obj(company.profile);
+ if(!company||(obj(company.profile).trialHostedRegistration===undefined&&obj(company.profile).trialCheckoutLane!=='LIVE_PENDING'))return company;
+ const {trialHostedRegistration:_registration,trialAutoPaySandbox:_bridge,trialBillSandbox:_bill,trialBillLive:_liveBill,trialCheckoutLane:_lane,...profile}=obj(company.profile);
  return {...company,profile:{...profile,trialOnboarding:readTrialOnboarding(company.profile)}};
 }

@@ -1,3 +1,4 @@
+import {publicHostedSignupCompany} from './trial-hosted-signup';
 import {randomUUID} from 'node:crypto';
 import {FieldValidationError} from "../../../packages/validation/field-errors";
 import {planAllowsResource} from '../../../packages/plan-access';
@@ -26,7 +27,7 @@ function companyLoginAllowed(company:Pick<Tenant,'status'|'profile'>){
   return company.status!=='ARCHIVED'&&!(company.status==='SUSPENDED'&&(company.profile as {suspensionReason?:string}|null)?.suspensionReason!=='BILLING');
 }
 export class AuthService {
-  constructor(private db:Database,private signupVerification=new SignupVerification(db)){}
+  constructor(private db:Database,private signupVerification=new SignupVerification(db),private enrollTrial:(verifiedEmail:string)=>boolean=()=>false){}
   publicUser(user:any){const localTest=process.env.NODE_ENV!=='production'&&process.env.LOCAL_TEST_MODE==='true';const legacyOwner=user.role?.code==='COMPANY_OWNER';return {id:user.id,name:user.name,email:user.email,emailVerified:typeof user.verifiedEmail==='string'&&user.verifiedEmail===user.email?.toLowerCase(),registeredMobile:user.registeredMobile??null,avatar:user.avatar??null,loginId:user.loginId,tenantId:user.tenantId,employeeId:user.employeeId,mustChangePassword:localTest?false:user.mustChangePassword,role:legacyOwner?'HR_ADMIN':user.role.code,roleName:legacyOwner?'HR Admin':user.role.name,scope:user.role.scope,...(roleOnboardingStage(user)?{roleOnboarding:roleOnboardingStage(user)}:{}),permissions:roleOnboardingStage(user)?[]:user.role.permissions,createdAt:user.createdAt?.toISOString?.()??user.createdAt??null};}
   private async setSession(user:any,req:Request,res:Response,remember:boolean,company:Tenant|null){
     const raw=token(),csrf=token();
@@ -42,7 +43,7 @@ export class AuthService {
     for(const legacy of legacyNames)res.clearCookie(legacy,{path:'/'});
     const identity=this.publicUser(user);
     if(company)identity.permissions=identity.permissions.filter((permission:string)=>planAllowsResource(company.plan,permission.split(':')[0]));
-    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo,status:company.status,expiresAt:company.expiresAt}:company;
+    const workspace=identity.roleOnboarding&&company?{id:company.id,name:company.name,code:company.code,logo:company.logo,status:company.status,expiresAt:company.expiresAt}:publicHostedSignupCompany(company);
     return {user:identity,csrf,company:workspace,sessionExpiresAt:expiresAt.toISOString(),...(process.env.NODE_ENV==='production'?{}:{localSessionToken:raw})};
   }
   async startProxy(ctx:Context,body:unknown){
@@ -173,13 +174,15 @@ export class AuthService {
     const plan=await this.db.plan.findUnique({where:{name:input.plan}});
     let code='';for(let i=0;i<30;i++){const candidate=`TCW-${String(Math.floor(100000+Math.random()*900000))}`;if(!await this.db.tenant.findUnique({where:{code:candidate}})){code=candidate;break;}}
     if(!code)throw new ConflictException('Unable to allocate a company code. Please try again.');
-    const trialDays=Math.max(1,Math.min(30,Number(process.env.TRIAL_DAYS??3)||3)),trialEndsAt=new Date(Date.now()+trialDays*86400000),passwordHash=await hashPassword(input.password);
+    const pending=process.env.NODE_ENV==='test'&&this.enrollTrial(input.ownerEmail);
+    const trialDays=pending?3:Math.max(1,Math.min(30,Number(process.env.TRIAL_DAYS??3)||3));
+    const trialEndsAt=pending?null:new Date(Date.now()+trialDays*86400000),passwordHash=await hashPassword(input.password);
     const whatsappNotificationConsentAt=whatsappPhone?new Date():null;
     const created=await this.db.$transaction(async tx=>{
       await assertSignupContactAvailability(tx,input.ownerEmail,normalizedPhone);
       await this.signupVerification.consume(tx,verifiedId);
       const trialOnboardingOwnerId=randomUUID();
-      const company=await tx.tenant.create({data:{name:input.companyName,code,status:'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialOnboarding:{state:'CHOOSE_PLAN'},trialOnboardingOwnerId,trialDays,trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString(),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,signupContactsVerifiedAt:new Date().toISOString(),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
+      const company=await tx.tenant.create({data:{name:input.companyName,code,status:pending?'PENDING_TRIAL_AUTOPAY':'TRIAL',plan:input.plan,employeeLimit:plan?.employeeLimit??25,expiresAt:trialEndsAt,profile:{trialOnboarding:{state:'CHOOSE_PLAN'},trialOnboardingOwnerId,trialDays,...(trialEndsAt?{trialStartedAt:new Date().toISOString(),trialOriginalEndsAt:trialEndsAt.toISOString(),trialFollowupStatus:'PENDING',trialNextFollowupAt:trialEndsAt.toISOString()}:{trialCheckoutLane:'LIVE_PENDING'}),signupSource:'SELF_SERVICE',primarySignupRole:'HR_ADMIN',ownerPhone:normalizedPhone,signupContactsVerifiedAt:new Date().toISOString(),contactConsentAt:new Date().toISOString(),contactConsent:'TRIAL_FOLLOW_UP'}}});
       const loginId=await allocateShortLoginId(tx as unknown as Database,company.id);
       const user=await tx.user.create({data:{id:trialOnboardingOwnerId,tenantId:company.id,name:input.ownerName,email:input.ownerEmail,loginId,passwordHash,roleId:role.id,mustChangePassword:false,verifiedEmail:input.ownerEmail,registeredMobile:normalizedPhone,...(whatsappPhone?{whatsappNotificationPhone:whatsappPhone,whatsappNotificationConsentAt}: {})},include:{role:true}});
       await tx.leaveType.createMany({data:[{tenantId:company.id,name:'Annual leave',annualDays:12},{tenantId:company.id,name:'Sick leave',annualDays:6},{tenantId:company.id,name:'Casual leave',annualDays:6}]});
@@ -190,7 +193,7 @@ export class AuthService {
         subject:'Welcome to TCW HR Software',loginUrl:loginUrl.toString(),ownerName:input.ownerName,company:input.companyName,
         ...(whatsappWelcomeQueued?{whatsappWelcomeQueued:true}:{}),
         text:'Welcome to TCW HR Software. Your account is ready. If you need to sign in again, use the email address and password you chose. Open your workspace: '+loginUrl.toString()}}});
-      await tx.lead.create({data:{company:input.companyName,contactName:input.ownerName,email:input.ownerEmail,phone:input.phone,stage:'DEMO',value:0,nextFollowup:trialEndsAt,notes:`Online ${trialDays}-day trial signup · ${code}`}});
+      await tx.lead.create({data:{company:input.companyName,contactName:input.ownerName,email:input.ownerEmail,phone:input.phone,stage:'DEMO',value:0,...(trialEndsAt?{nextFollowup:trialEndsAt}:{}),notes:`Online ${trialDays}-day trial signup · ${code}`}});
       await queueVerifiedSignupAdminNotice(tx,company.id,user.id,{ownerName:input.ownerName,companyName:input.companyName,ownerEmail:input.ownerEmail,ownerPhone:normalizedPhone});
       await tx.auditLog.create({data:{tenantId:null,action:'PUBLIC_TRIAL_SIGNUP',entity:'tenants',entityId:company.id,after:{companyCode:code,companyName:input.companyName,ownerEmail:input.ownerEmail,ownerPhone:input.phone,plan:input.plan,contactConsent:true},ip:req.ip}});
       return {company,user};

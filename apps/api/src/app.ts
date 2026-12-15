@@ -1,3 +1,4 @@
+import {TrialLiveSignupRoute,isLiveTrialSignup} from './trial-live-signup-route';
 import {TrialHostedSignup,publicHostedSignupCompany} from './trial-hosted-signup';
 import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
 import {gstinToVerify} from './gst-verification';
@@ -90,15 +91,19 @@ function allowedAppOrigin(origin:string|undefined){
   const configured=(process.env.APP_ORIGINS??'http://localhost:3000,http://localhost:3001').split(',').map(v=>v.trim()).filter(Boolean);
   return configured.includes(origin)||localLanOrigin(origin);
 }
+// Runtime injection only for isolated contracts until the recurring collector is installed.
+type TrialSignupContract={enroll:(verifiedEmail:string)=>boolean;route:TrialLiveSignupRoute;gateway?:SubscriptionGateway};
 export class Api {
   roleOnboarding:RoleOnboarding;billing:SubscriptionGateway;auth:AuthService;data:DataService;flows:Workflows;files:FilesService;biometric:BiometricService;payouts:PayoutService;io?:Server;
   releases:Releases;
   trialAutoPay:TrialAutoPaySandbox;
   trialHosted:TrialHostedSignup;
   whatsapp:WhatsApp;
-  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
+  private trialContract?:TrialSignupContract;
+  constructor(public db:Database,releaseSource?:()=>Promise<ReleaseCandidate>,trialContract?:TrialSignupContract){
+    if(trialContract&&process.env.NODE_ENV==='test')this.trialContract=trialContract;
     this.trialAutoPay=new TrialAutoPaySandbox(db);this.trialHosted=new TrialHostedSignup(db);
-    this.roleOnboarding=new RoleOnboarding(this.db);this.billing=new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
+    this.roleOnboarding=new RoleOnboarding(this.db);this.billing=this.trialContract?.gateway??new SubscriptionGateway(db);this.whatsapp=new WhatsApp(db);this.auth=new AuthService(db,undefined,this.trialContract?.enroll);this.data=new DataService(db);this.flows=new Workflows(db);this.files=new FilesService(db);this.biometric=new BiometricService(db);this.payouts=new PayoutService(db);this.releases=new Releases(db,releaseSource);}
   async handle(req:Request,res:Response){
     const parts=req.path.replace(/^\/api\/?/,'').split('/').filter(Boolean),[resource,key,action]=parts;
     const method=req.method;
@@ -157,11 +162,16 @@ export class Api {
     if(resource==='subscription'&&key==='trial-onboarding'&&!action&&method==='POST')
       return updateTrialOnboarding(this.db,ctx,req.body,this.trialAutoPay.requested()||this.trialHosted.requested(),this.trialHosted.requested());
     if(resource==='subscription'&&key==='trial-razorpay'&&!action){
+      if(isLiveTrialSignup(ctx.companyProfile)){
+        if(!this.trialContract||process.env.NODE_ENV!=='test')throw new ServiceUnavailableException('Trial AutoPay is not available right now.');
+        if(method==='GET')return this.trialContract.route.status(ctx);
+        if(method==='POST')return this.trialContract.route.update(ctx,req.body);
+      }
       if(method==='GET')return this.trialHosted.status(ctx);
       if(method==='POST')return this.trialHosted.update(ctx,req.body);
     }
     if(resource==='subscription'&&key==='trial-autopay'&&!action){
-      if(trialOnboarding&&'checkoutChannel' in trialOnboarding&&trialOnboarding.checkoutChannel==='RAZORPAY_REGISTRATION_LINK')
+      if(isLiveTrialSignup(ctx.companyProfile)||trialOnboarding&&'checkoutChannel' in trialOnboarding&&trialOnboarding.checkoutChannel==='RAZORPAY_REGISTRATION_LINK')
         throw new ForbiddenException('Use the hosted signup checkout for this account.');
       if(method==='GET')return this.trialAutoPay.status(ctx);
       if(method==='POST')return this.trialAutoPay.update(ctx,req.body);
@@ -774,8 +784,8 @@ class BiomaxPushController {
 }
 const userSocketRoom=(userId:string)=>`user:${userId.toLowerCase()}`;
 
-export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCandidate>){
-  const api=new Api(db,releaseSource);
+export async function createApp(db:Database,releaseSource?:()=>Promise<ReleaseCandidate>,trialContract?:TrialSignupContract){
+  const api=new Api(db,releaseSource,trialContract);
   @Module({controllers:[RootController,BiomaxPushController],providers:[{provide:'API',useValue:api}]})class AppModule{}
   const app=await NestFactory.create(AppModule,{logger:process.env.NODE_ENV==='test'?false:['error','warn','log'],bodyParser:false});
   app.use(helmet());app.use(cookieParser());app.use('/iclock',expressText({type:'*/*',limit:'2mb'}));app.use(json({limit:'8mb',verify:(req,_res,buffer)=>{if(req.url?.startsWith('/api/billing/razorpay/webhook/')||req.url?.split('?')[0]==='/api/whatsapp/webhook')(req as any).rawBody=Buffer.from(buffer);}}));

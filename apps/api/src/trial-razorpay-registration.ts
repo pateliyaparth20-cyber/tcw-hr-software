@@ -57,6 +57,15 @@ export function trialRazorpayRegistration(request:TrialRegistrationTransport,now
    return {revision:input.revision,mode:input.mode,reference,invoiceId:invoice.id,orderId:invoice.order_id,customerId:invoice.customer_id,
     checkoutUrl:link(invoice.short_url),expiresAt,requestedAt,mandateExpiresAt,recurringPaise:input.recurringPaise,cycle:cycle};
   },
+  async resume(pending:PendingTrialRegistration){
+   if(!identity(pending)||!validId(pending.invoiceId,'inv')||now()>=pending.expiresAt)return null;
+   const invoice=obj(await request(pending.revision,'invoices/'+pending.invoiceId));
+   if(invoice.id!==pending.invoiceId||invoice.order_id!==pending.orderId||invoice.customer_id!==pending.customerId||
+      invoice.amount!==setupPaise||invoice.currency!=='INR'||invoice.expire_by!==pending.expiresAt||
+      invoice.receipt!==pending.reference&&invoice.invoice_number!==pending.reference)
+    throw new Error('Razorpay authorization invoice did not match');
+   return invoice.status==='issued'&&invoice.partial_payment===false?link(invoice.short_url):null;
+  },
   async verify(pending:PendingTrialRegistration,merchant:Merchant):Promise<Verification>{
    if(!identity(merchant)||!identity(pending)||merchant.revision!==pending.revision||merchant.mode!==pending.mode||
       !validId(pending.invoiceId,'inv')||!validId(pending.orderId,'order')||!validId(pending.customerId,'cust'))

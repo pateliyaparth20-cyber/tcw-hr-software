@@ -45,6 +45,11 @@ export class TrialLiveRegistrationStore implements TrialRegistrationWebhookStore
     AND request_key=${terms.requestKey}::uuid AND gateway_revision=${terms.gatewayRevision}::uuid AND plan=${terms.plan}
     AND cycle=${terms.cycle} AND amount_paise=${terms.amountPaise} AND state='CREATING'`)===1;
  }
+ async forOwner(tenantId:string,ownerId:string){
+  const [row]=await this.db.$queryRaw<Row[]>`SELECT ${projection} FROM trial_signup_registration
+    WHERE tenant_id=${tenantId}::uuid AND owner_id=${ownerId}::uuid`;
+  return row??null;
+ }
  async findByInvoice(gatewayRevision:string,invoiceId:string){
   const [row]=await this.db.$queryRaw<Row[]>`SELECT ${projection} FROM trial_signup_registration
     WHERE gateway_revision=${gatewayRevision}::uuid AND invoice_id=${invoiceId} AND state IN ('READY','VERIFIED')`;
