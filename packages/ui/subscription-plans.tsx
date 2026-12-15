@@ -76,7 +76,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
  const router=useRouter();
  const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null);
  const [cycle,setCycle]=useState<'MONTHLY'|'YEARLY'>('MONTHLY'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[catalogAttempt,setCatalogAttempt]=useState(0);
- const inFlight=useRef(false);
+ const inFlight=useRef(false),autoEnterAttempted=useRef(false);
  useEffect(()=>{
   if(window.location.pathname!=='/subscription'||window.location.search)router.replace('/subscription');
  },[router]);
@@ -92,12 +92,16 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   }).catch(e=>{if(active)setError(e?.message??'Plans are temporarily unavailable. Please try again.')});
   return()=>{active=false};
  },[progress.state,catalogAttempt]);
+ useEffect(()=>{
+  if(progress.state!=='WELCOME'||autoEnterAttempted.current)return;
+  autoEnterAttempted.current=true;
+  void save('ENTER_WORKSPACE');
+ },[progress.state]);
  function openDashboard(completed:TrialProgress){
   // The server already committed COMPLETE. Preserve the authenticated snapshot
   // and let the destination revalidate the session in the background.
   const company=session.company??{};
   saveLocalSessionSnapshot({...session,company:{...company,profile:{...(company.profile??{}),trialOnboarding:completed}}});
-  try{window.localStorage.setItem('tcw:first-login-welcome:'+session.user.id,String(Date.now()))}catch{}
   window.location.replace('/dashboard');
  }
  async function save(action:'SELECT_PLAN'|'ENTER_WORKSPACE',plan?:Row){
@@ -107,7 +111,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
    const result=await api('subscription/trial-onboarding','POST',action==='SELECT_PLAN'?{action,plan:plan?.name,cycle}:{action},session.csrf);
    const next=result?.trialOnboarding;
    if(next?.state==='COMPLETE'){openDashboard(next);return;}
-   if(next?.state!=='WELCOME')throw new Error('The plan selection could not be saved. Try again.');
+   if(next?.state!=='WELCOME'||action==='ENTER_WORKSPACE')throw new Error(action==='ENTER_WORKSPACE'?'Your dashboard could not be opened. Try again.':'The plan selection could not be saved. Try again.');
    setProgress(next);
   }catch(e:any){setError(e.message??'Your change could not be saved. Try again.');}
   finally{inFlight.current=false;setBusy(false);}
@@ -118,7 +122,12 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   try{await api('auth/logout','POST',{},session.csrf);clearLocalSessionState();window.location.replace('/login');}
   catch(e:any){setError(e.message??'Unable to sign out. Try again.');inFlight.current=false;setBusy(false);}
  }
- if(progress.state==='WELCOME')return <TrialWorkspaceTour name={session.user.name} busy={busy} error={error} onFinish={()=>void save('ENTER_WORKSPACE')} onSignOut={()=>void signOut()}/>;
+ if(progress.state==='WELCOME')return <main className="trial-onboarding-stage">
+  {error?<section className="trial-welcome"><p className="trial-onboarding-error" role="alert">{error}</p>
+   <button type="button" className="btn primary" disabled={busy} onClick={()=>void save('ENTER_WORKSPACE')}>Retry Dashboard <ArrowRight size={17}/></button>
+   <button type="button" className="co-text" disabled={busy} onClick={()=>void signOut()}>Sign Out</button>
+  </section>:<Loading/>}
+ </main>;
  const plans:Row[]=(catalog?.plans??[]).filter((p:Row)=>trialKeys.includes(String(p.name)));
  const currency=String(session.company?.currency??'INR'),year=cycle==='YEARLY';
  const trialEnd=session.company?.expiresAt;
@@ -133,39 +142,6 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   {error&&<div className="pricing-feedback error trial-onboarding-error" role="alert"><span>{error}</span>{!catalog&&<button type="button" className="btn secondary small" onClick={()=>setCatalogAttempt(n=>n+1)}>Retry Plans</button>}</div>}
   {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} currency={currency} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
   <footer className="trial-onboarding-footer"><button type="button" className="co-text" disabled={busy} onClick={()=>void signOut()}>Sign Out</button></footer>
- </main>;
-}
-
-const tourPages=[
- {title:'Set Up Your Company',icon:Layers,summary:'Add your company details and logo. Set up branches, departments and teams before adding employees.',module:'Settings · Organization'},
- {title:'Add Your People',icon:Users,summary:'Add employees, assign managers and give each user the right access. Employees see their own workspace.',module:'People · Users & Roles'},
- {title:'Manage Attendance And Time Off',icon:Clock3,summary:'Set shifts and attendance rules, review attendance records and approve leave requests.',module:'Attendance · Time Off'},
- {title:'Review Payroll And Performance',icon:Wallet,summary:'Review payroll and publish payslips when ready. Track goals, appraisals and reports where your plan includes them.',module:'Payroll · Goals · Appraisals · Reports'},
-] as const;
-function TrialWorkspaceTour({name,busy,error,onFinish,onSignOut}:{name?:string;busy:boolean;error:string;onFinish:()=>void;onSignOut:()=>void}){
- const [step,setStep]=useState(-1);
- const heading=useRef<HTMLHeadingElement>(null);
- const page=step<0?null:tourPages[step];
- const last=step===tourPages.length-1;
- const Icon=page?.icon??CheckCircle2;
- useEffect(()=>{heading.current?.focus()},[step]);
- return <main className="trial-onboarding-stage">
-  <section className="trial-welcome trial-workspace-tour" aria-labelledby="trial-welcome-title">
-   <span className="trial-welcome-icon"><Icon size={32} aria-hidden="true"/></span>
-   {page&&<p className="trial-tour-progress">Step {step+1} Of {tourPages.length}</p>}
-   <h1 id="trial-welcome-title" ref={heading} tabIndex={-1}>{page?.title??'Welcome To TCW HR Software'}</h1>
-   {page?<><p className="trial-tour-description">{page.summary}</p><p className="trial-tour-module">{page.module}</p></>
-    :<><p>{name?name+', your workspace is ready.':'Your workspace is ready.'}</p><p className="trial-welcome-muted">Take a quick tour of the main tools before opening your Dashboard.</p></>}
-   {last&&<p className="trial-welcome-muted">Available Features Depend On Your Plan And Role.</p>}
-   {error&&<p className="trial-onboarding-error" role="alert">{error}</p>}
-   <div className="trial-tour-actions">
-    {page&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>setStep(n=>n-1)}><ArrowLeft size={17} aria-hidden="true"/> Back</button>}
-    <button type="button" className="btn primary" disabled={busy} onClick={()=>last?onFinish():setStep(n=>n+1)}>
-     {last?(busy?'Opening Dashboard…':'Open Dashboard'):page?'Next':'Start Tour'} <ArrowRight size={17} aria-hidden="true"/>
-    </button>
-   </div>
-   <button type="button" className="co-text trial-tour-signout" disabled={busy} onClick={onSignOut}>Sign Out</button>
-  </section>
  </main>;
 }
 
