@@ -170,3 +170,34 @@ html body .profile-refined .my-profile-form .profile-form-section .platform-prof
   .profile-page .profile-refined .my-profile-form>.profile-actions-end .btn { width:100%!important; }
   .profile-page .profile-refined .my-profile-form>.profile-actions-end { padding-block:12px 15px!important; }
 }
+
+/* Match Contact Verification to Account Details without changing status colors. */
+@layer tcw-profile-colors {
+  .profile-page .my-profile-form .platform-profile-fields label,
+  .profile-page .my-profile-form .platform-profile-fields label > span:first-child {
+    color:#64748b!important;
+    font-size:14px!important;
+    font-weight:600!important;
+  }
+  .profile-page .my-profile-form .profile-field-control,
+  .profile-page .my-profile-form .profile-field-control.readonly {
+    background-color:#fff!important;
+  }
+  .profile-page .my-profile-form .profile-field-control :is(input,select,textarea) {
+    background-color:transparent!important;
+    color:#475569!important;
+    font-weight:400!important;
+    opacity:1!important;
+  }
+  .profile-page .my-profile-form .profile-field-control :is(input,select,textarea)[readonly],
+  .profile-page .my-profile-form .profile-field-control input::placeholder {
+    color:#64748b!important;
+    opacity:1!important;
+  }
+  .profile-page .my-profile-form .profile-field-control > svg {color:#64748b!important}
+  .profile-page .my-profile-form .profile-country-trigger {color:#475569!important}
+  .profile-page .my-profile-form .profile-contact-control input[type=text]:not(:focus) {text-overflow:ellipsis}
+  @media (forced-colors:active) {
+    .profile-page .my-profile-form .profile-field-control :is(input,select,textarea) {color:FieldText!important}
+  }
+}
