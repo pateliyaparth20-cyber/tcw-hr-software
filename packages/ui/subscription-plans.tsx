@@ -88,14 +88,15 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
    setCatalog(data);
    const fromServer=data.trialOnboarding??data.company?.profile?.trialOnboarding;
    if(fromServer?.state==='WELCOME')setProgress(fromServer);
-   else if(fromServer?.state==='COMPLETE')void openDashboard().catch(e=>{if(active)setError(e.message??'Unable to open your dashboard.')});
+   else if(fromServer?.state==='COMPLETE')openDashboard(fromServer);
   }).catch(e=>{if(active)setError(e?.message??'Plans are temporarily unavailable. Please try again.')});
   return()=>{active=false};
  },[progress.state,catalogAttempt]);
- async function openDashboard(){
-  const refreshed=await api('auth/me');
-  if(refreshed?.company?.profile?.trialOnboarding?.state!=='COMPLETE')throw new Error('Workspace setup could not be finished. Try again.');
-  saveLocalSessionSnapshot(refreshed);
+ function openDashboard(completed:TrialProgress){
+  // The server already committed COMPLETE. Preserve the authenticated snapshot
+  // and let the destination revalidate the session in the background.
+  const company=session.company??{};
+  saveLocalSessionSnapshot({...session,company:{...company,profile:{...(company.profile??{}),trialOnboarding:completed}}});
   try{window.localStorage.setItem('tcw:first-login-welcome:'+session.user.id,String(Date.now()))}catch{}
   window.location.replace('/dashboard');
  }
@@ -105,7 +106,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   try{
    const result=await api('subscription/trial-onboarding','POST',action==='SELECT_PLAN'?{action,plan:plan?.name,cycle}:{action},session.csrf);
    const next=result?.trialOnboarding;
-   if(next?.state==='COMPLETE'){await openDashboard();return;}
+   if(next?.state==='COMPLETE'){openDashboard(next);return;}
    if(next?.state!=='WELCOME')throw new Error('The plan selection could not be saved. Try again.');
    setProgress(next);
   }catch(e:any){setError(e.message??'Your change could not be saved. Try again.');}
