@@ -21,3 +21,12 @@
 }
 /* Keep consent undecided during setup; show the normal consent prompt again after setup. */
 html body:has(.trial-onboarding-plans,.trial-onboarding-stage) .cookie-banner{display:none!important}
+
+.trial-workspace-tour{width:min(100%,600px)}
+.trial-workspace-tour .trial-tour-progress{color:#6534bb;font-weight:650;font-size:.84rem;margin:13px 0 0}
+.trial-workspace-tour .trial-tour-description{margin:12px auto;max-width:40ch}
+.trial-workspace-tour .trial-tour-module{display:inline-block;border:1px solid #e5dcef;border-radius:12px;padding:8px 12px;color:#453466;margin:3px 0 13px}
+.trial-tour-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trial-tour-actions .btn{min-height:44px;margin:0}
+.trial-tour-signout{min-height:44px;margin-top:8px;padding-inline:12px}
+@media(max-width:360px){.trial-tour-actions .btn{width:100%;justify-content:center}}
