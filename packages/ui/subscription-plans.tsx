@@ -4,13 +4,13 @@ import React,{useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {SubscriptionPayment} from './subscription-payment';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Check,CheckCircle2,Clock3,CreditCard,Download,Layers,Loader2,LockKeyhole,Monitor,MessageCircle,RefreshCw,ShieldCheck,Sparkles,Users,Wallet,X,KeyRound,Webhook,Copy,FlaskConical,Radio,ChevronRight,Pencil} from 'lucide-react';
-import {api,useApp,useData,Loading,Failure,Badge,Confirm,Modal,currencyValue,displayDate} from './core';
+import {api,useApp,useData,Loading,Failure,Badge,Confirm,Modal,currencyValue,displayDate,saveLocalSessionSnapshot,clearLocalSessionState,type Session} from './core';
 import {billingLimited} from '../billing-access';
 import {isPlanDowngrade} from '../subscription-policy';
 import type {Row} from './config';
 import {useProductLogo} from './product-logo';
 import './subscription-plans.css';
-import './signup-trial.css';
+import './trial-onboarding.css';
 import './payment-settings.css';
 const title=(s:string)=>s.slice(0,1)+s.slice(1).toLowerCase();
 export function SubscriptionPlans({manage=false}:{manage?:boolean}){
@@ -35,7 +35,6 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  const routeCycle=params.get('cycle')==='YEARLY'?'YEARLY':'MONTHLY';
  const paymentId=pathname.match(/\/subscription\/payment\/([a-f0-9-]+)$/i)?.[1];
  if(paymentId)return <SubscriptionPayment checkoutId={paymentId}/>;
- if(!routePlan&&params.get('trialSetup')==='1'&&company.status==='TRIAL'&&!expired&&canPay)return <TrialPlanReview plans={plans} rate={rate} inclusive={data.pricesIncludeGst===true} currency={currency} trialEnd={company.expiresAt} onClose={()=>router.push('/dashboard')}/>;
  return <div className={'tcw-pricing '+(!manage?'tcw-pricing-locked':'')}>
   <div className="pricing-path"><span>Workspace</span><span>/</span><strong>{routePlan?'Upgrade plan / Checkout':'Subscription Plans'}</strong>{!manage&&<button onClick={async()=>{await api('auth/logout','POST',undefined,session.csrf);window.location.href='/login';}}>Sign out</button>}</div>
   {routePlan?<SubscriptionCheckout key={String(company.updatedAt??'')+routePlan.name+routeCycle} onRefresh={()=>q.refetch()} data={data} blockedByMandate={Boolean(mandate)} selected={routePlan} cycle={routeCycle} onCycle={value=>router.replace('/subscription/checkout?plan='+routePlan.name+'&cycle='+value)} onClose={()=>router.push('/subscription')}/>:<>
@@ -71,26 +70,88 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
 
 
 
-function TrialPlanReview({plans,rate,inclusive,currency,trialEnd,onClose}:{plans:Row[];rate:number;inclusive:boolean;currency:string;trialEnd:string;onClose:()=>void}){
- const [chosen,setChosen]=useState('');
- const offered=plans.filter(p=>['STARTER','GROWTH','ENTERPRISE'].includes(p.name)&&Number(p.monthlyPrice)>0);
- const selected=offered.find(p=>p.name===chosen);
- const price=(p:Row)=>Number(p.monthlyPrice);
- const total=(p:Row)=>inclusive?price(p):price(p)+Math.round(price(p)*rate/100);
- const money=(n:number)=>currencyValue(n,currency);
- return <section className="trial-plan-review" aria-labelledby="trial-review-title">
-  <header><span className="trial-review-icon"><Layers size={22} aria-hidden="true"/></span><div><h1 id="trial-review-title">Choose a Plan</h1><p>Trial Ends: {displayDate(trialEnd)}</p></div></header>
-  <div className="trial-review-summary"><span>Trial Subscription</span><strong>{money(0)}</strong></div>
-  <fieldset className="trial-review-options"><legend>Monthly Plans</legend>
-   {offered.map(p=><label key={p.name}><input type="radio" name="trial-plan-review" value={p.name} checked={chosen===p.name} onChange={()=>setChosen(p.name)}/><span>{title(p.name)}</span><strong>{money(total(p))} / Month</strong></label>)}
-   {!offered.length&&<p>No Monthly Plans Available.</p>}
-  </fieldset>
-  {selected&&<div className="trial-review-status" role="status"><strong>{title(selected.name)}: {money(total(selected))} / Month After Trial</strong><span>AutoPay Isn’t Available Yet. Your Current Plan Is Unchanged.</span></div>}
-  <div className="trial-review-actions"><button className="btn primary" type="button" onClick={onClose}>Continue to Workspace <ArrowRight size={16} aria-hidden="true"/></button></div>
- </section>;
+type TrialProgress={state:'CHOOSE_PLAN'|'WELCOME'|'COMPLETE';selectedPlan?:string;cycle?:'MONTHLY'|'YEARLY'};
+const trialKeys=['STARTER','GROWTH','ENTERPRISE'];
+export function TrialPlanOnboarding({session,initial}:{session:Session;initial:TrialProgress}){
+ const router=useRouter();
+ const [progress,setProgress]=useState(initial),[catalog,setCatalog]=useState<Row|null>(null);
+ const [cycle,setCycle]=useState<'MONTHLY'|'YEARLY'>('MONTHLY'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[catalogAttempt,setCatalogAttempt]=useState(0);
+ const inFlight=useRef(false),enterRef=useRef<()=>void>(()=>{}),welcomeHeading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{
+  if(window.location.pathname!=='/subscription'||window.location.search)router.replace('/subscription');
+ },[router]);
+ useEffect(()=>{
+  if(progress.state!=='CHOOSE_PLAN')return;
+  let active=true;setError('');
+  api('subscription').then(data=>{
+   if(!active)return;
+   setCatalog(data);
+   const fromServer=data.trialOnboarding??data.company?.profile?.trialOnboarding;
+   if(fromServer?.state==='WELCOME')setProgress(fromServer);
+   else if(fromServer?.state==='COMPLETE')void openDashboard().catch(e=>{if(active)setError(e.message??'Unable to open your dashboard.')});
+  }).catch(e=>{if(active)setError(e?.message??'Plans are temporarily unavailable. Please try again.')});
+  return()=>{active=false};
+ },[progress.state,catalogAttempt]);
+ async function openDashboard(){
+  const refreshed=await api('auth/me');
+  if(refreshed?.company?.profile?.trialOnboarding?.state!=='COMPLETE')throw new Error('Workspace setup could not be finished. Try again.');
+  saveLocalSessionSnapshot(refreshed);
+  try{window.localStorage.setItem('tcw:first-login-welcome:'+session.user.id,String(Date.now()))}catch{}
+  window.location.replace('/dashboard');
+ }
+ async function save(action:'SELECT_PLAN'|'ENTER_WORKSPACE',plan?:Row){
+  if(inFlight.current)return;
+  inFlight.current=true;setBusy(true);setError('');
+  try{
+   const result=await api('subscription/trial-onboarding','POST',action==='SELECT_PLAN'?{action,plan:plan?.name,cycle}:{action},session.csrf);
+   const next=result?.trialOnboarding;
+   if(next?.state==='COMPLETE'){await openDashboard();return;}
+   if(next?.state!=='WELCOME')throw new Error('The plan selection could not be saved. Try again.');
+   setProgress(next);
+  }catch(e:any){setError(e.message??'Your change could not be saved. Try again.');}
+  finally{inFlight.current=false;setBusy(false);}
+ }
+ enterRef.current=()=>void save('ENTER_WORKSPACE');
+ useEffect(()=>{
+  if(progress.state!=='WELCOME')return;
+  welcomeHeading.current?.focus({preventScroll:true});
+  const timer=setTimeout(()=>enterRef.current(),2400);
+  return()=>clearTimeout(timer);
+ },[progress.state]);
+ async function signOut(){
+  if(inFlight.current)return;
+  inFlight.current=true;setBusy(true);setError('');
+  try{await api('auth/logout','POST',{},session.csrf);clearLocalSessionState();window.location.replace('/login');}
+  catch(e:any){setError(e.message??'Unable to sign out. Try again.');inFlight.current=false;setBusy(false);}
+ }
+ if(progress.state==='WELCOME')return <main className="trial-onboarding-stage">
+  <section className="trial-welcome" aria-labelledby="trial-welcome-title">
+   <span className="trial-welcome-icon"><CheckCircle2 size={34} aria-hidden="true"/></span>
+   <h1 id="trial-welcome-title" ref={welcomeHeading} tabIndex={-1}>Welcome To TCW HR Software</h1>
+   <p>{session.user.name?String(session.user.name)+', your workspace is ready.':'Your workspace is ready.'}</p>
+   <p className="trial-welcome-muted">Opening Your Dashboard.</p>
+   {error&&<p className="trial-onboarding-error" role="alert">{error}</p>}
+   <button type="button" className="btn primary" disabled={busy} onClick={()=>void save('ENTER_WORKSPACE')}>Open Dashboard <ArrowRight size={17} aria-hidden="true"/></button>
+  </section>
+ </main>;
+ const plans:Row[]=(catalog?.plans??[]).filter((p:Row)=>trialKeys.includes(String(p.name)));
+ const currency=String(session.company?.currency??'INR'),year=cycle==='YEARLY';
+ const trialEnd=session.company?.expiresAt;
+ return <main className="tcw-pricing trial-onboarding-plans" aria-labelledby="trial-onboarding-heading">
+  <header className="pc-hero">
+   <div><h1 id="trial-onboarding-heading">Subscription Plan</h1><p>Choose a plan for your workspace.</p></div>
+   <div className="pc-cycle" role="group" aria-label="Billing Cycle"><button type="button" aria-pressed={!year} disabled={busy} onClick={()=>setCycle('MONTHLY')}>Monthly</button><button type="button" aria-pressed={year} disabled={busy} onClick={()=>setCycle('YEARLY')}>Yearly</button></div>
+  </header>
+  <section className="pc-current" aria-label="Trial and payment information">
+   <div className="pc-current-details"><strong>Trial</strong>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></div>
+  </section>
+  {error&&<div className="pricing-feedback error trial-onboarding-error" role="alert"><span>{error}</span>{!catalog&&<button type="button" className="btn secondary small" onClick={()=>setCatalogAttempt(n=>n+1)}>Retry Plans</button>}</div>}
+  {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} currency={currency} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
+  <footer className="trial-onboarding-footer"><button type="button" className="co-text" disabled={busy} onClick={()=>void signOut()}>Sign Out</button></footer>
+ </main>;
 }
 
-function PlanComparison({plans,currentPlan,cycle,includeGst,rate,currency,canPay,canCheckout,expired,onPick,onContactSales}:{plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;currency:string;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
+function PlanComparison({plans,currentPlan,cycle,includeGst,rate,currency,canPay,canCheckout,expired,onPick,onContactSales,planSelection=false}:{planSelection?:boolean;plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;currency:string;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
  const money=(n:number)=>currencyValue(n,currency),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
  const card=(p:Row,i:number)=><article key={p.id??p.name} className={'pc-plan-card '+(i===1?'is-popular ':'')+(p.name===currentPlan?'is-current':'')}>
   {i===1&&<div className="pc-popular-ribbon">POPULAR</div>}
@@ -98,17 +159,17 @@ function PlanComparison({plans,currentPlan,cycle,includeGst,rate,currency,canPay
   <div className="pc-discount">{(year?p.yearlyListPrice:p.monthlyListPrice)>(year?p.yearlyPrice:p.monthlyPrice)&&<><del>{money(year?p.yearlyListPrice:p.monthlyListPrice)}</del><b>{discount(p)}% off</b></>}</div>
   <div className="pc-price">{(year?p.yearlyPrice:p.monthlyPrice)?<><strong>{money(year?p.yearlyPrice:p.monthlyPrice)}</strong><span>/{year?'year':'month'}</span></>:<strong>Unavailable</strong>}</div>
   <p className="pc-tax">{includeGst?'GST included':'Plus '+rate+'% GST · Billed '+(year?'yearly':'monthly')}</p>
-  <button className={'pc-plan-action '+(p.name===currentPlan?'primary':'')} disabled={!(year?p.yearlyPrice:p.monthlyPrice)||!canPay||!canCheckout||isPlanDowngrade(currentPlan,p.name)} onClick={()=>onPick(p)}>{isPlanDowngrade(currentPlan,p.name)?'Choose plan':p.name===currentPlan?(expired?'Renew this plan':'Manage plan'):'Get started'}</button>
+  <button type="button" className={'pc-plan-action '+(p.name===currentPlan?'primary':'')} disabled={!(year?p.yearlyPrice:p.monthlyPrice)||!canPay||!canCheckout||(!planSelection&&isPlanDowngrade(currentPlan,p.name))} onClick={()=>onPick(p)}>{planSelection?'Select '+title(p.name):isPlanDowngrade(currentPlan,p.name)?'Choose plan':p.name===currentPlan?(expired?'Renew this plan':'Manage plan'):'Get started'}</button>
   <div className="pc-card-capacity"><span><Users size={14}/><strong>{p.employeeLimit}</strong> employees</span><span><Monitor size={14}/><strong>{p.deviceLimit}</strong> attendance devices</span></div>
   <h3>Plan features</h3><ul className="pc-card-features">{features(p).map(f=><li key={f}><Check size={15}/><span>{f}</span></li>)}</ul>
  </article>;
  return <section className="pc-comparison pc-plan-cards" aria-label="Subscription plans">
-  <div className="pc-card-grid">{plans.map(card)}
-   <article className="pc-plan-card pc-custom-card"><div className="pc-plan-card-head"><div className="pc-plan-name"><h2>Custom</h2><span>Tailored plan</span></div></div>
+  <div className={'pc-card-grid'+(planSelection?' trial-onboarding-grid':'')}>{plans.map(card)}
+   {!planSelection&&<article className="pc-plan-card pc-custom-card"><div className="pc-plan-card-head"><div className="pc-plan-name"><h2>Custom</h2><span>Tailored plan</span></div></div>
     <div className="pc-custom-price">Custom quote</div><button className="pc-plan-action pc-custom-action" disabled={!canPay} onClick={onContactSales}>Contact sales</button>
     <div className="pc-card-capacity"><span><Users size={14}/><strong>Custom</strong> employee limit</span><span><Monitor size={14}/><strong>Custom</strong> devices</span></div>
     <h3>Tailored for you</h3><ul className="pc-card-features">{['Flexible employee and device limits','Choose the modules you need','Dedicated support for your team','Custom billing options'].map(f=><li key={f}><Check size={15}/><span>{f}</span></li>)}</ul>
-   </article>
+   </article>}
   </div>
  </section>;
 }
