@@ -264,3 +264,74 @@ html body .app-shell.navigation-design .sidebar .nav-item.selected :is(svg,span)
 }
 
 .navigation-design .concept-more>.nav-item>.concept-more-chevron{width:14px!important;height:14px!important}
+
+/* Place transient cards above the mobile dock; keep the anchor of the bell dropdown intact. */
+html body {
+ --tcw-notice-edge:calc(16px + env(safe-area-inset-bottom));
+ --tcw-notice-right:max(16px,env(safe-area-inset-right));
+ --tcw-notice-gap:8px;
+ --tcw-live-notice-size:min(64px,14dvh);
+ --tcw-toast-size:min(84px,18dvh);
+ --tcw-welcome-notice-size:min(72px,15dvh);
+ --tcw-live-notice-offset:0px;
+ --tcw-toast-offset:0px;
+ --tcw-welcome-notice-offset:0px;
+}
+html body:has(.workspace-live-status) {--tcw-live-notice-offset:calc(var(--tcw-live-notice-size) + var(--tcw-notice-gap))}
+html body:has(.toast) {--tcw-toast-offset:calc(var(--tcw-toast-size) + var(--tcw-notice-gap))}
+html body:has(.workspace-timed-notice) {--tcw-welcome-notice-offset:calc(var(--tcw-welcome-notice-size) + var(--tcw-notice-gap))}
+@media(max-width:950px){
+ html body:has(.app-shell.navigation-design .workspace-fab-dock),
+ html body:has(.mobile-bottom-nav) {--tcw-notice-edge:calc(120px + env(safe-area-inset-bottom))}
+}
+@media(max-width:768px){
+ html body:has(.employee-app-shell.navigation-design .workspace-fab-dock) {--tcw-notice-edge:calc(120px + env(safe-area-inset-bottom))}
+}
+html body :is(.workspace-live-status,.toast,.workspace-timed-notice,.navigation-design .startup-notification-popup){
+ top:auto!important;
+ right:var(--tcw-notice-right)!important;
+ left:auto!important;
+ box-sizing:border-box;
+ max-inline-size:min(var(--tcw-notice-width,400px),calc(100vw - var(--tcw-notice-right) - max(12px,env(safe-area-inset-left))));
+}
+html body .workspace-live-status {
+ --tcw-notice-width:360px;
+ bottom:var(--tcw-notice-edge)!important;
+ z-index:220;
+ max-block-size:var(--tcw-live-notice-size);
+ overflow:auto;
+}
+html body .toast {
+ --tcw-notice-width:500px;
+ bottom:calc(var(--tcw-notice-edge) + var(--tcw-live-notice-offset))!important;
+ z-index:1000;
+ max-block-size:var(--tcw-toast-size);
+ overflow:auto;
+ overflow-wrap:anywhere;
+}
+html body .workspace-timed-notice {
+ --tcw-notice-width:340px;
+ bottom:calc(var(--tcw-notice-edge) + var(--tcw-live-notice-offset) + var(--tcw-toast-offset))!important;
+ z-index:975;
+ max-block-size:var(--tcw-welcome-notice-size);
+ overflow:auto;
+ overflow-wrap:anywhere;
+}
+html body .navigation-design .startup-notification-popup {
+ bottom:calc(var(--tcw-notice-edge) + var(--tcw-live-notice-offset) + var(--tcw-toast-offset) + var(--tcw-welcome-notice-offset))!important;
+ z-index:974;
+ max-block-size:min(230px,calc(100dvh - var(--tcw-notice-edge) - var(--tcw-live-notice-offset) - var(--tcw-toast-offset) - var(--tcw-welcome-notice-offset) - 12px));
+ overflow:auto;
+ animation-name:tcw-notice-from-bottom;
+}
+@keyframes tcw-notice-from-bottom {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:600px){
+ html body {--tcw-notice-right:max(10px,env(safe-area-inset-right))}
+ html body .toast{left:max(10px,env(safe-area-inset-left))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body .navigation-design .startup-notification-popup{animation:none!important}
+}
+@media print{
+ html body :is(.workspace-live-status,.workspace-timed-notice,.navigation-design .startup-notification-popup){display:none!important}
+}
