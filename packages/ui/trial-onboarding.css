@@ -43,3 +43,5 @@ html body:has(.trial-onboarding-plans,.trial-onboarding-stage) .cookie-banner{di
 @media(max-width:420px){.trial-autopay-actions .primary,.trial-autopay-actions .secondary{width:100%}}
 
 .trial-autopay-breakdown dd{overflow-wrap:anywhere}
+
+.trial-autopay .trial-gateway-label{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #e5dcef;border-radius:10px;color:#453466;margin:8px 0 0}
