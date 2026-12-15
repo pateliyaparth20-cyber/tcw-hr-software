@@ -30,6 +30,33 @@ export class SubscriptionGateway{
   const result=await response.json().catch(()=>null) as any;if(!response.ok||!result)throw new ServiceUnavailableException('Razorpay: '+String(result?.error?.description??'request unavailable').slice(0,220));return result;
  }
  async config(){return jsonObject((await this.db.platformSetting.findUnique({where:{key:'billing-gateway'}}))?.value);}
+ /** Internal only. No signup or collection route enables this just because ordinary billing is live. */
+ async bindLiveTrialRegistration(expectedRevision:string){
+  if(process.env.TRIAL_RAZORPAY_LIVE_ENABLED!=='true')throw new ServiceUnavailableException('Live trial AutoPay is not enabled.');
+  const revision=id.parse(expectedRevision);
+  const active=async()=>{
+   const c=await this.config();
+   if(c.enabled!==true||c.autoPayEnabled!==true||c.mode!=='LIVE'||c.revisions?.LIVE!==revision)
+    throw new ServiceUnavailableException('Live trial gateway settings changed or are not ready.');
+   const version=await this.version(revision);
+   if(version.mode!=='LIVE'||!/^rzp_live_[A-Za-z0-9]+$/.test(version.keyId)||!version.ciphertext||
+      !await this.db.billingGatewayEvent.count({where:{gatewayRevision:revision}}))
+    throw new ServiceUnavailableException('Live trial gateway credentials or signed webhook are not ready.');
+   return version;
+  };
+  await active();
+  return async (requestedRevision:string,path:string,body?:Record<string,unknown>)=>{
+   const creating=path==='subscription_registration/auth_links'&&body!==undefined;
+   const reading=body===undefined&&/^(?:invoices\/inv_[A-Za-z0-9]{6,64}|payments\/pay_[A-Za-z0-9]{6,64}|customers\/cust_[A-Za-z0-9]{6,64}\/tokens\/token_[A-Za-z0-9]{6,64})$/.test(path);
+   if(requestedRevision!==revision||(!creating&&!reading))throw new ForbiddenException('Invalid trial registration gateway request.');
+   if(creating&&(body.amount!==200||body.currency!=='INR'||body.type!=='link'||jsonObject(body.subscription_registration).method!=='upi'||
+      body.email_notify!==false||body.sms_notify!==false))
+    throw new ForbiddenException('Trial registration must request exactly ₹2 by UPI.');
+   const version=await active();
+   try{return await this.request(version,path,body);}
+   catch{throw new ServiceUnavailableException('Razorpay did not confirm trial registration. Check status before retrying.');}
+  };
+ }
  async settings(ctx:Context,method:'GET',body:any,query?:any):Promise<{enabled:boolean;autoPayEnabled:boolean;mode:'TEST'|'LIVE';activeMode:'TEST'|'LIVE';keyId:string;hasCredentials:boolean;webhookVerified:boolean;signedEventCount:number;lastSignedAt:Date|null;revision:string|null;webhookUrl:string|null;checkoutExperience:'STANDARD'}>;
  async settings(ctx:Context,method:string,body:any,query?:any):Promise<any>;
  async settings(ctx:Context,method:string,body:any,query:any={}){
