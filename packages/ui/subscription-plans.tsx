@@ -13,6 +13,7 @@ import './subscription-plans.css';
 import './trial-onboarding.css';
 import './payment-settings.css';
 import {usePayrollDisplayFx} from './payroll-display-fx';
+import {hrFormatLocale} from './hr-login-locale';
 
 // Published plan prices are the INR catalogue, independent of payroll or display preferences.
 const PLAN_CHARGE_CURRENCY='INR';
@@ -151,7 +152,8 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
 
 function PlanComparison({plans,currentPlan,cycle,includeGst,rate,canPay,canCheckout,expired,onPick,onContactSales,planSelection=false}:{planSelection?:boolean;plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
  const fx=usePayrollDisplayFx(PLAN_CHARGE_CURRENCY,plans.length>0);
- const money=(n:number)=>currencyValue(n,PLAN_CHARGE_CURRENCY),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
+ const officialPrice=new Intl.NumberFormat(hrFormatLocale(),{style:'currency',currency:PLAN_CHARGE_CURRENCY,currencyDisplay:'code',maximumFractionDigits:2});
+ const money=(n:number)=>officialPrice.format((n??0)/100),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
  const card=(p:Row,i:number)=>{
   const price=year?p.yearlyPrice:p.monthlyPrice;
   const estimate=Number.isSafeInteger(price)&&price>0?fx?.convert(price):null;
@@ -159,7 +161,7 @@ function PlanComparison({plans,currentPlan,cycle,includeGst,rate,canPay,canCheck
   {i===1&&<div className="pc-popular-ribbon">POPULAR</div>}
   <div className="pc-plan-card-head"><div className="pc-plan-name"><h2>{title(p.name)}</h2>{p.name===currentPlan&&<span>Current plan</span>}</div></div>
   <div className="pc-discount">{(year?p.yearlyListPrice:p.monthlyListPrice)>(year?p.yearlyPrice:p.monthlyPrice)&&<><del>{money(year?p.yearlyListPrice:p.monthlyListPrice)}</del><b>{discount(p)}% off</b></>}</div>
-  <div className="pc-price">{price?<><strong className="pc-charge-amount" data-ui-verbatim="true">{money(price)}</strong><span>INR / {year?'year':'month'}</span></>:<strong>Unavailable</strong>}</div>
+  <div className="pc-price">{price?<><strong className="pc-charge-amount" data-ui-verbatim="true">{money(price)}</strong><span>/ {year?'year':'month'}</span></>:<strong>Unavailable</strong>}</div>
    {fx&&<div className="pc-estimate-price-slot" data-ui-verbatim="true">{estimate&&<div className="pc-estimate-price"><span aria-hidden="true">≈</span> <strong>{estimate}</strong> <small>Estimate</small></div>}</div>}
   <p className="pc-tax">{includeGst?'GST included':'Plus '+rate+'% GST · Billed '+(year?'yearly':'monthly')}</p>
   <button type="button" className={'pc-plan-action '+(p.name===currentPlan?'primary':'')} disabled={!(year?p.yearlyPrice:p.monthlyPrice)||!canPay||!canCheckout||(!planSelection&&isPlanDowngrade(currentPlan,p.name))} onClick={()=>onPick(p)}>{planSelection?'Select '+title(p.name):isPlanDowngrade(currentPlan,p.name)?'Choose plan':p.name===currentPlan?(expired?'Renew this plan':'Manage plan'):'Get started'}</button>
