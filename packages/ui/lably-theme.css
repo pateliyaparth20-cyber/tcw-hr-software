@@ -431,3 +431,29 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  .tenant-shell.navigation-design .hr-offboarding-requests>.empty h3{font-size:1rem;line-height:1.3;margin:5px 0 0}
  .tenant-shell.navigation-design .hr-offboarding-requests>.empty p{max-width:28ch;font-size:.85rem;line-height:1.45;font-weight:400;margin:0;color:var(--hr-copy)}
 }
+
+/* Compact HR user cards and contact fields; preserve desktop table and edit targets. */
+@media screen and (max-width:650px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel{border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .table-scroll{max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody{padding:0!important;gap:8px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody>tr:not(.table-page-hidden){grid-template-areas:"person person" "email email" "userid role" "status actions";grid-auto-rows:auto;gap:7px 10px;padding:11px!important;align-items:start}
+ .tenant-shell.navigation-design .users-roles-panel .col-name{grid-area:person;grid-column:auto}
+ .tenant-shell.navigation-design .users-roles-panel .col-email{grid-area:email;grid-column:auto;font-size:.84rem}
+ .tenant-shell.navigation-design .users-roles-panel .col-loginId{grid-area:userid}
+ .tenant-shell.navigation-design .users-roles-panel .col-role{grid-area:role}
+ .tenant-shell.navigation-design .users-roles-panel .col-active{grid-area:status;align-self:center}
+ .tenant-shell.navigation-design .users-roles-panel td.row-actions{grid-area:actions;grid-column:auto!important;align-self:end}
+ .tenant-shell.navigation-design .users-roles-panel .users-roles-actions{gap:3px;flex-wrap:nowrap}
+ .tenant-shell.navigation-design .users-roles-panel .users-roles-mobile-label{font-weight:550;font-size:.7rem;margin-bottom:1px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .col-role .text-button{min-height:44px;padding:0!important;align-items:flex-start;justify-content:flex-start;line-height:1.3;font-size:.84rem}
+ .tenant-shell.navigation-design .users-roles-panel .person-cell{min-height:0!important;gap:8px}
+ .tenant-shell.navigation-design .users-roles-panel .person-cell .avatar{width:32px;height:32px}
+ .tenant-shell.navigation-design .profile-page .profile-page-photo-actions .profile-photo-buttons .btn{white-space:nowrap!important;min-height:44px!important;font-size:.73rem!important;padding:7px 8px!important;gap:4px;max-width:100%}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .my-profile-contact:has(.profile-contact-leading-icon){position:relative}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .my-profile-contact:has(.profile-contact-leading-icon) .profile-contact-heading{min-height:44px;padding-inline-end:80px;margin-bottom:1px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon){position:static;align-items:center;gap:7px}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icons{position:absolute;inset-inline-end:0;inset-block-start:0;height:44px;padding:0;gap:2px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{font-size:.83rem;overflow-wrap:break-word;min-width:0;padding-right:4px}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-heading>label{font-weight:550}
+}

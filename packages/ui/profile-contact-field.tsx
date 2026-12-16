@@ -8,10 +8,10 @@ import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verifi
 
 type ProfileContactChannel='email'|'whatsapp';
 
-export function ProfileContactField({channel,value,verified,onVerified}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void}){
+export function ProfileContactField({channel,value,verified,onVerified,mobileLabel}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void;mobileLabel?:string}){
  const {session}=useApp();
  const email=channel==='email';
- const label=email?'Email address':'WhatsApp mobile number';
+ const label=email?'Email address':(mobileLabel??'WhatsApp mobile number');
  const [destination,setDestination]=useState(value),[phone,setPhone]=useState(()=>splitProfilePhone(value)),[password,setPassword]=useState('');
  const [challenge,setChallenge]=useState<{id:string;expiresInMinutes:number}|null>(null);
  const [verificationTarget,setVerificationTarget]=useState<string|null>(null),[resending,setResending]=useState(false);
@@ -82,7 +82,7 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
     else setPhone(current=>({...current,local:input.replace(/[^0-9]/g,'')}));
     setError('');
    }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(canVerify&&!open)start()}}}/>
-   {email&&presentValue&&<span className="profile-contact-email-copy" aria-hidden="true" onClick={focusContact}>{presentValue}</span>}
+   {email&&presentValue&&<span className="profile-contact-email-copy" aria-hidden="true" onClick={focusContact}>{presentValue.split('@')[0]}{presentValue.includes('@')&&<><wbr/>{presentValue.slice(presentValue.indexOf('@'))}</>}</span>}
    <div className="profile-contact-icons">
     <span id={inputId+'-status'} className="sr-only" aria-live="polite">{statusText}</span>
     {canVerify?<button type="button" className="profile-contact-icon-button profile-contact-alert-button" data-state={status} aria-label={verifyAction} title={`Unverified · ${verifyAction}`} disabled={open} onClick={start}><CircleAlert size={18} aria-hidden="true"/></button>:
