@@ -1,7 +1,7 @@
 'use client';
 
 import React,{useEffect,useRef,useState} from 'react';
-import {Check,Minus,Plus,Focus,RotateCcw,Trash2,Upload} from 'lucide-react';
+import {Camera,Check,Minus,Plus,Focus,RotateCcw,Trash2,Upload} from 'lucide-react';
 import {Modal} from './core';
 import {avatarInitials} from './avatar';
 import './profile-photo-editor.css';
@@ -39,7 +39,7 @@ function draw(canvas:HTMLCanvasElement,image:HTMLImageElement,frame:Framing,logo
  return true;
 }
 
-export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,pending=false,inputLabel='Choose profile photo',allowAdjustCurrent=true,kind='photo'}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean;pending?:boolean;inputLabel?:string;allowAdjustCurrent?:boolean;kind?:'photo'|'company-logo'}){
+export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,pending=false,inputLabel='Choose profile photo',allowAdjustCurrent=true,compact=false,kind='photo'}:{value?:string|null;name:string;onChange:(value:string|null)=>void;notify:(message:string,error?:boolean)=>void;showPreview?:boolean;pending?:boolean;inputLabel?:string;allowAdjustCurrent?:boolean;compact?:boolean;kind?:'photo'|'company-logo'}){
  const logo=kind==='company-logo';
  const [photo,setPhoto]=useState<HTMLImageElement|null>(null),[frame,setFrame]=useState<Framing>(initial);
  const preview=useRef<HTMLCanvasElement>(null);
@@ -101,12 +101,12 @@ export function ProfilePhotoEditor({value,name,onChange,notify,showPreview=true,
  }
  return <>
   <div className={'profile-photo-editor '+(!showPreview?'profile-photo-actions-only':'')}>
-   {showPreview&&<div className="profile-photo-preview" data-photo-pending={pending&&!!value}>{value?<img src={value} alt={name+' profile photo'}/>:<span>{avatarInitials(name)}</span>}</div>}
+   {showPreview&&<div className="profile-photo-preview" data-photo-pending={pending&&!!value}>{value?<img src={value} alt={name+' profile photo'}/>:compact?<Camera size={24} aria-hidden="true"/>:<span>{avatarInitials(name)}</span>}</div>}
    <div className="profile-photo-copy">{showPreview&&<strong>Profile photo</strong>}<div className="profile-photo-buttons"><label className="btn secondary small"><Upload size={15}/>{value?(logo?'Change Logo':'Change photo'):(logo?'Upload Logo':'Upload photo')}<input aria-label={inputLabel} className="sr-only" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{allowAdjustCurrent&&value&&/^data:image\/(?:png|jpeg);base64,/i.test(value)&&<button type="button" className="btn secondary small" onClick={()=>openImage(value,++readSequence.current,true)}><Focus size={15}/>{logo?'Adjust Logo':'Adjust current photo'}</button>}{value&&<button type="button" className="btn secondary small" onClick={()=>onChange(null)}><Trash2 size={15}/>{logo?'Remove Logo':'Remove photo'}</button>}</div></div>
   </div>
   {photo&&<Modal title={logo?"Adjust Company Logo":"Adjust profile photo"} onClose={close} className={logo?"photo-framing-dialog company-logo-framing":"photo-framing-dialog"}>
    <div className="photo-framing">
-    <p className={logo?"sr-only":"photo-framing-intro"} id="photo-framing-help">{logo?'Fit Logo keeps the whole image visible. Use Fill Circle or drag and zoom to frame it the way you want.':'Drag or zoom to position the face inside the dotted circle. The square stays visible while you edit; the circle shows what will appear after saving.'}</p>
+    <p className={logo||compact?"sr-only":"photo-framing-intro"} id="photo-framing-help">{logo?'Fit Logo keeps the whole image visible. Use Fill Circle or drag and zoom to frame it the way you want.':'Drag or zoom to position the face inside the dotted circle. The square stays visible while you edit; the circle shows what will appear after saving.'}</p>
     <div className="photo-framing-stage"><div className="photo-framing-frame">
      <canvas ref={preview} width={size} height={size} role="img" aria-label={logo?"Round Company Logo Preview":"Square photo preview"} aria-describedby="photo-framing-help" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}/>
      {!logo&&<span className="photo-avatar-guide" aria-hidden="true"/>}
