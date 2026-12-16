@@ -230,3 +230,11 @@ html body .auth-welcome .hr-login-locale select:focus-visible {outline:2px solid
 html body .auth-welcome .hr-login-regional-currency {grid-column:1/-1;color:#675a76;font-size:.75rem}
 html body .auth-welcome[dir=rtl] .entry-main :is(input[type=email],input[type=password],input[name=twoFactorCode]) {direction:ltr;text-align:right}
 @media(max-width:800px) {html body .auth-welcome .hr-login-locale select {min-height:44px;font-size:1rem}}
+
+/* The HR locale preference is also reachable without signing out. */
+.tenant-shell.navigation-design .sidebar-bottom .hr-workspace-language {border:0;background:transparent;cursor:pointer;font:inherit;text-align:start}
+.tenant-shell.navigation-design .sidebar-bottom .hr-workspace-language:focus-visible {outline:2px solid #7c3aed;outline-offset:-2px}
+.hr-workspace-locale-fields {display:grid;gap:12px;padding:4px 0}
+.hr-workspace-locale-fields label {display:grid;gap:5px;min-width:0;font-weight:600}
+.hr-workspace-locale-fields select {width:100%;min-width:0;min-height:44px;padding:7px 12px;border:1px solid #ded5ed;border-radius:11px;background:#fff;color:#342a4c;font:inherit}
+.hr-workspace-locale-fields small {color:#675a76}
