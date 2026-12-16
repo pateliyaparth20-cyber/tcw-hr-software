@@ -1,14 +1,5 @@
 .employee-editor-modal .tcw-modal-content{background:var(--canvas,#faf8ff)}
-.employee-editor-intro{display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--primary-soft,#f5edff);border:1px solid var(--line,#ede7f3);border-radius:16px;color:var(--ink,#2d1d43)}
-.employee-editor-intro>span{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface,#fff);color:var(--primary,#6d28d9);flex:none}
-.employee-editor-intro strong{font-size:1rem}
-.employee-editor-intro p{margin:4px 0 0;font-size:.83rem;line-height:1.5}
-.employee-editor-links{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;color:var(--ink,#2d1d43)}
-.employee-editor-links button{border:1px solid var(--line,#ede7f3);background:var(--surface,#fff);color:inherit;font:inherit;font-size:.76rem;border-radius:999px;padding:6px 11px;cursor:pointer}
-.employee-editor-links button:hover,.employee-editor-links button:focus-visible{border-color:var(--primary,#6d28d9)}
 .employee-editor-shell{min-width:0;padding:14px 18px 0}
-.employee-editor-hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;color:var(--ink,#2d1d43);font-size:.79rem;line-height:1.5}
-.employee-editor-hint a{font-weight:650;color:var(--primary,#6d28d9)}
 .employee-editor-shell .employee-editor-fields{padding:0!important}
 .employee-editor-shell .record-form-fields{display:grid;gap:13px;padding:0!important}
 .employee-editor-shell .record-form-section{min-width:0;padding:14px;border:1px solid var(--line,#ede7f3);background:var(--surface,#fff);border-radius:14px;scroll-margin-top:12px}
@@ -18,4 +9,40 @@
 .employee-editor-shell .record-form-section:first-child .field:first-child{grid-column:1/-1}
 .employee-editor-shell .form-actions-end{position:sticky;bottom:0;z-index:3;background:var(--surface,#fff);padding:10px 0;border-top:1px solid var(--line,#ede7f3);margin-top:12px}
 .employee-editor-shell .form-actions-end button{min-height:40px}
-@media(max-width:600px){.employee-editor-shell{padding:12px 12px 0}.employee-editor-shell .form-grid{grid-template-columns:minmax(0,1fr);gap:10px}.employee-editor-shell .record-form-section{padding:12px}.employee-editor-intro{padding:12px;gap:10px}.employee-editor-intro>span{width:36px;height:36px}.employee-editor-links{gap:5px}.employee-editor-links button{padding:5px 8px}.employee-editor-shell .form-actions-end button{flex:1}}
+@media(max-width:600px){.employee-editor-shell{padding:12px 12px 0}.employee-editor-shell .form-grid{grid-template-columns:minmax(0,1fr);gap:10px}.employee-editor-shell .record-form-section{padding:12px}.employee-editor-shell .form-actions-end button{flex:1}}
+
+/* The form has one photo title and a compact preview; errors stay visible. */
+.employee-editor-shell .employee-photo-control>span:first-child {display:none}
+.employee-editor-shell .employee-photo-control .profile-photo-editor {
+ grid-template-columns:64px minmax(0,1fr);gap:14px;
+ padding:12px;margin:0 0 3px;
+ border:1px solid var(--lably-line,#eae3f2);
+ border-radius:12px;background:#faf8fd;
+}
+html body .employee-editor-shell .employee-photo-control .profile-photo-preview {
+ box-sizing:border-box;width:64px!important;height:64px!important;
+ min-width:64px!important;min-height:64px!important;
+ border-radius:50%!important;border:1px solid #dfd1f4!important;
+ background:#f0e9fb!important;color:var(--lably-sage,#6739c6);
+ box-shadow:none!important;overflow:hidden;
+}
+html body .employee-editor-shell .employee-photo-control .profile-photo-preview>img {
+ border-radius:50%!important;
+}
+.employee-editor-shell .employee-photo-control .profile-photo-copy>strong {
+ color:var(--lably-ink,#201935);font-weight:650;margin-bottom:6px;
+}
+.employee-editor-shell .employee-photo-control .profile-photo-buttons>.btn {
+ min-height:36px;max-width:100%;white-space:normal;text-align:start;
+}
+.employee-editor-shell .employee-photo-control label.btn:has(input:focus-visible) {
+ outline:2px solid var(--lably-sage,#6739c6);outline-offset:2px;box-shadow:none!important;
+}
+@media(max-width:600px) {
+ .employee-editor-shell .employee-photo-control .profile-photo-editor {
+  grid-template-columns:52px minmax(0,1fr);gap:10px;padding:10px;
+ }
+ html body .employee-editor-shell .employee-photo-control .profile-photo-preview {
+  width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;
+ }
+}
