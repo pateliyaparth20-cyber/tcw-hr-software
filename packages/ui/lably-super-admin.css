@@ -1,0 +1,156 @@
+/* Lably-inspired Super Admin UI. Import after the shared theme and platform-studio.css. */
+html body :is(.platform-studio.navigation-design,.auth-welcome.entry-platform) {
+ --studio-paper:var(--lably-page,#f2f5f0);
+ --studio-ink:var(--lably-ink,#202923);
+ --studio-muted:var(--lably-muted,#506157);
+ --studio-line:var(--lably-line,#dce5dd);
+ --studio-accent:var(--lably-sage,#28613d);
+ --studio-accent-hover:#254b32;
+ --studio-tint:var(--lably-soft,#e5eee4);
+ --studio-charcoal:var(--lably-dark,#252d27);
+ --studio-radius:12px;
+ --nav-bg:#f9fbf8;--nav-text:var(--studio-muted);--nav-ink:var(--studio-ink);
+ --nav-line:var(--studio-line);--nav-accent:var(--studio-accent);--nav-active:var(--studio-tint);
+ --workspace-heading-ink:var(--studio-ink);--workspace-secondary-ink:var(--studio-muted);
+ --workspace-panel-border:var(--studio-line);--workspace-panel-radius:var(--studio-radius);
+ --workspace-control-radius:8px;--workspace-control-border:var(--studio-line);
+ --workspace-header-surface:#f9fbf8;--workspace-accent:var(--studio-accent);
+ --workspace-heading-size:clamp(1.6rem,2.5vw,2.35rem);
+ --primary:var(--studio-accent);--primary2:var(--studio-accent-hover);--accent:var(--studio-accent);
+ --line:var(--studio-line);--muted:var(--studio-muted);--ink:var(--studio-ink);
+ --lably-admin-serif:var(--lably-head,Georgia,'Times New Roman',serif);
+}
+html body .platform-studio.navigation-design .topbar {
+ background:#f9fbf8!important;
+}
+html body .platform-studio.navigation-design .sidebar {
+ background:#f9fbf8!important;
+}
+html body .platform-studio.navigation-design .sidebar :is(.nav-item,.concept-settings-link) {
+ border-radius:999px!important;
+}
+html body .platform-studio.navigation-design .sidebar :is(.nav-item,.concept-settings-link):is(.selected,[aria-current=page]) :is(svg,span) {
+ color:var(--studio-accent)!important;
+}
+html body .platform-studio.navigation-design :is(.studio-module-search,.studio-module-search kbd) {
+ color:var(--studio-muted)!important;border-color:var(--studio-line)!important;border-radius:999px!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-fab-dock,.workspace-nav-drawer,.employee-profile-popover,.studio-finder-list a) {
+ border-color:var(--studio-line)!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design .workspace-fab-dock {background:#f9fbf8!important;}
+html body .platform-studio.navigation-design .workspace-fab-dock .dock-fab {
+ background:var(--studio-charcoal)!important;color:#fff!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design .workspace-main .page-stage :is(h1,.studio-metric>strong,.studio-chart-meta>strong) {
+ font-family:var(--lably-admin-serif)!important;font-weight:600!important;letter-spacing:-.035em!important;
+}
+html body .platform-studio.navigation-design .workspace-main .page-stage h1 {
+ font-size:var(--workspace-heading-size)!important;line-height:1.13!important;color:var(--studio-ink)!important;
+}
+html body .platform-studio.navigation-design .page-stage :is(.page-title,.support-v4-hero,.sw-heading,.profile-page-heading,.security-heading,.update-hero) {
+ border:1px solid var(--studio-line)!important;border-radius:var(--studio-radius)!important;
+ background:#fff!important;color:var(--studio-ink)!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design .page-stage :is(.panel,.stat,.dashboard-metric,.trial-card,.sales-card,.sales-column,.support-ticket,.update-panel,.sw-section,.drive-settings,.profile-refined,.security-card,.payment-card,.plan-card,.studio-panel,.studio-metric) {
+ background:#fff!important;color:var(--studio-ink)!important;border-color:var(--studio-line)!important;
+ border-radius:var(--studio-radius)!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design .page-stage :is(.toolbar,.support-toolbar,.table-footer,.sw-section-head,.panel-heading) {
+ background:#f9fbf8!important;border-color:var(--studio-line)!important;
+}
+html body .platform-studio.navigation-design .page-stage :is(.table-scroll,.sales-board) {
+ scrollbar-color:#b9c9bc transparent;
+}
+html body .platform-studio.navigation-design .page-stage .table-scroll th {
+ background:#eff4ef!important;color:var(--studio-muted)!important;
+}
+html body .platform-studio.navigation-design .page-stage .table-scroll tbody tr:hover>td {
+ background:#f4f8f3!important;
+}
+html body .platform-studio.navigation-design .page-stage :is(.stats,.studio-metrics) {
+ gap:clamp(8px,1.1vw,14px);
+}
+html body .platform-studio.navigation-design .page-stage :is(.studio-metric,.sales-card):hover {
+ border-color:#94b49b!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal,.topbar) .btn:not(.danger,.success,.warning) {
+ border-radius:999px!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal,.topbar) .btn.primary:not(.danger,.success,.warning) {
+ background:var(--studio-charcoal)!important;border-color:var(--studio-charcoal)!important;color:#fff!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal,.topbar) .btn.primary:not(.danger,.success,.warning):hover {
+ background:var(--studio-accent-hover)!important;border-color:var(--studio-accent-hover)!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal) .btn.secondary:not(.danger,.success,.warning):hover {
+ background:var(--studio-tint)!important;border-color:#91ac97!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal) :is([role=tab][aria-selected=true],.tabs button.active,.tabs>a.active,.sw-nav button.active,.sw-nav a.active) {
+ color:var(--studio-accent-hover)!important;background:var(--studio-tint)!important;border-color:var(--studio-line)!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal) :is(input:not([type=checkbox],[type=radio]),select,textarea):not([aria-invalid=true],[disabled],[readonly]) {
+ border-color:var(--studio-line)!important;box-shadow:none!important;
+}
+html body .platform-studio.navigation-design :is(.workspace-main,.modal) :is(input,select,textarea):focus-visible:not([aria-invalid=true]) {
+ outline-color:var(--studio-accent)!important;
+}
+html body .platform-studio.navigation-design .modal[open]::backdrop {
+ background:#17271bb3!important;backdrop-filter:none!important;
+}
+html body .platform-studio.navigation-design .modal>.modal-head {
+ background:#f9fbf8!important;
+}
+html body .platform-studio.navigation-design .modal>.modal-head :is(h2,h3) {
+ font-family:var(--lably-admin-serif)!important;font-weight:600!important;letter-spacing:-.015em;
+}
+html body .platform-studio.navigation-design .modal :is(.form-footer,.support-form-footer) {
+ background:#f9fbf8!important;
+}
+.platform-studio .studio-billing {
+ background:linear-gradient(155deg,#37664b,#264733);border-color:#37664b;color:#fff;
+ box-shadow:none;
+}
+.platform-studio .studio-billing .studio-inline-link,.platform-studio .studio-billing>span,.platform-studio .studio-billing-bar div {
+ color:#e5f2e7;
+}
+.platform-studio .studio-billing progress {background:#51745a;accent-color:#b5dfbd}
+.platform-studio .studio-billing progress::-webkit-progress-value {background:#b5dfbd}
+.platform-studio .studio-billing progress::-moz-progress-bar {background:#b5dfbd}
+.platform-studio .studio-pipeline progress {background:#e4eee5;accent-color:#548c62}
+.platform-studio .studio-pipeline progress::-webkit-progress-value {background:#548c62}
+.platform-studio .studio-pipeline progress::-moz-progress-bar {background:#548c62}
+.platform-studio .studio-chart-column {
+ border-color:#dce5dd;background:repeating-linear-gradient(0deg,transparent,transparent 24px,#ebf1eb 24px,#ebf1eb 25px);
+}
+.platform-studio .studio-chart-column span {background:linear-gradient(0deg,#b9d9c1,#4c815a)}
+.platform-studio .studio-ring-track {stroke:#e7efe7}
+.platform-studio .studio-ring-active {stroke:#387447}
+.platform-studio .studio-ring-trial {stroke:#77a883}
+.platform-studio .studio-ring-attention {stroke:#a76d36}
+.platform-studio .studio-ring-other {stroke:#8b9a8d}
+.platform-studio .studio-legend i {background:#8b9a8d}
+.platform-studio .studio-legend i.tone-active {background:#387447}
+.platform-studio .studio-legend i.tone-trial {background:#77a883}
+.platform-studio .studio-legend i.tone-attention {background:#a76d36}
+.platform-studio .studio-legend>div {border-color:var(--studio-line)}
+.platform-studio .studio-chart-controls select {background:#f9fbf8}
+html body .auth-welcome.entry-platform :is(.entry-main,.entry-card) {
+ background:#fff!important;color:var(--studio-ink)!important;
+}
+html body .auth-welcome.entry-platform .entry-side {
+ background:radial-gradient(ellipse at 15% 0%,#5c8a65 0%,transparent 54%),linear-gradient(145deg,#466d50,#244633)!important;
+ color:#fff!important;
+}
+html body .auth-welcome.entry-platform :is(.entry-copy h1,.entry-card h1,.entry-card h2) {
+ font-family:var(--lably-admin-serif)!important;font-weight:600!important;letter-spacing:-.035em!important;
+}
+html body .auth-welcome.entry-platform .entry-copy h1 em {color:#d9eeda!important}
+html body .auth-welcome.entry-platform .entry-submit {
+ background:var(--studio-charcoal)!important;border-color:var(--studio-charcoal)!important;border-radius:999px!important;box-shadow:none!important;
+}
+html body .auth-welcome.entry-platform :is(.entry-badge,.entry-legal a,.entry-forgot,.entry-secure) {color:var(--studio-accent)!important}
+html body .auth-welcome.entry-platform .entry-badge {background:var(--studio-tint)!important}
+@media(prefers-reduced-motion:no-preference) {
+ .platform-studio :is(.studio-metric,.studio-inline-link,.studio-finder-list a) {transition:background-color 145ms ease,border-color 145ms ease,color 145ms ease}
+}
