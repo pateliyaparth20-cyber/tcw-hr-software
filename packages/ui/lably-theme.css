@@ -463,6 +463,12 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-status-icon{width:20px}
  .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{width:16px;flex:none;margin:0!important}
 }
-@media screen and (max-width:380px){
- .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{display:none}
+
+@media screen and (max-width:650px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form{--hr-profile-value-size:clamp(.8125rem,3.88vw,.9375rem)}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form :is(input:not([type="checkbox"]):not([type="radio"]),select,.profile-country-trigger){font-size:var(--hr-profile-value-size)!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{font-size:var(--hr-profile-value-size)!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon){column-gap:4px;padding-inline:6px 1px}
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{display:block;width:16px;height:16px}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icons{gap:0;padding-inline:0}
 }
