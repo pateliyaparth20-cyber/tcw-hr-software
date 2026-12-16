@@ -76,7 +76,7 @@ html body[data-tcw-theme="lably"] :is(.btn.secondary,.btn.outline,.an-actions bu
  background:var(--lably-white)!important;border-color:var(--lably-line)!important;color:var(--lably-ink)!important;
  border-radius:999px!important;box-shadow:none!important;
 }
-html body[data-tcw-theme="lably"] :is(.an-period>svg,.an-header-clock-weather .weather-value,.notification-button) {color:var(--lably-sage)!important;}
+html body[data-tcw-theme="lably"] :is(.an-period>svg,.an-page-clock-weather .weather-value,.notification-button) {color:var(--lably-sage)!important;}
 html body[data-tcw-theme="lably"] :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="submit"]),select,textarea) {
  border-color:var(--lably-line)!important;box-shadow:none!important;color:var(--lably-ink);
  accent-color:var(--lably-sage);
@@ -119,25 +119,6 @@ body[data-tcw-theme="lably"] :is(a,button) {scroll-margin-block:12px;}
 @media(prefers-reduced-motion:reduce) {
  html body[data-tcw-theme="lably"] :is(.dashboard-metric,.employee-home-quick>a,.record-card,.lably-lift) {
   transition:none!important;transform:none!important;
- }
-}
-
-/* Compact top-level shortcuts. The full permission-filtered module drawer is preserved. */
-.lably-primary-nav {display:none;}
-@media(min-width:1025px) {
- body[data-tcw-theme="lably"] .lably-primary-nav {
-  display:flex;align-items:center;gap:5px;padding:5px 20px 6px;
-  border-bottom:1px solid var(--lably-line);background:#fcfbfe;
-  min-width:0;overflow:auto;scrollbar-width:thin;
- }
- body[data-tcw-theme="lably"] .lably-primary-nav>a {
-  display:inline-flex;align-items:center;min-block-size:30px;padding:4px 11px;
-  border:1px solid transparent;border-radius:999px;white-space:nowrap;
-  color:var(--lably-muted);font-size:.75rem;font-weight:600;
- }
- body[data-tcw-theme="lably"] .lably-primary-nav>a:hover {background:#f3eef9;}
- body[data-tcw-theme="lably"] .lably-primary-nav>a[aria-current="page"] {
-  background:var(--lably-soft);border-color:#e2d7f2;color:var(--lably-sage);
  }
 }
 
