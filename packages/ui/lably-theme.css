@@ -456,3 +456,13 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icon-button{width:44px;min-width:44px;min-height:44px;align-self:center}
  .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-heading>label{font-weight:550}
 }
+
+@media screen and (max-width:650px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon){column-gap:4px;padding-inline:8px 2px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{font-size:clamp(.75rem,3.45vw,.875rem);line-height:1.3;min-inline-size:0}
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-status-icon{width:20px}
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{width:16px;flex:none;margin:0!important}
+}
+@media screen and (max-width:380px){
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{display:none}
+}
