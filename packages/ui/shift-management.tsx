@@ -128,7 +128,6 @@ export function ShiftManagement(){
  };
  const openRow=(row:Row)=>{setSaveError('');setEditor({id:String(row.id),draft:toDraft(row)})};
  const add=()=>{setSaveError('');setEditor({id:null,draft:{...defaultDraft(),timezone:session.company?.timezone??'Asia/Kolkata'}})};
- const preset=(kind:ShiftType)=>{const timing=kind==='NIGHT'?{startMinute:1320,endMinute:420,breakStartMinute:120,breakEndMinute:150}:kind==='EVENING'?{startMinute:840,endMinute:1380,breakStartMinute:1080,breakEndMinute:1110}:kind==='HALF_DAY'?{startMinute:540,endMinute:810,breakStartMinute:660,breakEndMinute:690}:{startMinute:540,endMinute:1080,breakStartMinute:780,breakEndMinute:810};update({...timing,...(draft?.breakMode==='AUTOMATIC_SCHEDULED'?{breakStartMinute:draft.breakStartMinute,breakEndMinute:draft.breakEndMinute,breakMinutes:draft.breakMinutes}:{breakMinutes:30}),fullDayMinutes:kind==='HALF_DAY'?240:480,halfDayMinutes:kind==='HALF_DAY'?120:240,overtimeAfterMinutes:kind==='HALF_DAY'?240:480,shiftType:kind});setSaveError('')};
  const resetFilters=()=>{setSearch('');setKindFilter('');setAssignmentFilter('')};
  async function save(){
   if(!editor||!draft||saving)return;
@@ -161,22 +160,9 @@ export function ShiftManagement(){
    <div className="shift-v5-breadcrumb"><button type="button" onClick={()=>setEditor(null)}>Workspace</button><ChevronRight size={14}/><button type="button" onClick={()=>setEditor(null)}>Attendance</button><ChevronRight size={14}/><strong>{editor.id?'Edit Shift':'Add Shift'}</strong></div>
 
    <div className="shift-v5-layout">
-    <aside className="shift-v5-shift-list">
-     <div className="shift-v5-list-head"><div><h2>Shifts</h2></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={16}/>Add Shift</button>}</div>
-     <div className="shift-v5-list-scroll">
-      {rows.map(row=>{const rowDraft=toDraft(row),active=editor.id===String(row.id);return <button type="button" key={row.id} className={'shift-v5-list-item '+(active?'active':'')} onClick={()=>openRow(row)}>
-       <span className="shift-v5-list-dot"/>
-       <span className="shift-v5-list-copy"><strong title={row.name}>{row.name}</strong><span className="shift-design-kind">{shiftTypeLabel(rowDraft.shiftType)}</span><small>{minuteClock(rowDraft.startMinute)} - {minuteClock(rowDraft.endMinute)}</small><em>{duration(spanMinutes(rowDraft.startMinute,rowDraft.endMinute))} · {workWeekLabel(rowDraft)}</em></span>
-       <MoreVertical size={17}/>
-      </button>})}
-      {!rows.length&&<div className="shift-v5-list-empty">No shifts created yet.</div>}
-     </div>
-    </aside>
-
     <form aria-label="Shift configuration" className="shift-v5-form-panel" onSubmit={e=>{e.preventDefault();void save()}}>
      <header className="shift-v5-form-head"><div><span className="shift-design-eyebrow">ATTENDANCE RULES</span><h1>{editor.id?'Edit shift':'Add shift'}</h1></div><span className="shift-v5-active-chip">{editor.id?'Existing shift':'New shift'}</span></header>
 
-     <div className="shift-design-presets"><div className="shift-design-preset-heading"><strong>Choose a shift schedule</strong><span>Templates set timings, break allowance and duration thresholds. Your weekly pattern and grace rules stay as configured.</span></div><div className="shift-design-preset-grid">{(['REGULAR','MORNING','EVENING','NIGHT','HALF_DAY'] as ShiftType[]).map(type=><button type="button" key={type} aria-label={shiftTypeLabel(type)+' shift preset'} aria-pressed={draft.shiftType===type} onClick={()=>preset(type)}>{type==='NIGHT'?<Moon size={20}/>:type==='EVENING'?<SunMedium size={20}/>:<Clock3 size={20}/>}<span><strong>{shiftTypeLabel(type)}</strong><small>{type==='NIGHT'?'10 PM – 7 AM':type==='EVENING'?'2 PM – 11 PM':type==='HALF_DAY'?'9 AM – 1:30 PM':'9 AM – 6 PM'}</small>{type==='NIGHT'&&<em>Ends next day</em>}</span>{draft.shiftType===type&&<Check size={15}/>}</button>)}</div></div>
      <div className="shift-v5-form-body">
       <section className="shift-v5-section">
        <div className="shift-v5-section-head"><div><h2>01 · Shift details & timing</h2></div><Clock3 size={20}/></div>
