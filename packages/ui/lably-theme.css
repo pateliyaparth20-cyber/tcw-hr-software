@@ -438,12 +438,12 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .table-scroll{max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody{padding:0!important;gap:8px}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody>tr:not(.table-page-hidden){grid-template-areas:"person person" "email email" "userid role" "status actions";grid-auto-rows:auto;gap:7px 10px;padding:11px!important;align-items:start}
- .tenant-shell.navigation-design .users-roles-panel .col-name{grid-area:person;grid-column:auto}
- .tenant-shell.navigation-design .users-roles-panel .col-email{grid-area:email;grid-column:auto;font-size:.84rem}
+ .tenant-shell.navigation-design .users-roles-panel td.col-name{grid-area:person}
+ .tenant-shell.navigation-design .users-roles-panel td.col-email{grid-area:email;font-size:.84rem}
  .tenant-shell.navigation-design .users-roles-panel .col-loginId{grid-area:userid}
  .tenant-shell.navigation-design .users-roles-panel .col-role{grid-area:role}
  .tenant-shell.navigation-design .users-roles-panel .col-active{grid-area:status;align-self:center}
- .tenant-shell.navigation-design .users-roles-panel td.row-actions{grid-area:actions;grid-column:auto!important;align-self:end}
+ .tenant-shell.navigation-design .users-roles-panel td.row-actions{grid-area:actions!important;align-self:end}
  .tenant-shell.navigation-design .users-roles-panel .users-roles-actions{gap:3px;flex-wrap:nowrap}
  .tenant-shell.navigation-design .users-roles-panel .users-roles-mobile-label{font-weight:550;font-size:.7rem;margin-bottom:1px}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .col-role .text-button{min-height:44px;padding:0!important;align-items:flex-start;justify-content:flex-start;line-height:1.3;font-size:.84rem}
