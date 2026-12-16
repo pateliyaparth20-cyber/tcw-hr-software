@@ -1,4 +1,5 @@
 'use client';
+import {hrFormatLocale} from './hr-login-locale';
 import {PasswordField} from './password-field';
 import {DEFAULT_PRODUCT_LOGO} from '../branding';
 import {LogoImage} from './image-brand';
@@ -311,8 +312,8 @@ export function Loading(){return <ScopedLoading/>}
 export function Failure({error,retry}:{error:Error;retry?:()=>void}){return <div className="empty error-state" role="alert"><AlertCircle aria-hidden="true"/><h3>Unable to load this view</h3><p>{error.message}</p>{retry&&<button className="btn secondary" onClick={retry}>Try again</button>}</div>}
 export function Empty({title='Nothing here yet',description,action}:{title?:string;description?:string;action?:React.ReactNode}){return <div className="empty"><span className="empty-icon"><Inbox size={26}/></span><h3>{title}</h3>{description&&<p>{description}</p>}{action}</div>}
 export function Badge({value}:{value:any}){const str=String(value??'—'),label=str==='HALF_DAY'?'Half Day':['INSUFFICIENT_HOURS','SHORT_HOURS'].includes(str)?'Insufficient Time':str==='NOT_CLOCKED_IN'?'Not Checked In':readable(str.toLowerCase());return <span className={'badge '+(['ACTIVE','PRESENT','APPROVED','PAID','COMPLETED','HIRED','WON','AVAILABLE','WORKING','CONNECTED','ONLINE','LOCKED','RESOLVED','INFO','CLEAR','OPEN','PAID_LEAVE','CONTACTED','INTERESTED','CONVERTED','HOLIDAY','WEEK_OFF','LOW'].includes(str)?'green':['PENDING','TRIAL','REVIEW','PROBATION','MEETING','PART_PAID','IN_PROGRESS','AWAITING_CONNECTION','DEGRADED','WARN','NORMAL','HIGH','FOLLOW_UP','NO_ANSWER','HALF_DAY','SHORT_HOURS','INSUFFICIENT_HOURS','NOT_CLOCKED_IN'].includes(str)?'amber':['REJECTED','ABSENT','SUSPENDED','EXPIRED','ARCHIVED','OVERDUE','MISSING_PUNCH','LOST','OFFLINE','ERROR','URGENT','CALL_DUE','NOT_INTERESTED'].includes(str)?'red':'blue')}>{label}</span>}
-export const displayDate=(v:any)=>v?new Date(v).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
-export const currencyValue=(v:number,currency='INR')=>new Intl.NumberFormat('en-IN',{style:'currency',currency,maximumFractionDigits:2}).format((v??0)/100);
+export const displayDate=(v:any)=>v?new Date(v).toLocaleDateString(hrFormatLocale(),{day:'numeric',month:'short',year:'numeric'}):'—';
+export const currencyValue=(v:number,currency='INR')=>new Intl.NumberFormat(hrFormatLocale(),{style:'currency',currency,maximumFractionDigits:2}).format((v??0)/100);
 export function Avatar({name,large=false,src}:{name:string;large?:boolean;src?:string|null}){const tones=['#e4edff','#dff4ee','#f4e9ff','#fff0da'],photo=avatarPhotoSrc(src),initials=avatarInitials(name);return <span className={'avatar '+(large?'large':'')+(photo?' has-photo':'')} style={{background:tones[(String(name??'').charCodeAt(0)||0)%4]}}><span className="avatar-initials" aria-hidden={!!photo}>{initials}</span>{photo&&<img src={photo} alt={name+' profile photo'} onError={e=>{e.currentTarget.style.display='none'}}/>}</span>}
 export function Modal({title,children,onClose,wide=false,className=''}:{title:string;children:React.ReactNode;onClose:()=>void;wide?:boolean;className?:string}){
   const ref=useRef<HTMLDialogElement>(null);
