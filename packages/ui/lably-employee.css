@@ -148,3 +148,14 @@ html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design :is(.emp
 html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-person>.avatar {
  box-shadow:none!important;
 }
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-page-stage :is(.empty-icon,.employee-home-next>div>span) {
+ background:var(--employee-lably-sage)!important;
+ color:var(--employee-lably-accent)!important;
+ box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-next>div {
+ background:#f7f9f6!important;border-color:var(--employee-lably-line)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-next>div strong {
+ color:var(--employee-lably-ink)!important;
+}
