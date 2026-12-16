@@ -351,7 +351,9 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  .analytics-overview .an-page-intro p {margin-block-start:4px;font-size:.875rem}
  .analytics-overview .an-page-tools {width:100%;margin:0;justify-content:space-between;gap:8px}
  .analytics-overview .an-page-tools:not(:has(.an-page-clock-weather)) {justify-content:flex-end}
+ .analytics-overview .an-page-tools:has(.an-export)>.an-page-clock-weather {flex:1}
  .an-page-clock-weather .clock-weather-compact {border-radius:12px}
+ .analytics-overview .an-page-tools:has(.an-export) .clock-weather-compact {max-width:100%}
  .analytics-overview .an-page-tools .an-export {border-radius:12px;min-block-size:44px}
  .analytics-overview .dashboard-metrics {gap:10px;margin-block-end:14px}
  .analytics-overview .dashboard-metrics>.dashboard-metric {min-block-size:96px;padding:10px}
