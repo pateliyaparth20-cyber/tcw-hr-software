@@ -49,7 +49,7 @@ export function ClockWeather({compact=false}:{compact?:boolean}={}){
  },[deviceWeather]);
 
  useEffect(()=>{if(deviceWeather)locate();else setLocation({status:'company'})},[deviceWeather,locate]);
- useEffect(()=>{if(compact)return;setNow(new Date());const timer=setInterval(()=>setNow(new Date()),30_000);return()=>clearInterval(timer)},[compact]);
+ useEffect(()=>{setNow(new Date());const timer=setInterval(()=>setNow(new Date()),30_000);return()=>clearInterval(timer)},[]);
 
  const hasCoordinates=location.status==='current';
  const companyQ=useData('weather',can('dashboard')&&location.status!=='pending'&&!(deviceWeather&&hasCoordinates),15*60000);
@@ -82,13 +82,13 @@ export function ClockWeather({compact=false}:{compact?:boolean}={}){
  function refresh(){if(deviceWeather)locate();else void companyQ.refetch()}
 
  return <div className={compact?'clock-weather clock-weather-compact':'clock-weather'}>
-  {!compact&&<div className="workspace-clock">
+  <div className="workspace-clock">
    <time dateTime={now?.toISOString()}>
     <strong>{clock.time}</strong><span className="clock-period">{clock.period}</span>
    </time>
-   <span className="workspace-clock-date">{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
+   {!compact&&<span className="workspace-clock-date">{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>}
    <span className="workspace-clock-zone">{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</span>
-  </div>}
+  </div>
   <div className="workspace-weather" aria-label={fromDevice?'Weather at your current location':'Company location weather'}>
    {location.status==='pending'||(deviceWeather&&q.isLoading)?<>
     <CloudSun size={24}/><span role="status">Loading…</span>

@@ -288,9 +288,25 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 .an-dashboard-controls .an-actions {inline-size:auto;flex:none}
 .an-dashboard-controls .an-actions>button:hover {background:#f6f2ff;box-shadow:none}
 .an-dashboard-controls .an-actions>button:focus-visible {outline-offset:2px}
-.an-weather .clock-weather.clock-weather-compact {display:block;padding:0;margin:0;height:auto;min-height:0}
-.an-weather .clock-weather-compact .workspace-weather {border:0;padding:0;align-items:flex-start;gap:4px}
-@media(max-width:1024px) {
+.an-header-clock-weather {min-width:0;color:#40354f}
+.an-header-clock-weather .clock-weather-compact {
+ display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:9px;
+ min-height:44px;margin:0;padding:5px 10px;max-width:270px;border:1px solid #e7e4ef;
+ border-radius:var(--workspace-control-radius,10px);background:#fff;
+}
+.an-header-clock-weather .workspace-clock,.an-header-clock-weather .workspace-weather {
+ display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;
+}
+.an-header-clock-weather .workspace-clock time,.an-header-clock-weather .weather-value {
+ display:flex!important;flex-flow:row nowrap!important;align-items:baseline!important;gap:4px;white-space:nowrap;
+}
+.an-header-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:.9rem!important;line-height:1.12!important;font-weight:700}
+.an-header-clock-weather .workspace-weather {padding-inline-start:9px;border-inline-start:1px solid #e7e4ef}
+.an-header-clock-weather .weather-value svg {width:14px;height:14px;align-self:center}
+.an-header-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.64rem!important;line-height:1.08!important}
+.an-header-clock-weather .workspace-weather span {max-width:116px;overflow-wrap:anywhere}
+.an-header-clock-weather .workspace-weather :is(a,button) {font-size:.67rem;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:1250px) {
  html body .tenant-shell.navigation-design .main-shell>.topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty)) {
   display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;
   gap:6px 8px!important;height:auto!important;padding-block:6px!important;
@@ -299,6 +315,12 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  html body .tenant-shell.navigation-design .topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty))>.header-right {grid-area:1/2}
  .topbar.dashboard-controls-header>.hr-dashboard-header-slot {grid-area:2/1/3/-1;margin:0;justify-self:end;max-width:100%}
  html body .tenant-shell.navigation-design .topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty))>.plan-expiry-notice {grid-area:3/1/4/-1;justify-self:center}
+}
+@media(max-width:660px) {
+ .an-dashboard-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .an-dashboard-controls .an-header-clock-weather {grid-column:1/-1}
+ .an-header-clock-weather .clock-weather-compact {max-width:none}
+ .an-header-clock-weather .workspace-weather span {max-width:none}
 }
 /* The Dashboard’s notification bell shares the top row even on compact phones. */
 .tenant-shell.navigation-design .topbar.dashboard-controls-header .header-right .notification-button {display:inline-flex}
