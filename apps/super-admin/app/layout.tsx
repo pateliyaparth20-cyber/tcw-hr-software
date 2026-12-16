@@ -9,6 +9,8 @@ import '../../../packages/ui/ui-title-case.css';
 import '../../../packages/ui/platform-studio.css';
 import '../../../packages/ui/lably-theme.css';
 import '../../../packages/ui/lably-super-admin.css';
+import '../../../packages/ui/lably-premium.css';
+import '../../../packages/ui/lably-motion.css';
 import {PwaClient} from '../../../packages/ui/pwa';
 import {CookieConsent} from '../../../packages/ui/legal';
 export const metadata:Metadata={title:'TCW HR Software · Super Admin',description:'TCW HR Software platform administration',manifest:'/manifest.webmanifest',icons:{icon:[{url:'/favicon-32.png?v=hr-tcw',type:'image/png',sizes:'32x32'}],shortcut:'/favicon-32.png?v=hr-tcw',apple:'/icons/icon-180.png?v=hr-tcw'},appleWebApp:{capable:true,statusBarStyle:'default',title:'TCW HR'}};
