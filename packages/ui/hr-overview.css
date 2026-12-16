@@ -367,3 +367,17 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  .analytics-overview .an-trend-stat>a {color:var(--workspace-accent,#6739c6);font-size:.72rem;padding-block:8px}
  .analytics-overview {padding-block-end:calc(52px + env(safe-area-inset-bottom))}
 }
+
+/* Keep the phone toolbar aligned to the Dashboard title instead of floating right. */
+@media (max-width:660px) {
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools {
+  justify-content:flex-start;align-items:stretch;
+ }
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools .clock-weather-compact,
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools .an-export {
+  block-size:100%!important;border-radius:12px!important;
+ }
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools .an-export {
+  min-block-size:44px!important;
+ }
+}
