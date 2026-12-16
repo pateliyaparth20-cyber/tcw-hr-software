@@ -222,21 +222,35 @@ html body .auth-refresh.entry-signup .entry-form .signup-contact-control>input {
 }
 html body .auth-refresh.entry-signup .entry-card>h2 {text-wrap:balance}
 
-/* HR Login: two discreet corner controls instead of an inline settings block. */
-html body .auth-welcome:has(.hr-login-locale-corner) {position:relative}
-html body .auth-welcome .hr-login-locale-corner {position:absolute;z-index:12;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));display:flex;gap:8px;direction:ltr}
-html body .auth-welcome .hr-login-locale-round {width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #e7def2;border-radius:50%;background:#fff;color:#6538ab;font:inherit;font-size:.9rem;font-weight:750;cursor:pointer;box-shadow:0 2px 10px #3113571c}
-html body .auth-welcome .hr-login-locale-round:hover,html body .auth-welcome .hr-login-locale-round[aria-expanded=true] {background:#f2ebfc;border-color:#bf9ce8}
-html body .auth-welcome :is(.hr-login-locale-round,.hr-login-locale-popover select):focus-visible {outline:2px solid #7c3aed;outline-offset:2px}
-html body .auth-welcome .hr-login-locale-popover {position:absolute;top:calc(100% + 8px);right:0;width:min(250px,calc(100vw - 32px));box-sizing:border-box;padding:12px;border:1px solid #e7def2;border-radius:14px;background:#fff;box-shadow:0 10px 26px #3113572a;color:#51475e}
-html body .auth-welcome[dir=rtl] .hr-login-locale-popover {direction:rtl}
-html body .auth-welcome .hr-login-locale-popover[hidden] {display:none}
-html body .auth-welcome .hr-login-locale-popover label {display:grid;gap:6px;min-width:0;font-size:.8rem;font-weight:600}
-html body .auth-welcome .hr-login-locale-popover select {width:100%;min-width:0;min-height:42px;padding:5px 8px;border:1px solid #ded5ed;border-radius:10px;background:#fcfaff;color:#3d2e54;font:inherit;font-size:.875rem;text-overflow:ellipsis}
-html body .auth-welcome .hr-login-regional-currency {display:block;margin-top:7px;color:#675a76;font-size:.75rem}
-html body .auth-welcome[dir=rtl] .entry-main :is(input[type=email],input[type=password],input[name=twoFactorCode]) {direction:ltr;text-align:right}
-@media(max-width:800px) {html body .auth-welcome .hr-login-locale-round{width:44px;height:44px}html body .auth-welcome .hr-login-locale-popover select{min-height:44px;font-size:1rem}}
-
+/* Locale selectors sit together in the Login footer. */
+html body .auth-welcome .hr-login-market-footer{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:24px 0 0;padding:6px 8px;border-radius:14px;background:#231934;color:#fff}
+html body .auth-welcome .hr-login-market-footer>button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:6px 9px;border:0;border-radius:9px;color:#fff;background:transparent;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;text-align:start}
+html body .auth-welcome .hr-login-market-footer>button>svg{flex:none}
+html body .auth-welcome .hr-login-market-footer>button:hover,html body .auth-welcome .hr-login-market-footer>button[aria-expanded=true]{background:#44335f}
+html body .auth-welcome .hr-login-market-footer>button[aria-expanded=true]>svg{rotate:180deg}
+html body .auth-welcome .hr-login-market-footer+nav.entry-legal{margin-top:14px}
+.hr-login-market-dialog.modal{width:min(1160px,calc(100vw - 28px));max-width:none;max-height:min(80dvh,700px);margin:auto auto 14px;border-radius:19px}
+.hr-login-market-content{padding:2px 1px;color:#201732}
+.hr-login-market-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.hr-login-market-tools>input{flex:2 1 13rem}
+.hr-login-market-tools>label{display:grid;gap:4px;flex:1 1 10rem;font-size:.8rem;font-weight:650}
+.hr-login-market-tools :is(input,select),.hr-login-currency-panel>input{min-height:43px;width:100%;min-width:0;padding:8px 10px;border:1px solid #dfd7e9;border-radius:10px;background:#fff;color:#2e2141;font:inherit;font-size:.92rem}
+.hr-login-market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 15px}
+.hr-login-market-grid button,.hr-login-currency-list button{background:#fff;color:#342449;border:0;border-radius:8px;font:inherit;font-size:.88rem;line-height:1.35;cursor:pointer;min-height:40px;padding:7px 9px;text-align:start}
+.hr-login-market-grid button:hover,.hr-login-market-grid button[aria-pressed=true],.hr-login-currency-list button:hover,.hr-login-currency-list button[aria-pressed=true]{background:#eee4fa;color:#512998}
+.hr-login-market-footer :focus-visible,.hr-login-market-dialog :focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+.hr-login-currency-panel{position:absolute;z-index:15;inset-inline-end:0;bottom:calc(100% + 8px);width:min(280px,100%);padding:12px;border-radius:13px;background:#fff;color:#342449;box-shadow:0 12px 30px #31135735;border:1px solid #e5ddef}
+.hr-login-currency-panel[hidden]{display:none}
+.hr-login-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.hr-login-picker-head button{background:transparent;border:0;cursor:pointer;padding:5px;display:grid;place-items:center;color:#513b69}
+.hr-login-currency-list{display:grid;max-height:min(26vh,205px);overflow-y:auto;margin-top:6px}
+.hr-login-currency-list button{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.hr-login-currency-list small{color:#635471;text-align:end}
+.hr-login-currency-panel p{font-size:.72rem;line-height:1.4;color:#665774;margin:8px 1px 0}
+html body .auth-welcome[dir=rtl] .entry-main :is(input[type=email],input[type=password],input[name=twoFactorCode]){direction:ltr;text-align:right}
+@media(max-width:760px){.hr-login-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-login-market-tools :is(input,select),.hr-login-currency-panel>input{font-size:16px}}
+@media(max-width:400px){.hr-login-market-grid{grid-template-columns:1fr}.hr-login-market-footer>button{min-height:44px}}
+ 
 /* The HR locale preference is also reachable without signing out. */
 .tenant-shell.navigation-design .sidebar-bottom .hr-workspace-language {border:0;background:transparent;cursor:pointer;font:inherit;text-align:start}
 .tenant-shell.navigation-design .sidebar-bottom .hr-workspace-language:focus-visible {outline:2px solid #7c3aed;outline-offset:-2px}

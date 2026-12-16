@@ -489,26 +489,61 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  useEffect(()=>{if(scope==='TENANT'&&mode==='login'&&!isEmployeePortalHost()&&!isEmployeeNativeApp())setLocaleSetup({preferences:readHrLocale(),browser:browserHrLanguages(),enabled:true});else setLocaleSetup({preferences:defaultHrLocale,browser:[],enabled:false})},[scope,mode]);
  const regional=useMemo(()=>resolveHrLocale(localeSetup.preferences,localeSetup.browser),[localeSetup]);
  const strings=regional.text,localLogin=localeSetup.enabled&&mode==='login'&&scope==='TENANT'&&!employeeApp;
- const [localeOpen,setLocaleOpen]=useState<'language'|'region'|null>(null);
+ const [localeOpen,setLocaleOpen]=useState<'market'|'currency'|null>(null);
+ const [marketQuery,setMarketQuery]=useState(''),[currencyQuery,setCurrencyQuery]=useState('');
+ const [displayCurrency,setDisplayCurrency]=useState('');
  const localeActions=useRef<HTMLDivElement>(null);
- const languageTrigger=useRef<HTMLButtonElement>(null),regionTrigger=useRef<HTMLButtonElement>(null);
- function closeLocaleMenu(which:'language'|'region',restoreFocus=false){
+ const marketTrigger=useRef<HTMLButtonElement>(null),currencyTrigger=useRef<HTMLButtonElement>(null);
+ const currencyStorageKey='tcw:hr:display-currency:v1';
+ const currencyCodes=useMemo(()=>[...new Set(Object.values(hrRegions).flatMap(([,codes])=>codes.split(', ')))].sort(),[]);
+ useEffect(()=>{if(!localLogin)return;try{const v=window.localStorage.getItem(currencyStorageKey)??'';if(currencyCodes.includes(v))setDisplayCurrency(v)}catch{}},[localLogin,currencyCodes]);
+ function closePicker(which:'market'|'currency'){
   setLocaleOpen(null);
-  if(restoreFocus)(which==='language'?languageTrigger:regionTrigger).current?.focus();
+  (which==='market'?marketTrigger:currencyTrigger).current?.focus();
  }
  useEffect(()=>{
-  if(!localeOpen)return;
+  if(localeOpen!=='currency')return;
   function outside(event:PointerEvent){if(event.target instanceof Node&&!localeActions.current?.contains(event.target))setLocaleOpen(null)}
-  function escape(event:KeyboardEvent){if(event.key==='Escape'){event.preventDefault();setLocaleOpen(null);(localeOpen==='language'?languageTrigger:regionTrigger).current?.focus()}}
+  function escape(event:KeyboardEvent){if(event.key==='Escape'){event.preventDefault();setLocaleOpen(null);currencyTrigger.current?.focus()}}
   document.addEventListener('pointerdown',outside);
   document.addEventListener('keydown',escape);
   return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)};
  },[localeOpen]);
- const countryOptions=useMemo(()=>{
-  if(!localLogin)return [];
-  const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([regional.language],{type:'region'}):null;
-  return Object.keys(hrRegions).map(code=>({code,name:names?.of(code)??code})).sort((a,b)=>a.name.localeCompare(b.name,regional.language));
- },[localLogin,regional.language]);
+ const extrasByCountry:Record<string,Array<keyof typeof hrLanguages>>={IN:['en','hi','gu'],CA:['en','fr'],AE:['en','ar'],US:['en','es'],BE:['en','fr'],CH:['de','fr']};
+ const englishRegionNames=useMemo(()=>typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null,[]);
+ const regionNames=useMemo(()=>typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([regional.language],{type:'region'}):null,[regional.language]);
+ const currencyNames=useMemo(()=>typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([regional.language],{type:'currency'}):null,[regional.language]);
+ const activeSymbol=displayCurrency||regional.currency.split(', ')[0]||'';
+ function symbol(code:string){return new Intl.NumberFormat(regional.format,{style:'currency',currency:code,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(part=>part.type==='currency')?.value??code}
+ function saveCurrency(code:string){
+  setDisplayCurrency(code);
+  try{if(code)window.localStorage.setItem(currencyStorageKey,code);else window.localStorage.removeItem(currencyStorageKey)}catch{}
+  closePicker('currency');
+ }
+ const marketOptions=useMemo(()=>{
+  if(localeOpen!=='market')return [];
+  return Object.keys(hrRegions).flatMap(region=>{
+   const key=hrRegions[region][0].split('-')[0];
+   const lang=Object.prototype.hasOwnProperty.call(hrLanguages,key)?key as keyof typeof hrLanguages:'en';
+   const options=extrasByCountry[region]??[lang];
+   return options.map(language=>({region,language,name:regionNames?.of(region)??region})).sort((a,b)=>a.name.localeCompare(b.name,regional.language));
+  }).sort((a,b)=>a.name.localeCompare(b.name,regional.language));
+ },[localeOpen,regionNames,regional.language]);
+ const pinnedCurrencies=['INR','USD','EUR','GBP','AED'].filter(code=>currencyCodes.includes(code));
+ const shownCurrencies=[...pinnedCurrencies,...currencyCodes.filter(code=>!pinnedCurrencies.includes(code))];
+ const labels=( {
+  en:['Country / Region','Display Currency','Search country or language','Search Currency','Preference only. Does not change payroll or checkout currency.'],
+  gu:['દેશ / પ્રદેશ','દેખાવનું ચલણ','દેશ કે ભાષા શોધો','ચલણ શોધો','આ ફક્ત દેખાવની પસંદગી છે. પગાર કે ચુકવણીનું ચલણ બદલાતું નથી.'],
+  hi:['देश / क्षेत्र','प्रदर्शन मुद्रा','देश या भाषा खोजें','मुद्रा खोजें','यह केवल प्रदर्शन की पसंद है। वेतन या भुगतान की मुद्रा नहीं बदलती।'],
+  fr:['Pays / région','Devise d’affichage','Rechercher un pays ou une langue','Rechercher une devise','Préférence d’affichage uniquement. La devise de paie ou de paiement ne change pas.'],
+  de:['Land / Region','Anzeigewährung','Land oder Sprache suchen','Währung suchen','Nur Anzeige. Die Abrechnungs- und Zahlungswährung bleibt unverändert.'],
+  es:['País / región','Moneda de visualización','Buscar país o idioma','Buscar moneda','Solo es una preferencia visual. No cambia la moneda de nómina ni de pago.'],
+  pt:['País / região','Moeda de exibição','Pesquisar país ou idioma','Pesquisar moeda','Apenas preferência de exibição. A moeda da folha e do pagamento não muda.'],
+  ar:['الدولة / المنطقة','عملة العرض','ابحث عن دولة أو لغة','ابحث عن عملة','هذا تفضيل للعرض فقط ولا يغيّر عملة الرواتب أو الدفع.'],
+  ja:['国 / 地域','表示通貨','国または言語を検索','通貨を検索','表示設定のみです。給与や決済の通貨は変更されません。'],
+ } )[regional.language];
+ const closeText=({en:'Close',gu:'બંધ કરો',hi:'बंद करें',fr:'Fermer',de:'Schließen',es:'Cerrar',pt:'Fechar',ar:'إغلاق',ja:'閉じる'})[regional.language];
+ const exampleText=({en:'Format example',gu:'ફોર્મેટનું ઉદાહરણ',hi:'फ़ॉर्मेट का उदाहरण',fr:'Exemple de format',de:'Formatbeispiel',es:'Ejemplo de formato',pt:'Exemplo de formato',ar:'مثال على التنسيق',ja:'表示形式の例'})[regional.language];
  function setHrPreference(next:HrSettings){
   setLocaleSetup(old=>({...old,preferences:next}));
   try{window.localStorage.setItem(hrLocaleKey,JSON.stringify(next))}catch{}
@@ -521,17 +556,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
  const forgotPath=scope==='PLATFORM'?'/admin-forgot-password':'/forgot-password';
  async function installApp(){const prompt=(window as any).__tcwInstallPrompt;if(prompt){await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome==='accepted')(window as any).__tcwInstallPrompt=undefined;return;}const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);window.alert(ios?'On iPhone/iPad: open this page in Safari, tap Share, then Add to Home Screen. Apple requires this manual step.':employeeApp?'Open the browser menu and choose Install TCW Employee / Install app. Chrome or Edge works best on computers.':'Open the browser menu and choose Install TCW HR Software / Install app. Chrome or Edge works best on computers.');}
  return <div lang={localLogin?regional.language:undefined} dir={localLogin&&regional.language==='ar'?'rtl':undefined} data-ui-verbatim={localLogin&&regional.language!=='en'?'true':undefined} className={'auth-refresh auth-welcome '+(signup?'entry-signup ':'')+(scope==='PLATFORM'?'entry-platform':'entry-tenant')} style={{'--primary':scope==='TENANT'?loginBrandColor:'#0369a1'} as React.CSSProperties}>
-   {localLogin&&<div ref={localeActions} className="hr-login-locale-corner" data-ui-verbatim="true">
-    <button type="button" className="hr-login-locale-round" ref={languageTrigger} aria-label={strings.language} title={strings.language} aria-controls="hr-login-language-panel" aria-expanded={localeOpen==='language'} onClick={()=>setLocaleOpen(value=>value==='language'?null:'language')}><span aria-hidden="true">Aa</span></button>
-    <button type="button" className="hr-login-locale-round" ref={regionTrigger} aria-label={strings.region} title={strings.region} aria-controls="hr-login-region-panel" aria-expanded={localeOpen==='region'} onClick={()=>setLocaleOpen(value=>value==='region'?null:'region')}><Globe2 size={18} aria-hidden="true"/></button>
-    <div className="hr-login-locale-popover" id="hr-login-language-panel" hidden={localeOpen!=='language'}>
-     <label><span>{strings.language}</span><select name="hrLanguage" value={localeSetup.preferences.language} onChange={event=>{setHrPreference({...localeSetup.preferences,language:event.target.value as HrSettings['language']});closeLocaleMenu('language',true)}}><option value="">{strings.automatic} · {hrLanguages[regional.language]}</option>{Object.entries(hrLanguages).map(([code,label])=><option key={code} value={code} lang={code}>{label}</option>)}</select></label>
-    </div>
-    <div className="hr-login-locale-popover" id="hr-login-region-panel" hidden={localeOpen!=='region'}>
-     <label><span>{strings.region}</span><select name="hrRegion" value={localeSetup.preferences.region} onChange={event=>{setHrPreference({...localeSetup.preferences,region:event.target.value});closeLocaleMenu('region',true)}}><option value="">{strings.automatic}{regional.region&&!localeSetup.preferences.region?' · '+(countryOptions.find(country=>country.code===regional.region)?.name??regional.region):''}</option>{countryOptions.map(({code,name})=><option key={code} value={code}>{name}</option>)}</select></label>
-     {regional.currency&&<small className="hr-login-regional-currency">{strings.currency}: <bdi>{regional.currency}</bdi></small>}
-    </div>
-   </div>}
+
    <aside className="entry-side">
     <Link className="entry-brand" href={loginPath}><span className="entry-logo">{scope==='TENANT'?<LogoImage src={loginBrandLogo} alt={loginBrandName+' logo'} onError={e=>{e.currentTarget.src=TCW_PRODUCT_LOGO}}/>:<BrandLogo/>}</span><span><strong>{scope==='PLATFORM'?'Tech Cyber Warrior':loginBrandName}</strong><small>{scope==='PLATFORM'?'TCW HR SOFTWARE · SUPER ADMIN':employeeApp?'EMPLOYEE SELF SERVICE':'HR & ADMIN PORTAL'}</small></span></Link>
     <div className="entry-copy"><span className="entry-kicker"><i/>{scope==='PLATFORM'?'PLATFORM ADMINISTRATION':employeeApp?'EMPLOYEE SELF SERVICE':'YOUR PEOPLE. YOUR WORKSPACE.'}</span>
@@ -572,6 +597,34 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
     </OtpDialog>}
     {scope==='TENANT'&&mode==='login'&&!employeeApp&&<div className="entry-signup-link"><span>{localLogin?strings.newCompany:'New company?'}</span><Link href="/signup">{localLogin?strings.trial:"Start a 3-day trial"} <ArrowRight size={14}/></Link></div>}
     {signup&&<div className="entry-signup-link"><span>Already have a workspace?</span><Link href={loginPath}>Sign in <ArrowRight size={14}/></Link></div>}
+    {localLogin&&<div ref={localeActions} className="hr-login-market-footer" data-ui-verbatim="true">
+     <button ref={marketTrigger} type="button" aria-haspopup="dialog" aria-label={labels[0]} aria-expanded={localeOpen==='market'} onClick={()=>{setMarketQuery('');setLocaleOpen('market')}}><span>{regional.region?(regionNames?.of(regional.region)??regional.region):strings.automatic} · <bdi>{hrLanguages[regional.language]}</bdi></span><ChevronDown size={16} aria-hidden="true"/></button>
+     <button ref={currencyTrigger} type="button" aria-controls="hr-login-currency-picker" aria-label={labels[1]} aria-expanded={localeOpen==='currency'} onClick={()=>{setCurrencyQuery('');setLocaleOpen(value=>value==='currency'?null:'currency')}}><span>{activeSymbol?<bdi>{activeSymbol}{symbol(activeSymbol)!==activeSymbol?' '+symbol(activeSymbol):''}</bdi>:labels[1]}</span><ChevronDown size={16} aria-hidden="true"/></button>
+     <section className="hr-login-currency-panel" id="hr-login-currency-picker" hidden={localeOpen!=='currency'} aria-label={labels[1]}>
+      {localeOpen==='currency'&&<>
+       <div className="hr-login-picker-head"><strong>{labels[1]}</strong><button type="button" aria-label={closeText} onClick={()=>closePicker('currency')}><X size={17}/></button></div>
+       <input type="search" autoFocus aria-label={labels[3]} placeholder={labels[3]} value={currencyQuery} onChange={e=>setCurrencyQuery(e.target.value)}/>
+       <div className="hr-login-currency-list">
+        {(!currencyQuery.trim()||strings.automatic.toLocaleLowerCase().includes(currencyQuery.trim().toLocaleLowerCase()))&&<button type="button" aria-pressed={!displayCurrency} onClick={()=>saveCurrency('')}>{strings.automatic}</button>}
+        {shownCurrencies.filter(code=>(code+' '+(currencyNames?.of(code)??'')).toLocaleLowerCase().includes(currencyQuery.trim().toLocaleLowerCase())).map(code=><button key={code} type="button" aria-pressed={displayCurrency===code} onClick={()=>saveCurrency(code)}><bdi>{code} {symbol(code)!==code?symbol(code):''}</bdi><small>{currencyNames?.of(code)??''}</small></button>)}
+       </div>
+       {activeSymbol&&<p><strong>{exampleText}:</strong> <bdi>{new Intl.NumberFormat(regional.format,{style:'currency',currency:activeSymbol}).format(1234.56)}</bdi></p>}
+       <p>{labels[4]}</p>
+      </>}
+     </section>
+    </div>}
+    {localLogin&&localeOpen==='market'&&<Modal className="hr-login-market-dialog" title={labels[0]} onClose={()=>closePicker('market')}>
+     <div className="hr-login-market-content" lang={regional.language} dir={regional.language==='ar'?'rtl':undefined} data-ui-verbatim="true">
+      <div className="hr-login-market-tools">
+       <input type="search" autoFocus aria-label={labels[2]} placeholder={labels[2]} value={marketQuery} onChange={e=>setMarketQuery(e.target.value)}/>
+       <label>{strings.language}<select aria-label={strings.language} value={localeSetup.preferences.language} onChange={e=>setHrPreference({...localeSetup.preferences,language:e.target.value as HrSettings['language']})}><option value="">{strings.automatic}</option>{Object.entries(hrLanguages).map(([code,name])=><option key={code} value={code} lang={code}>{name}</option>)}</select></label>
+       <button type="button" className="btn secondary" onClick={()=>{setHrPreference(defaultHrLocale);closePicker('market')}}>{strings.automatic}</button>
+      </div>
+      <div className="hr-login-market-grid">
+       {marketOptions.filter(({region,name,language})=>(region+' '+name+' '+hrLanguages[language]+' '+(englishRegionNames?.of(region)??'')).toLocaleLowerCase().includes(marketQuery.trim().toLocaleLowerCase())).map(({region,language,name})=><button type="button" key={region+'-'+language} aria-pressed={regional.region===region&&regional.language===language} onClick={()=>{setHrPreference({region,language});closePicker('market')}}><strong>{name}</strong><span> · <bdi lang={language}>{hrLanguages[language]}</bdi></span></button>)}
+      </div>
+     </div>
+    </Modal>}
     <nav className="entry-legal" aria-label={localLogin?strings.legal:"Account and legal links"}><div className="entry-legal-row"><Link href="/privacy">{localLogin?strings.privacy:"Privacy"}</Link><Link href="/terms">{localLogin?strings.terms:"Terms"}</Link>{scope==='TENANT'&&<button type="button" className="entry-install-link" onClick={installApp}>{localLogin?strings.install:"Install app"}</button>}<a className="entry-company-link" href="https://techcyberwarrior.in" target="_blank" rel="noreferrer">Tech Cyber Warrior</a></div></nav>
    </div></main>
  </div>;
