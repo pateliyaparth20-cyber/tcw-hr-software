@@ -65,3 +65,10 @@
 .py-row-menu-popup button:hover,.py-row-menu-popup button:focus-visible{background:#f6f0fc;color:#6e36b5;outline:none}
 @keyframes py-menu-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.py-row-menu-popup{animation:none}}
+
+/* Reference estimates are visually secondary to the actual, saved amounts. */
+.py-fx-caption{display:block;max-width:100%;padding:.4rem .65rem;margin:0 0 .6rem;color:var(--text,#273248);font-size:.75rem;line-height:1.4}
+.py-employee-panel>.py-fx-caption{padding-inline:1rem}
+.py-fx-estimate{display:block;font-weight:400;font-size:.75rem;line-height:1.35;white-space:nowrap;color:var(--text,#273248)}
+.py-fx-value{display:grid;justify-items:end;gap:.12rem}
+@media print{.py-fx-caption,.py-fx-estimate{display:none!important}}
