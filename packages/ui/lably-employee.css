@@ -1,0 +1,150 @@
+/* Employee workspace adaptation. Import after shared theme and terminal styles. */
+.employee-app-shell.navigation-design {
+ --employee-lably-canvas: #f2f5ef;
+ --employee-lably-surface: #fff;
+ --employee-lably-ink: #1e2923;
+ --employee-lably-muted: #4b5c52;
+ --employee-lably-accent: #285739;
+ --employee-lably-line: #dce4da;
+ --employee-lably-sage: #e7efe4;
+ --employee-lably-serif: Georgia, "Times New Roman", serif;
+ background: var(--employee-lably-canvas) !important;
+ color: var(--employee-lably-ink);
+}
+.employee-app-shell.navigation-design :is(.employee-app-header,.employee-desktop-sidebar,.employee-app-bottom-nav,.employee-more-sheet) {
+ background: rgba(255,255,255,.96) !important;
+ border-color: var(--employee-lably-line) !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design :is(.employee-app-header,.employee-desktop-sidebar) .employee-app-brand,
+.employee-app-shell.navigation-design :is(.employee-desktop-brand,.employee-desktop-nav,.employee-header-icon,.employee-header-avatar) {
+ color: var(--employee-lably-ink) !important;
+}
+.employee-app-shell.navigation-design :is(.employee-header-icon,.employee-header-avatar) {background: var(--employee-lably-sage) !important;box-shadow:none!important}
+.employee-app-shell.navigation-design :is(.employee-desktop-sidebar nav a,.employee-app-bottom-nav a,.employee-more-links>a) {
+ color: var(--employee-lably-muted) !important;
+}
+.employee-app-shell.navigation-design :is(.employee-desktop-sidebar nav a,.employee-app-bottom-nav a,.employee-more-links>a):is(.active,[aria-current="page"]) {
+ border-radius: 999px;
+ background: var(--employee-lably-sage) !important;
+ color: var(--employee-lably-accent) !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design :is(.employee-desktop-sidebar nav a,.employee-app-bottom-nav a,.employee-more-links>a):is(.active,[aria-current="page"]) :is(svg,span) {color:var(--employee-lably-accent)!important;background:transparent!important;box-shadow:none!important}
+.employee-app-shell.navigation-design .employee-app-main,
+.employee-app-shell.navigation-design .employee-page-stage {background:transparent!important;color:var(--employee-lably-ink);min-width:0}
+.employee-app-shell.navigation-design .employee-page-stage h1 {
+ font-family: var(--employee-lably-serif) !important;
+ font-weight: 500 !important;
+ letter-spacing: -.028em !important;
+ line-height: 1.14 !important;
+ color: var(--employee-lably-ink) !important;
+}
+.employee-app-shell.navigation-design .employee-home-hero {
+ background: transparent !important;
+ color: var(--employee-lably-ink) !important;
+ border: 0 !important;
+ padding: 0 !important;
+ min-height: 0 !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design .employee-home-hero .employee-home-person :is(p,small,span) {color:var(--employee-lably-muted)!important}
+.employee-app-shell.navigation-design .employee-home-hero .employee-home-person .avatar {background:var(--employee-lably-sage)!important;color:var(--employee-lably-accent)!important}
+.employee-app-shell.navigation-design .employee-page-stage :is(.employee-home-card,.employee-home-quick>a,.employee-work-status,.employee-home-next,.my-payslips-history,.my-payslips-record,.field-visit-card,.field-session-card,.employee-visits-empty,.profile-refined .profile-form-section,.security-card,.support-ticket,.performance-goal,.leave-list-header) {
+ background: var(--employee-lably-surface) !important;
+ border: 1px solid var(--employee-lably-line) !important;
+ border-radius: 12px !important;
+ box-shadow: none !important;
+ min-width: 0;
+}
+.employee-app-shell.navigation-design .employee-page-stage :is(.my-payslips-header,.field-hero,.performance-hero,.profile-page-header,.security-heading,.leave-page-title) {
+ background: var(--employee-lably-canvas) !important;
+ border-color: transparent !important;
+ border-radius: 12px !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design .employee-page-stage :is(.employee-home-quick>a>span,.my-payslips-icon,.customer-visits-icon,.employee-visit-icon,.performance-goal-icon,.security-icon) {
+ background: var(--employee-lably-sage) !important;
+ color: var(--employee-lably-accent) !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design .employee-page-stage :is(.my-payslips-empty,.customer-visits-empty,.leave-empty) {background:var(--employee-lably-surface)!important;border-color:var(--employee-lably-line)!important;border-radius:12px!important}
+.employee-app-shell.navigation-design .employee-page-stage :is(.employee-home-card-head,.field-kicker,.my-payslips-toolbar,.employee-visits-heading) {color:var(--employee-lably-ink)}
+.employee-app-shell.navigation-design :is(.employee-page-stage,.employee-more-sheet) :is(.btn.primary,.employee-home-punch-button) {
+ border-radius: 999px !important;
+ background: #202923 !important;
+ border-color: #202923 !important;
+ color: #fff !important;
+ box-shadow: none !important;
+}
+.employee-app-shell.navigation-design :is(.employee-page-stage,.employee-more-sheet) :is(.btn.primary,.employee-home-punch-button):hover:not(:disabled) {background:#35463b!important;border-color:#35463b!important}
+.employee-app-shell.navigation-design .employee-page-stage :is(.btn.secondary,.my-payslips-link,.my-payslips-select) {border-radius:999px!important;border-color:var(--employee-lably-line)!important;box-shadow:none!important}
+.employee-app-shell.navigation-design .employee-page-stage :is(.profile-field-control,.profile-contact-control,.attendance-today-filter) {background:#fff!important;border-color:var(--employee-lably-line)!important;box-shadow:none!important}
+.employee-app-shell.navigation-design .employee-page-stage :is(.profile-field-control,.profile-contact-control):focus-within {border-color:var(--employee-lably-accent)!important;box-shadow:none!important}
+.employee-app-shell.navigation-design :is(button,a,input,select,textarea):focus-visible {outline-color:var(--employee-lably-accent)!important}
+.employee-app-shell.navigation-design .employee-page-stage .employee-home-clock-weather {background:#fff!important;border-color:var(--employee-lably-line)!important;color:var(--employee-lably-ink)!important;box-shadow:none!important;border-radius:12px!important}
+.employee-app-shell.navigation-design .employee-home-clock-weather .workspace-weather :is(.weather-value,.weather-value strong) {color:var(--employee-lably-accent)!important}
+@media(max-width:768px) {
+ .employee-app-shell.navigation-design .employee-app-main {padding-inline:14px!important}
+ .employee-app-shell.navigation-design .employee-page-stage h1 {font-size:clamp(1.45rem,6vw,1.85rem)!important}
+ .employee-app-shell.navigation-design .employee-home-hero {padding:6px 0!important}
+ .employee-app-shell.navigation-design .employee-home-quick>a {min-height:72px!important;min-width:0}
+ .employee-app-shell.navigation-design .employee-home-quick>a :is(strong,small) {overflow-wrap:anywhere}
+ .employee-app-shell.navigation-design .employee-home-punch-button {min-height:48px!important}
+ .employee-app-shell.navigation-design .employee-more-links>a {min-height:44px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .employee-app-shell.navigation-design :is(.employee-home-quick>a,.employee-home-punch-button,.employee-app-bottom-nav a) {transition:none!important}
+}
+
+/* Employee-only legacy accents with stronger selectors than the old styles. */
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .workspace-fab-dock {
+ border:1px solid var(--employee-lably-line)!important;
+ background:#fff!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .workspace-fab-dock .dock-link {
+ color:var(--employee-lably-muted)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .workspace-fab-dock .dock-link.active {
+ color:var(--employee-lably-accent)!important;
+ background:var(--employee-lably-sage)!important;
+ border-radius:999px!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .workspace-fab-dock .dock-fab {
+ background:#202923!important;
+ color:#fff!important;
+ border:1px solid #202923!important;
+ box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-hero {
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-clock-weather .workspace-clock {
+ background:var(--employee-lably-sage)!important;
+ border-color:var(--employee-lably-line)!important;
+ border-radius:10px!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-clock-weather .workspace-clock-zone {
+ background:#fff!important;color:var(--employee-lably-accent)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-work-status>.btn.primary {
+ background:#202923!important;border-color:#202923!important;color:#fff!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design :is(.employee-app-brand,.employee-home-quick>a) :is(strong,small) {
+ color:var(--employee-lably-ink)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-quick>a small {
+ color:var(--employee-lably-muted)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .workspace-fab-dock .dock-link.active :is(svg,span) {
+ color:var(--employee-lably-accent)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design :is(.employee-work-status-main strong,.employee-home-card-head h2) {
+ color:var(--employee-lably-ink)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design :is(.employee-home-clock-weather .workspace-weather button,.employee-home-card-head>a) {
+ color:var(--employee-lably-accent)!important;
+}
+html body[data-tcw-theme="lably"] .employee-app-shell.navigation-design .employee-home-person>.avatar {
+ box-shadow:none!important;
+}

@@ -8,6 +8,8 @@ import '../../../packages/ui/form-autofill.css';
 import '../../../packages/ui/form-focus.css';
 import '../../../packages/ui/workspace-theme.css';
 import '../../../packages/ui/ui-title-case.css';
+import "../../../packages/ui/lably-theme.css";
+import "../../../packages/ui/lably-employee.css";
 import {PwaClient} from '../../../packages/ui/pwa';
 import {CookieConsent} from '../../../packages/ui/legal';
 
@@ -25,4 +27,4 @@ export async function generateMetadata():Promise<Metadata>{
  };
 }
 export const viewport:Viewport={themeColor:'#ffffff',width:'device-width',initialScale:1,viewportFit:'cover'};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body data-tcw-build={process.env.RAILWAY_GIT_COMMIT_SHA??process.env.GIT_COMMIT_SHA??''}><PwaClient/>{children}<CookieConsent/></body></html>}
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body data-tcw-theme="lably" data-tcw-build={process.env.RAILWAY_GIT_COMMIT_SHA??process.env.GIT_COMMIT_SHA??''}><PwaClient/>{children}<CookieConsent/></body></html>}

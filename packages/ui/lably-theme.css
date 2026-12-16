@@ -1,0 +1,164 @@
+/* TCW Lably-inspired UI. Existing layouts, names, permissions and workflows are not replaced. */
+body[data-tcw-theme="lably"] {
+ --lably-page:#f2f5f0;--lably-white:#fff;--lably-ink:#202821;--lably-muted:#556158;
+ --lably-line:#dce4dc;--lably-soft:#e5eee4;--lably-sage:#28613d;--lably-dark:#252d27;
+ --lably-danger:#a42b34;--lably-head:Georgia,"Times New Roman",serif;
+ --lably-body:system-ui,-apple-system,"Segoe UI",sans-serif;
+ background:var(--lably-page);color:var(--lably-ink);font-family:var(--lably-body);
+}
+html body[data-tcw-theme="lably"] :is(.navigation-design,.entry-shell,.auth-shell,.entry-form,.login-wrap,.trial-signup-page) {
+ --background:var(--lably-page);--surface:var(--lably-white);--line:var(--lably-line);
+ --text:var(--lably-ink);--muted:var(--lably-muted);--primary:var(--lably-sage);
+ --primary-soft:var(--lably-soft);--accent:var(--lably-sage);
+ --workspace-heading-ink:var(--lably-ink);--workspace-secondary-ink:var(--lably-muted);
+ --workspace-panel-border:var(--lably-line);--workspace-panel-radius:13px;
+ --workspace-panel-shadow:none;--workspace-header-surface:transparent;
+ --workspace-control-radius:11px;--workspace-control-border:var(--lably-line);
+ --workspace-accent:var(--lably-sage);
+ font-family:var(--lably-body);color:var(--lably-ink);
+}
+body[data-tcw-theme="lably"] :is(.workspace-main,.employee-app-main,.entry-shell,.login-wrap) {
+ background:var(--lably-page)!important;
+}
+html body[data-tcw-theme="lably"] :is(.topbar,.employee-app-header,.sidebar,.employee-desktop-sidebar,.workspace-fab-dock,.employee-app-bottom-nav) {
+ background:var(--lably-white)!important;border-color:var(--lably-line)!important;
+ color:var(--lably-ink)!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] :is(.topbar,.employee-app-header) {
+ background:color-mix(in srgb,var(--lably-white) 91%,var(--lably-page))!important;
+}
+body[data-tcw-theme="lably"] :is(.topbar,.employee-app-header,.sidebar,.employee-desktop-sidebar) :is(.breadcrumb,.nav-item,.sidebar-subtitle,.nav-section-label,.employee-app-brand,.studio-mobile-brand) {
+ color:var(--lably-muted);
+}
+html body[data-tcw-theme="lably"] :is(.nav-item.active,.nav-item[aria-current="page"],.employee-desktop-sidebar a[aria-current="page"],.workspace-fab-dock [aria-current="page"],.employee-app-bottom-nav [aria-current="page"]) {
+ background:var(--lably-soft)!important;color:var(--lably-sage)!important;
+ box-shadow:none!important;border-radius:999px!important;
+}
+html body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(h1,.an-page-intro>h1,.studio-overview-head h1,.employee-home-hero h1),
+html body[data-tcw-theme="lably"] :is(.entry-form,.login-main,.trial-signup-page) h1,
+html body[data-tcw-theme="lably"] [role="dialog"] :is(h1,h2,[id="modal-title"]) {
+ font-family:var(--lably-head)!important;font-weight:500!important;color:var(--lably-ink)!important;
+ letter-spacing:-.027em!important;line-height:1.1;overflow-wrap:anywhere;
+}
+html body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) h1 {
+ font-size:clamp(1.6rem,2.3vw,2.45rem)!important;
+}
+html body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(
+ .page-title,.sw-heading,.an-page-head,.an-page-intro,.studio-overview-head,.employee-home-hero,
+ .attendance-v2-hero,.workforce-v2-hero,.pd-hero,.org-hero,.rc-hero,.security-heading,.platform-hero
+) {background:none!important;border-color:transparent!important;box-shadow:none!important;}
+html body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(
+ .panel,.ov-panel,.record-card,.dashboard-metric,.employee-home-card,.employee-home-quick>a,
+ .pd-card,.rc-card,.pc-plan-card,.ps-card,.trial-card,.pipeline-card,.timeoff-v3-stat,
+ .shift-design-stats>article,.platform-mobile-stats>a,.widget-gallery-card
+),html body[data-tcw-theme="lably"] :is(.modal,.modal-card,.notification-popover,.hr-header-popup,.workspace-app-drawer) {
+ border-color:var(--lably-line)!important;border-radius:13px!important;
+ background:var(--lably-white)!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] :is(.dashboard-metric,.ov-metric,.studio-overview-metric) :is(div>span,strong,p) {
+ color:var(--lably-ink)!important;
+}
+html body[data-tcw-theme="lably"] :is(.dashboard-metric,.ov-metric) :is(.metric-icon,div>svg) {
+ background:var(--lably-soft)!important;color:var(--lably-sage)!important;
+}
+body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(.table-wrap,.table-card,.data-table-wrap) {
+ border-color:var(--lably-line)!important;border-radius:13px!important;background:var(--lably-white)!important;
+}
+body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(th,tr,td) {border-color:var(--lably-line)!important;}
+body[data-tcw-theme="lably"] :is(.page-stage,.employee-page-stage) :is(table thead th,thead) {
+ background:#f8faf7!important;color:var(--lably-muted)!important;
+}
+html body[data-tcw-theme="lably"] :is(.btn.primary,.an-export,.dock-quick-action,.login-submit,.entry-submit,.signup-submit,.dashboard-cta) {
+ background:var(--lably-dark)!important;border-color:var(--lably-dark)!important;color:#fff!important;
+ border-radius:999px!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] :is(.btn.secondary,.btn.outline,.an-actions button,.an-period,.clock-weather-compact) {
+ background:var(--lably-white)!important;border-color:var(--lably-line)!important;color:var(--lably-ink)!important;
+ border-radius:999px!important;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] :is(.an-period>svg,.an-header-clock-weather .weather-value,.notification-button) {color:var(--lably-sage)!important;}
+html body[data-tcw-theme="lably"] :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="submit"]),select,textarea) {
+ border-color:var(--lably-line)!important;box-shadow:none!important;color:var(--lably-ink);
+ accent-color:var(--lably-sage);
+}
+html body[data-tcw-theme="lably"] :is(input,select,textarea,button,a,[tabindex]):focus-visible {
+ outline:2px solid var(--lably-sage)!important;outline-offset:2px;box-shadow:none!important;
+}
+html body[data-tcw-theme="lably"] :is(input,select,textarea)[aria-invalid="true"] {
+ border-color:var(--lably-danger)!important;
+}
+html body[data-tcw-theme="lably"] :is(input,select,textarea)[aria-invalid="true"]:focus-visible {
+ outline-color:var(--lably-danger)!important;
+}
+html body[data-tcw-theme="lably"] .an-chart-line {stroke:#4d815a}
+html body[data-tcw-theme="lably"] .an-chart-area {fill:#e8f0e8}
+html body[data-tcw-theme="lably"] .an-line-chart circle[fill="#3976f8"],
+html body[data-tcw-theme="lably"] .an-line-chart circle[fill="#3977f9"] {fill:#4d815a}
+html body[data-tcw-theme="lably"] :is(.an-assistant,.dashboard-ai) {
+ background:linear-gradient(155deg,#e9f1e7 0%,#f7faf5 95%)!important;border-color:#cfdccf!important;
+}
+html body[data-tcw-theme="lably"] :is(.entry-side,.login-aside,.entry-art) {
+ background:linear-gradient(150deg,#e7efe6,#b8ceb9 62%,#80a382)!important;
+ color:#193227!important;
+}
+body[data-tcw-theme="lably"] :is(a,button) {scroll-margin-block:12px;}
+@media(hover:hover) {
+ html body[data-tcw-theme="lably"] :is(.dashboard-metric,.employee-home-quick>a,.record-card,.lably-lift) {
+  transition:background-color 150ms ease,border-color 150ms ease,transform 150ms ease!important;
+ }
+ html body[data-tcw-theme="lably"] :is(.dashboard-metric,.employee-home-quick>a,.record-card,.lably-lift):hover {
+  border-color:#91aa96!important;transform:translateY(-2px);box-shadow:none!important;
+ }
+}
+@media(max-width:760px) {
+ body[data-tcw-theme="lably"] :is(.workspace-main,.employee-app-main) {min-width:0;}
+ html body[data-tcw-theme="lably"] :is(.page-title,.an-page-head,.employee-home-hero,.studio-overview-head) {
+  padding-inline:2px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ html body[data-tcw-theme="lably"] :is(.dashboard-metric,.employee-home-quick>a,.record-card,.lably-lift) {
+  transition:none!important;transform:none!important;
+ }
+}
+
+/* Compact top-level shortcuts. The full permission-filtered module drawer is preserved. */
+.lably-primary-nav {display:none;}
+@media(min-width:1025px) {
+ body[data-tcw-theme="lably"] .lably-primary-nav {
+  display:flex;align-items:center;gap:5px;padding:5px 20px 6px;
+  border-bottom:1px solid var(--lably-line);background:#fbfcfa;
+  min-width:0;overflow:auto;scrollbar-width:thin;
+ }
+ body[data-tcw-theme="lably"] .lably-primary-nav>a {
+  display:inline-flex;align-items:center;min-block-size:30px;padding:4px 11px;
+  border:1px solid transparent;border-radius:999px;white-space:nowrap;
+  color:var(--lably-muted);font-size:.75rem;font-weight:600;
+ }
+ body[data-tcw-theme="lably"] .lably-primary-nav>a:hover {background:#f0f4ef;}
+ body[data-tcw-theme="lably"] .lably-primary-nav>a[aria-current="page"] {
+  background:var(--lably-soft);border-color:#cdddcf;color:var(--lably-sage);
+ }
+}
+
+/* Restyle legacy Dashboard selectors which predate the shared tokens. */
+html body[data-tcw-theme="lably"] .navigation-design .hr-overview .an-page-head {
+ min-height:0!important;min-block-size:0!important;padding:12px 0 8px!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design .hr-overview .an-page-intro {padding:0!important;}
+html body[data-tcw-theme="lably"] .navigation-design :is(.hr-overview .an-page-intro p,.page-title p,.breadcrumb strong) {
+ color:var(--lably-muted)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.sidebar .nav-item.active,.sidebar .nav-item[aria-current="page"],.sidebar .nav-item.active svg,.sidebar .nav-item[aria-current="page"] svg) {
+ color:var(--lably-sage)!important;
+}
+html body[data-tcw-theme="lably"] .hr-overview .dashboard-metric>strong {
+ justify-self:start!important;text-align:start!important;font-family:var(--lably-head)!important;
+ font-weight:500!important;margin-inline:0!important;
+}
+html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button:not(.is-added),.widget-gallery-footer button:last-child) {
+ background:var(--lably-dark)!important;border-color:var(--lably-dark)!important;color:#fff!important;
+}
+html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widget-mini-panel.widget-mini-assistant) {
+ background:var(--lably-soft)!important;color:var(--lably-sage)!important;
+}
