@@ -19,7 +19,7 @@ const spanMinutes=(start:number,end:number)=>end>start?end-start:1440-start+end;
 const minuteOffset=(start:number,target:number)=>target>=start?target-start:1440-start+target;
 const duration=(value:any)=>{const n=Math.max(0,Number(value)||0),h=Math.floor(n/60),m=n%60;return h&&m?`${h}h ${m}m`:h?`${h}h`:`${m}m`};
 const breakMode=(row:Row):ShiftDraft['breakMode']=>row.flexibleBreakAnytime?'FLEXIBLE_PUNCH':row.punchDrivenBreaks?'SCHEDULED_PUNCH':'AUTOMATIC_SCHEDULED';
-const breakModeLabel=(mode:string)=>mode==='AUTOMATIC_SCHEDULED'?'Auto · Fixed schedule':mode==='SCHEDULED_PUNCH'?'Manual · Scheduled punch':'Manual · Flexible punch';
+const breakModeLabel=(mode:string)=>mode==='AUTOMATIC_SCHEDULED'?'Existing Fixed Break':mode==='SCHEDULED_PUNCH'?'Scheduled Punch Break':'Flexible Punch Break';
 const workDaysFor=(row:Pick<ShiftDraft,'workWeekMode'|'workingDays'>)=>{
  if(row.workWeekMode==='MON_FRI')return ['1','2','3','4','5'];
  if(row.workWeekMode==='MON_SAT'||row.workWeekMode==='ALTERNATE_SATURDAY')return ['1','2','3','4','5','6'];
@@ -46,7 +46,7 @@ const shiftKind=(row:Pick<ShiftDraft,'shiftType'>)=>shiftTypeLabel(row.shiftType
 const defaultDraft=():ShiftDraft=>({
  name:'',shiftType:'REGULAR',startMinute:570,endMinute:1110,graceMinutes:10,earlyOutGraceMinutes:10,workWeekMode:'MON_SAT',
  workingDays:'1,2,3,4,5,6',alternateSaturdayMode:'SECOND_FOURTH_OFF',monthlyFlexibleOffDays:0,breakMinutes:30,
- breakMode:'AUTOMATIC_SCHEDULED',breakStartMinute:840,breakEndMinute:870,fullDayMinutes:480,halfDayMinutes:240,
+ breakMode:'SCHEDULED_PUNCH',breakStartMinute:840,breakEndMinute:870,fullDayMinutes:480,halfDayMinutes:240,
  overtimeAfterMinutes:480,timezone:'Asia/Kolkata'
 });
 const toDraft=(row:Row):ShiftDraft=>({
@@ -128,7 +128,7 @@ export function ShiftManagement(){
  };
  const openRow=(row:Row)=>{setSaveError('');setEditor({id:String(row.id),draft:toDraft(row)})};
  const add=()=>{setSaveError('');setEditor({id:null,draft:{...defaultDraft(),timezone:session.company?.timezone??'Asia/Kolkata'}})};
- const preset=(kind:ShiftType)=>{const timing=kind==='NIGHT'?{startMinute:1320,endMinute:420,breakStartMinute:120,breakEndMinute:150}:kind==='EVENING'?{startMinute:840,endMinute:1380,breakStartMinute:1080,breakEndMinute:1110}:kind==='HALF_DAY'?{startMinute:540,endMinute:810,breakStartMinute:660,breakEndMinute:690}:{startMinute:540,endMinute:1080,breakStartMinute:780,breakEndMinute:810};update({...timing,breakMinutes:30,fullDayMinutes:kind==='HALF_DAY'?240:480,halfDayMinutes:kind==='HALF_DAY'?120:240,overtimeAfterMinutes:kind==='HALF_DAY'?240:480,shiftType:kind});setSaveError('')};
+ const preset=(kind:ShiftType)=>{const timing=kind==='NIGHT'?{startMinute:1320,endMinute:420,breakStartMinute:120,breakEndMinute:150}:kind==='EVENING'?{startMinute:840,endMinute:1380,breakStartMinute:1080,breakEndMinute:1110}:kind==='HALF_DAY'?{startMinute:540,endMinute:810,breakStartMinute:660,breakEndMinute:690}:{startMinute:540,endMinute:1080,breakStartMinute:780,breakEndMinute:810};update({...timing,...(draft?.breakMode==='AUTOMATIC_SCHEDULED'?{breakStartMinute:draft.breakStartMinute,breakEndMinute:draft.breakEndMinute,breakMinutes:draft.breakMinutes}:{breakMinutes:30}),fullDayMinutes:kind==='HALF_DAY'?240:480,halfDayMinutes:kind==='HALF_DAY'?120:240,overtimeAfterMinutes:kind==='HALF_DAY'?240:480,shiftType:kind});setSaveError('')};
  const resetFilters=()=>{setSearch('');setKindFilter('');setAssignmentFilter('')};
  async function save(){
   if(!editor||!draft||saving)return;
@@ -156,7 +156,7 @@ export function ShiftManagement(){
   const previewBreakOffset=scheduledBreakOffset==null?Math.max(0,(totalShiftSpan-previewBreakMinutes)/2):scheduledBreakOffset;
   const previewBeforeBreak=Math.max(0,previewBreakOffset);
   const previewAfterBreak=Math.max(0,totalShiftSpan-previewBeforeBreak-previewBreakMinutes);
-  const previewManual=draft.breakMode!=='AUTOMATIC_SCHEDULED';
+  const legacyFixedBreak=draft.breakMode==='AUTOMATIC_SCHEDULED';
   return <div className="shift-v5-page">
    <div className="shift-v5-breadcrumb"><button type="button" onClick={()=>setEditor(null)}>Workspace</button><ChevronRight size={14}/><button type="button" onClick={()=>setEditor(null)}>Attendance</button><ChevronRight size={14}/><strong>{editor.id?'Edit Shift':'Add Shift'}</strong></div>
 
@@ -187,9 +187,9 @@ export function ShiftManagement(){
         <label className="shift-v5-field"><span>Timezone <b>*</b></span><select value={draft.timezone} onChange={e=>update({timezone:e.target.value})}>{!['Asia/Kolkata','UTC','Asia/Dubai','Asia/Singapore','Europe/London','America/New_York'].includes(draft.timezone)&&<option value={draft.timezone}>{draft.timezone}</option>}<option value="Asia/Kolkata">Asia/Kolkata (GMT +5:30)</option><option value="UTC">UTC</option><option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Europe/London">Europe/London</option><option value="America/New_York">America/New_York</option></select></label>
         <TimeField label="Start Time" required value={draft.startMinute} onChange={value=>update({startMinute:value??0})}/>
         <TimeField label="End Time" required value={draft.endMinute} onChange={value=>update({endMinute:value??0})}/>
-        </div></section><section className="shift-v5-section"><div className="shift-v5-section-head"><div><h2>02 · Break & grace rules</h2></div><AlarmClock size={20}/></div><div className="shift-v5-grid two"><DurationField min={0} label="Break Duration" value={draft.breakMinutes} max={180} onChange={breakMinutes=>update({breakMinutes,...(draft.breakMode!=='FLEXIBLE_PUNCH'&&draft.breakStartMinute!=null?{breakEndMinute:(draft.breakStartMinute+breakMinutes)%1440}:{})})}/>
-        <label className="shift-v5-field"><span>Break Type</span><select aria-label="Break Type" value={draft.breakMode} onChange={e=>update({breakMode:e.target.value as ShiftDraft['breakMode']})}><option value="AUTOMATIC_SCHEDULED">Auto — Fixed scheduled break</option><option value="SCHEDULED_PUNCH">Manual — Scheduled punch break</option><option value="FLEXIBLE_PUNCH">Manual — Flexible punch break</option></select><small className="shift-v5-field-help">{draft.breakMode==='AUTOMATIC_SCHEDULED'?'Auto mode follows the configured break window.':'Manual mode starts from the employee OUT punch; flexible manual break can be taken any time in the shift.'}</small></label>
-        {draft.breakMode!=='FLEXIBLE_PUNCH'&&<><TimeField label="Break Window Start" value={draft.breakStartMinute} onChange={breakStartMinute=>update({breakStartMinute,...(breakStartMinute!=null&&draft.breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(breakStartMinute,draft.breakEndMinute))}:{})})}/><TimeField label="Break Window End" value={draft.breakEndMinute} onChange={breakEndMinute=>update({breakEndMinute,...(draft.breakStartMinute!=null&&breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(draft.breakStartMinute,breakEndMinute))}:{})})}/></>}
+        </div></section><section className="shift-v5-section"><div className="shift-v5-section-head"><div><h2>02 · Break & grace rules</h2></div><AlarmClock size={20}/></div><div className="shift-v5-grid two">{!legacyFixedBreak&&<DurationField min={0} label="Break Duration" value={draft.breakMinutes} max={180} onChange={breakMinutes=>update({breakMinutes,...(draft.breakMode!=='FLEXIBLE_PUNCH'&&draft.breakStartMinute!=null?{breakEndMinute:(draft.breakStartMinute+breakMinutes)%1440}:{})})}/>}
+        <label className="shift-v5-field"><span>Break Type</span><select aria-label="Break Type" value={draft.breakMode} onChange={e=>{const mode=e.target.value;if(mode==='SCHEDULED_PUNCH'||mode==='FLEXIBLE_PUNCH')update({breakMode:mode});}}>{legacyFixedBreak&&<option value="AUTOMATIC_SCHEDULED" disabled>Choose A Punch Break</option>}<option value="SCHEDULED_PUNCH">Scheduled Punch Break</option><option value="FLEXIBLE_PUNCH">Flexible Punch Break</option></select><small className="shift-v5-field-help">{legacyFixedBreak?'This shift keeps its existing fixed break until you choose a punch break and save.':draft.breakMode==='SCHEDULED_PUNCH'?'The employee punches out and back in during the break window.':'The employee can punch out and back in any time during the shift.'}</small></label>
+        {draft.breakMode==='SCHEDULED_PUNCH'&&<><TimeField label="Break Window Start" value={draft.breakStartMinute} onChange={breakStartMinute=>update({breakStartMinute,...(breakStartMinute!=null&&draft.breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(breakStartMinute,draft.breakEndMinute))}:{})})}/><TimeField label="Break Window End" value={draft.breakEndMinute} onChange={breakEndMinute=>update({breakEndMinute,...(draft.breakStartMinute!=null&&breakEndMinute!=null?{breakMinutes:Math.min(180,spanMinutes(draft.breakStartMinute,breakEndMinute))}:{})})}/></>}
         <DurationField min={0} label="Late Grace" value={draft.graceMinutes} max={120} onChange={graceMinutes=>update({graceMinutes})}/>
         <DurationField min={0} label="Early-out Grace" value={draft.earlyOutGraceMinutes} max={120} onChange={earlyOutGraceMinutes=>update({earlyOutGraceMinutes})}/>
        </div>
@@ -228,18 +228,18 @@ export function ShiftManagement(){
      <div className="shift-v5-preview-timeline">
       <div className="shift-v5-preview-points">
        <span><strong>{minuteClock(draft.startMinute)}</strong><small>IN</small></span>
-       {previewBreakStart!=null&&<span className={previewManual?'manual-break-point':''}><strong>{minuteClock(previewBreakStart)}</strong><small>{previewManual?'MANUAL BREAK':'AUTO BREAK'}</small></span>}
-       {previewBreakEnd!=null&&<span><strong>{minuteClock(previewBreakEnd)}</strong><small>RESUME</small></span>}
-       {draft.breakMode==='FLEXIBLE_PUNCH'&&<span className="manual-break-point flexible"><strong>{duration(draft.breakMinutes)}</strong><small>MANUAL BREAK</small></span>}
+       {!legacyFixedBreak&&previewBreakStart!=null&&<span className="manual-break-point"><strong>{minuteClock(previewBreakStart)}</strong><small>BREAK</small></span>}
+       {!legacyFixedBreak&&previewBreakEnd!=null&&<span><strong>{minuteClock(previewBreakEnd)}</strong><small>RESUME</small></span>}
+       {draft.breakMode==='FLEXIBLE_PUNCH'&&<span className="manual-break-point flexible"><strong>{duration(draft.breakMinutes)}</strong><small>BREAK</small></span>}
        <span><strong>{minuteClock(draft.endMinute)}</strong><small>OUT</small></span>
       </div>
-      <div className="shift-v5-bar" aria-label={`${previewManual?'Manual':'Automatic'} break ${duration(previewBreakMinutes)} of ${duration(totalShiftSpan)} shift`}>
+      <div className="shift-v5-bar" aria-label={`Break ${duration(previewBreakMinutes)} of ${duration(totalShiftSpan)} shift`}>
        <i className="work" style={{flexGrow:previewBeforeBreak}}/>
-       {previewBreakMinutes>0&&<i className={'break '+(previewManual?'manual':'auto')} style={{flexGrow:previewBreakMinutes}} title={`${previewManual?'Manual':'Automatic'} break · ${duration(previewBreakMinutes)}`}/>}
+       {previewBreakMinutes>0&&<i className={'break '+(legacyFixedBreak?'auto':'manual')} style={{flexGrow:previewBreakMinutes}} title={`Break · ${duration(previewBreakMinutes)}`}/>}
        <i className="work" style={{flexGrow:previewAfterBreak}}/>
       </div>
-      <div className={'shift-v5-break-caption '+(previewManual?'manual':'auto')}>
-       <strong>{previewManual?'Manual':'Automatic'} Break</strong>
+      <div className={'shift-v5-break-caption '+(legacyFixedBreak?'auto':'manual')}>
+       <strong>{breakModeLabel(draft.breakMode)}</strong>
        <span>{draft.breakMode==='FLEXIBLE_PUNCH'?duration(draft.breakMinutes)+' flexible allowance':duration(draft.breakMinutes)+' break'}</span>
       </div>
      </div>
@@ -260,7 +260,7 @@ export function ShiftManagement(){
       <div><Clock3 size={18}/><span>Timezone</span><strong>{draft.timezone}</strong></div>
      </section>
 
-     <div className="shift-v5-info"><Info size={18}/><div><strong>Preview uses the configured shift span minus configured break duration.</strong><p>{draft.breakMode==='AUTOMATIC_SCHEDULED'?'Automatic scheduled break is deducted by policy.':'For manual break modes, actual attendance still deducts the employee\'s real OUT/IN break usage; this preview shows the configured planned duration.'}</p></div></div>
+     <div className="shift-v5-info"><Info size={18}/><div><strong>Preview uses the configured shift span minus configured break duration.</strong><p>{legacyFixedBreak?'Existing break settings stay unchanged until you save a different break type.':'Actual attendance uses eligible OUT and IN punches. The preview shows the planned duration.'}</p></div></div>
     </aside>
    </div>
 
