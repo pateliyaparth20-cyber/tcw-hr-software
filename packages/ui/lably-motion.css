@@ -189,3 +189,35 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
 @media (max-width:768px){
  .tenant-shell.dashboard-concept-shell .attendance-v3-table>.toolbar:has(.attendance-employee-search)>.export-format-group{grid-column:1/-1!important;justify-self:end!important}
 }
+
+
+/* hr-compact-directory-search — keep filter controls compact without shrinking touch targets. */
+@media (min-width: 761px) {
+ .tenant-shell.navigation-design :is(.org-records-refined .org-search,.pd-toolbar .pd-search) {
+  flex:0 1 20rem; width:100%; max-width:20rem;
+ }
+ .tenant-shell.navigation-design :is(.org-records-refined .org-sort,.pd-toolbar>select) {margin-inline-start:auto}
+ .tenant-shell.navigation-design :is(.toolbar,.filter-toolbar) > .search-field {
+  flex:0 1 22rem; width:100%; max-width:22rem;
+ }
+}
+html body .auth-refresh.entry-signup .entry-signup-grid {align-items:start}
+html body .auth-refresh.entry-signup .entry-form .entry-signup-grid :is(.signup-contact-control,.entry-password-control,.entry-signup-grid>label>input) {
+ min-height:3.25rem;
+}
+html body .auth-refresh.entry-signup .signup-contact-control>.profile-country-trigger {
+ display:inline-flex; flex:0 0 auto; flex-direction:row; align-items:center; justify-content:center;
+ gap:.3rem; width:auto; min-width:0; max-width:none; padding:0 .45rem; margin:0;
+ border:0; border-inline-end:1px solid #e5dced; border-radius:0; background:transparent;
+ font:inherit; font-size:.875rem; font-weight:600; line-height:1; white-space:nowrap;
+}
+html body .auth-refresh.entry-signup .signup-contact-control>.profile-country-trigger>svg {
+ display:block; flex:none; width:.75rem; height:.75rem; margin:0;
+}
+html body .auth-refresh.entry-signup .signup-contact-control>.profile-country-trigger>svg:first-child {
+ width:1.25rem; height:.875rem;
+}
+html body .auth-refresh.entry-signup .entry-form .signup-contact-control>input {
+ width:0; flex:1 1 0; min-width:0; min-height:0; padding-inline:.55rem; background:transparent!important;
+}
+html body .auth-refresh.entry-signup .entry-card>h2 {text-wrap:balance}

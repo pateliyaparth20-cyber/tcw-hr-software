@@ -30,12 +30,31 @@ export function Organization(){
  </div>;
 }
 
+function useDirectoryPreference<T extends string>(key:string,options:readonly T[],fallback:T|''){
+ const [saved,setSaved]=useState<{key:string;value:T}|null>(null);
+ useEffect(()=>{
+  if(!key)return;
+  try{const value=localStorage.getItem(key);if(options.includes(value as T))setSaved({key,value:value as T});}catch{}
+ },[key,options]);
+ const setValue=(value:T)=>{
+  if(!options.includes(value))return;
+  setSaved({key,value});
+  if(key)try{localStorage.setItem(key,value)}catch{}
+ };
+ return [saved?.key===key?saved.value:fallback,setValue] as const;
+}
+const directoryViews=['cards','list'] as const;
+const orgSorts=['recent','name'] as const;
+
 function OrganizationRecords({name,icon:Icon}:{name:string;icon:typeof Building2}){
- const {can,mutate}=useApp(),cfg=modules[name];
- const [search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1),[view,setView]=useState<'cards'|'list'>(name==='departments'?'list':'cards'),[sort,setSort]=useState<'recent'|'name'>('recent');
+ const {can,mutate,session}=useApp(),cfg=modules[name];
+ const preferenceKey=session.company?.id&&session.user.id?`tcw:hr:directory:v1:${session.company.id}:${session.user.id}:${name}:`:'';
+ const [search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1);
+ const [view,setView]=useDirectoryPreference(preferenceKey&&preferenceKey+'view',directoryViews,name==='departments'?'list':'cards');
+ const [sort,setSort]=useDirectoryPreference(preferenceKey&&preferenceKey+'sort',orgSorts,'');
  const [editing,setEditing]=useState<Row|null>(null),[deleting,setDeleting]=useState<Row|null>(null),[members,setMembers]=useState<Row|null>(null);
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setPage(1)},250);return()=>clearTimeout(timer)},[search]);
- const data=useData(`${name}?page=${page}&pageSize=24&q=${encodeURIComponent(query)}&sort=${sort}`);
+ const data=useData(`${name}?page=${page}&pageSize=24&q=${encodeURIComponent(query)}&sort=${sort||'recent'}`);
  const rows:Row[]=data.data?.items??[],total=Number(data.data?.total??0),pages=Math.max(1,Math.ceil(total/24));
  // A live deletion may remove the last row on the current page.
  useEffect(()=>{if(data.data&&page>pages)setPage(pages)},[data.data,page,pages]);
@@ -45,7 +64,7 @@ function OrganizationRecords({name,icon:Icon}:{name:string;icon:typeof Building2
  const actions=(row:Row)=><div className="org-row-actions">{name==='teams'&&can('employees')&&<button type="button" className="btn secondary small" onClick={()=>setMembers(row)}><Users size={15}/>Members ({row.memberCount??0})</button>}{can('organization','EDIT')&&<button type="button" className="org-action" aria-label={'Edit '+row.name} onClick={()=>setEditing(row)}><PenLine size={16}/></button>}{can('organization','DELETE')&&<button type="button" className="org-action org-delete" aria-label={'Delete '+row.name} onClick={()=>setDeleting(row)}><Trash2 size={16} aria-hidden="true"/></button>}</div>;
  return <section className="org-records org-records-refined" data-directory={name} aria-label={cfg.title}>
   <div className="org-section-head"><div><h2><Icon size={22} aria-hidden="true"/>{cfg.title}</h2></div>{can('organization','CREATE')&&<button type="button" className="btn primary" onClick={()=>setEditing({})}><Plus size={17}/>Add {cfg.singular}</button>}</div>
-  <div className="org-tools"><label className="org-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label={'Search '+cfg.title.toLowerCase()} placeholder={'Search '+cfg.title.toLowerCase()+'…'} value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Clear organization search" onClick={()=>setSearch('')}><X size={16} aria-hidden="true"/></button>}</label><label className="org-sort"><ArrowUpDown size={16}/><select aria-label="Sort organization records" value={sort} onChange={e=>{setSort(e.target.value as 'recent'|'name');setPage(1)}}><option value="recent">Newest First</option><option value="name">Name A–Z</option></select></label><div className="org-view" role="group" aria-label="Directory View"><button type="button" aria-label="Card view" aria-pressed={view==='cards'} onClick={()=>setView('cards')}><LayoutGrid size={18}/></button><button type="button" aria-label="List view" aria-pressed={view==='list'} onClick={()=>setView('list')}><List size={18}/></button></div></div>
+  <div className="org-tools"><label className="org-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label={'Search '+cfg.title.toLowerCase()} placeholder={'Search '+cfg.title.toLowerCase()+'…'} value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Clear organization search" onClick={()=>setSearch('')}><X size={16} aria-hidden="true"/></button>}</label><label className="org-sort"><ArrowUpDown size={16}/><select aria-label="Sort organization records" value={sort} onChange={e=>{setSort(e.target.value as 'recent'|'name');setPage(1)}}><option value="" disabled>Sort By</option><option value="recent">Newest First</option><option value="name">Name A–Z</option></select></label><div className="org-view" role="group" aria-label="Directory View"><button type="button" aria-label="Card view" aria-pressed={view==='cards'} onClick={()=>setView('cards')}><LayoutGrid size={18}/></button><button type="button" aria-label="List view" aria-pressed={view==='list'} onClick={()=>setView('list')}><List size={18}/></button></div></div>
   <div className="org-results" aria-live="polite"><span>{data.isLoading?'Loading records…':data.error?'Records unavailable':`${total} ${query?'matching ':''}${total===1?cfg.singular:cfg.title.toLowerCase()}`}</span>{query&&<small>Results for “{query}”</small>}</div>
   {data.isLoading?<Loading/>:data.error?<Failure error={data.error} retry={()=>data.refetch()}/>:!rows.length?<Empty title={query?'No matching records':'No '+cfg.title.toLowerCase()+' yet'}/>:view==='list'?<div className="org-list"><Table pagination={false} rows={rows} columns={cfg.columns} ariaLabel={cfg.title} cell={(row,key)=>key==='name'?<strong className="org-record-name" data-ui-verbatim="true">{String(row.name??'—')}</strong>:key==='code'&&row.code?<code className="org-record-code" data-ui-verbatim="true">{String(row.code)}</code>:undefined} actions={showActions?actions:undefined}/></div>:<div className="org-card-grid">{rows.map(row=><article className="org-card" key={row.id}><div className="org-card-top"><span className="org-record-icon"><Icon size={22}/></span><span className="org-code">{row.code}</span></div><h3>{row.name}</h3>{name==='branches'&&<p className="org-address"><MapPin size={14}/><span>{[row.location,row.addressLine,row.city,row.state,row.pincode].filter(Boolean).join(', ')||'Address not added'}</span></p>}{row.description&&<p className="org-card-description">{row.description}</p>}<footer><span>{row.createdAt?'Added '+new Date(row.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}</span>{showActions&&actions(row)}</footer></article>)}</div>}
   {!data.isLoading&&!data.error&&pages>1&&<div className="org-pagination"><span>{(page-1)*24+1}–{Math.min(page*24,total)} of {total}</span><div><button type="button" className="btn secondary small" disabled={page<=1||data.isFetching} aria-label="Previous organization page" onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {pages}</span><button type="button" className="btn secondary small" disabled={page>=pages||data.isFetching} aria-label="Next organization page" onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div>}
