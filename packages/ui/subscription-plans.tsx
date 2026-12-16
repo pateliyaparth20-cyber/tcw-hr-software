@@ -152,8 +152,10 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
 
 function PlanComparison({plans,currentPlan,cycle,includeGst,rate,canPay,canCheckout,expired,onPick,onContactSales,planSelection=false}:{planSelection?:boolean;plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
  const fx=usePayrollDisplayFx(PLAN_CHARGE_CURRENCY,plans.length>0);
- const officialPrice=new Intl.NumberFormat(hrFormatLocale(),{style:'currency',currency:PLAN_CHARGE_CURRENCY,currencyDisplay:'code',maximumFractionDigits:2});
- const money=(n:number)=>officialPrice.format((n??0)/100),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
+ const planLocale=hrFormatLocale(),planFormat={style:'currency',currency:PLAN_CHARGE_CURRENCY,currencyDisplay:'code',maximumFractionDigits:2} as const;
+ const officialWholePrice=new Intl.NumberFormat(planLocale,{...planFormat,minimumFractionDigits:0});
+ const officialFractionalPrice=new Intl.NumberFormat(planLocale,{...planFormat,minimumFractionDigits:2});
+ const money=(n:number)=>((n??0)%100===0?officialWholePrice:officialFractionalPrice).format((n??0)/100),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
  const card=(p:Row,i:number)=>{
   const price=year?p.yearlyPrice:p.monthlyPrice;
   const estimate=Number.isSafeInteger(price)&&price>0?fx?.convert(price):null;
@@ -173,7 +175,7 @@ function PlanComparison({plans,currentPlan,cycle,includeGst,rate,canPay,canCheck
   <p className="pc-fx-billing-note"><Wallet size={16} aria-hidden="true"/><span><strong>Actual Billing Is In INR</strong>{fx&&<small data-ui-verbatim="true">{fx.display} estimates only · ECB reference rate {fx.date}</small>}</span></p>
   <div className={'pc-card-grid'+(planSelection?' trial-onboarding-grid':'')}>{plans.map(card)}
    {!planSelection&&<article className="pc-plan-card pc-custom-card"><div className="pc-plan-card-head"><div className="pc-plan-name"><h2>Custom</h2><span>Tailored plan</span></div></div>
-    <div className="pc-custom-price">Custom quote</div>{fx&&<div className="pc-estimate-price-slot" aria-hidden="true"/>}<button className="pc-plan-action pc-custom-action" disabled={!canPay} onClick={onContactSales}>Contact sales</button>
+    <div className="pc-discount" aria-hidden="true"/><div className="pc-price"><strong>Custom quote</strong></div>{fx&&<div className="pc-estimate-price-slot" aria-hidden="true"/>}<p className="pc-tax" aria-hidden="true"/><button className="pc-plan-action pc-custom-action" disabled={!canPay} onClick={onContactSales}>Contact sales</button>
     <div className="pc-card-capacity"><span><Users size={14}/><strong>Custom</strong> employee limit</span><span><Monitor size={14}/><strong>Custom</strong> devices</span></div>
     <h3>Tailored for you</h3><ul className="pc-card-features">{['Flexible employee and device limits','Choose the modules you need','Dedicated support for your team','Custom billing options'].map(f=><li key={f}><Check size={15}/><span>{f}</span></li>)}</ul>
    </article>}

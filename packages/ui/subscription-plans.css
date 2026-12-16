@@ -261,3 +261,23 @@
 .tcw-pricing .pc-estimate-price small{font-size:.71rem;font-weight:500}
 .tcw-pricing .pc-plan-card .pc-price{flex-wrap:wrap}
 @media print{.tcw-pricing .pc-estimate-price-slot,.tcw-pricing .pc-fx-billing-note small{display:none!important}}
+
+
+/* The four cards share title, amount, tax/estimate and action baselines. */
+.tcw-pricing .pc-plan-cards .pc-plan-card,.tcw-pricing .pc-plan-cards .pc-plan-card.is-popular {padding-block-start:37px}
+.tcw-pricing .pc-plan-cards .pc-plan-card-head {display:flex;align-items:flex-start;min-height:64px}
+.tcw-pricing .pc-plan-cards .pc-price {display:flex;align-items:baseline;min-height:38px;gap:.28rem}
+.tcw-pricing .pc-plan-cards .pc-price .pc-charge-amount,.tcw-pricing .pc-plan-cards .pc-price>span {white-space:nowrap}
+.tcw-pricing .pc-plan-cards .pc-plan-card .pc-price strong {font-size:clamp(22px,2vw,31px);line-height:1.15}
+.tcw-pricing .pc-plan-cards .pc-tax {min-height:32px}
+.tcw-pricing .pc-plan-cards .pc-custom-card .pc-price strong {color:#2d1d43}
+@media(min-width:761px){
+ .tcw-pricing .pc-plan-cards .pc-price {flex-wrap:nowrap}
+ .tcw-pricing .pc-plan-cards .pc-estimate-price-slot {height:1.8rem}
+}
+@media(max-width:600px){
+ .tcw-pricing .pc-plan-cards .pc-plan-card:not(.is-popular){padding-block-start:26px}
+ .tcw-pricing .pc-plan-cards .pc-plan-card-head{min-height:44px}
+ .tcw-pricing .pc-plan-cards .pc-custom-card .pc-discount[aria-hidden],.tcw-pricing .pc-plan-cards .pc-custom-card .pc-tax[aria-hidden],.tcw-pricing .pc-plan-cards .pc-custom-card .pc-estimate-price-slot[aria-hidden] {display:none}
+ .tcw-pricing .pc-plan-cards .pc-custom-card .pc-price{margin-bottom:10px}
+}
