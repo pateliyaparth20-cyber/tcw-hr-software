@@ -10,6 +10,8 @@ import '../../../packages/ui/workspace-theme.css';
 import '../../../packages/ui/ui-title-case.css';
 import "../../../packages/ui/lably-theme.css";
 import "../../../packages/ui/lably-employee.css";
+import '../../../packages/ui/lably-premium.css';
+import '../../../packages/ui/lably-motion.css';
 import {PwaClient} from '../../../packages/ui/pwa';
 import {CookieConsent} from '../../../packages/ui/legal';
 

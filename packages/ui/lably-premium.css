@@ -1,0 +1,83 @@
+/* Lably polish layer: load after Lably and portal-specific styles.
+   No entrance sequencing, filters or continuous decorative motion. */
+body[data-tcw-theme="lably"] {
+ --lp-card-depth:0 1px 2px rgb(24 50 33/.055),0 6px 18px -13px rgb(24 50 33/.24);
+ --lp-raised-depth:0 2px 5px rgb(24 50 33/.07),0 12px 28px -15px rgb(24 50 33/.3);
+ --lp-dialog-depth:0 6px 16px rgb(16 40 25/.11),0 28px 70px -24px rgb(16 40 25/.32);
+ --lp-border-interactive:#9cb7a0;
+ --lp-canvas-wash:linear-gradient(157deg,#f8faf6 0%,var(--lably-page,#f2f5f0) 58%,#edf3eb 100%);
+ --lp-ease:cubic-bezier(.2,.75,.3,1);
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.workspace-main,.employee-app-main) {
+ background:var(--lp-canvas-wash)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.topbar,.employee-app-header) {
+ background:linear-gradient(180deg,#fff,#f8faf7)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.page-stage,.employee-page-stage) :is(
+ .panel,.ov-panel,.record-card,.dashboard-metric,.studio-panel,.studio-metric,
+ .employee-home-card,.employee-home-quick>a,.pd-card,.rc-card,.pc-plan-card,
+ .ps-card,.trial-card,.pipeline-card,.payment-card,.plan-card,.sales-card,
+ .update-panel,.sw-section,.drive-settings,.profile-refined,.security-card
+) {box-shadow:var(--lp-card-depth)!important;}
+/* Leave the semantic tints and dark highlight panels in place. */
+html body[data-tcw-theme="lably"] .navigation-design :is(.studio-billing,.an-assistant,.dashboard-ai) {
+ box-shadow:var(--lp-raised-depth)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(dialog.modal[open],.notification-popover,.employee-profile-popover,.hr-header-popup) {
+ box-shadow:var(--lp-dialog-depth)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.workspace-fab-dock,.employee-app-bottom-nav) {
+ box-shadow:0 -4px 20px -13px rgb(24 50 33/.26)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.table-scroll,.table-card,.data-table-wrap) tbody
+ tr:hover> :is(td,th) {background-color:#f3f7f2!important;}
+/* Keyboard indicators never rely on elevation or movement. Preserve invalid and dangerous states. */
+html body[data-tcw-theme="lably"] .navigation-design :is(a,button,[tabindex]):focus-visible {
+ outline-color:#326846!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(input,select,textarea)[aria-invalid="true"]:focus-visible {
+ outline-color:var(--lably-danger,#a42b34)!important;
+}
+html body[data-tcw-theme="lably"] .navigation-design :is(.btn.danger,.danger[role="button"]):focus-visible {
+ outline-color:var(--lably-danger,#a42b34)!important;
+}
+/* Touch and keyboard still get the same selected/disabled/error states, without hover lift. */
+@media(hover:hover) and (pointer:fine) {
+ html body[data-tcw-theme="lably"] .navigation-design :is(.page-stage,.employee-page-stage) :is(
+  a.dashboard-metric,.studio-metric,.employee-home-quick>a,a.record-card
+ ):hover {
+  border-color:var(--lp-border-interactive)!important;
+  box-shadow:var(--lp-raised-depth)!important;
+ }
+ html body[data-tcw-theme="lably"] .navigation-design :is(
+  .btn.secondary,.btn.outline,.studio-module-search,.an-actions>button,.lably-primary-nav>a
+ ):not([disabled],[aria-disabled=true],.danger,.success,.warning,[aria-current=page],[aria-pressed=true]):hover {
+  border-color:var(--lp-border-interactive)!important;
+ }
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ html body[data-tcw-theme="lably"] .navigation-design :is(.page-stage,.employee-page-stage) :is(
+  a.dashboard-metric,.studio-metric,.employee-home-quick>a,a.record-card
+ ) {transition:transform 140ms var(--lp-ease),border-color 140ms var(--lp-ease)!important;}
+ html body[data-tcw-theme="lably"] .navigation-design :is(.page-stage,.employee-page-stage) :is(
+  a.dashboard-metric,.studio-metric,.employee-home-quick>a,a.record-card
+ ):hover {transform:translateY(-1px)!important;}
+ html body[data-tcw-theme="lably"] .navigation-design :is(
+  .btn.primary,.btn.secondary,.btn.outline,.studio-module-search,.an-actions>button,
+  .lably-primary-nav>a
+ ) {transition:background-color 130ms var(--lp-ease),border-color 130ms var(--lp-ease),color 130ms var(--lp-ease)!important;}
+}
+@media(prefers-reduced-motion:reduce) {
+ html body[data-tcw-theme="lably"] .navigation-design :is(
+  a.dashboard-metric,.studio-metric,.employee-home-quick>a,a.record-card,
+  .btn.primary,.btn.secondary,.btn.outline,.studio-module-search,.an-actions>button,
+  .lably-primary-nav>a,.lably-lift
+ ) {transition:none!important;transform:none!important;}
+}
+/* Focus stays visible in high-contrast mode even when the palette is overridden. */
+@media(forced-colors:active) {
+ html body[data-tcw-theme="lably"] .navigation-design :is(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline-color:Highlight!important;
+ }
+}
