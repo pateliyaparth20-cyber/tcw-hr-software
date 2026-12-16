@@ -49,8 +49,8 @@ html body .platform-studio.navigation-design .workspace-main .page-stage h1 {
  font-size:var(--workspace-heading-size)!important;line-height:1.13!important;color:var(--studio-ink)!important;
 }
 html body .platform-studio.navigation-design .page-stage :is(.page-title,.support-v4-hero,.sw-heading,.profile-page-heading,.security-heading,.update-hero) {
- border:1px solid var(--studio-line)!important;border-radius:var(--studio-radius)!important;
- background:#fff!important;color:var(--studio-ink)!important;box-shadow:none!important;
+ border-color:transparent!important;
+ background:transparent!important;color:var(--studio-ink)!important;box-shadow:none!important;
 }
 html body .platform-studio.navigation-design .page-stage :is(.panel,.stat,.dashboard-metric,.trial-card,.sales-card,.sales-column,.support-ticket,.update-panel,.sw-section,.drive-settings,.profile-refined,.security-card,.payment-card,.plan-card,.studio-panel,.studio-metric) {
  background:#fff!important;color:var(--studio-ink)!important;border-color:var(--studio-line)!important;
