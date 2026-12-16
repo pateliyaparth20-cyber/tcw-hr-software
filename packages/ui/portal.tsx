@@ -200,13 +200,20 @@ function Shell({page}:{page:string}){
  const concept=session.user.scope==='TENANT'&&session.user.role!=='EMPLOYEE';
  const [workspaceLocale,setWorkspaceLocale]=useState<HrSettings>(defaultHrLocale);
  const [browserTags,setBrowserTags]=useState<string[]>([]),[localeDialog,setLocaleDialog]=useState(false);
- useEffect(()=>{if(concept&&!isEmployeePortalHost()){setWorkspaceLocale(readHrLocale());setBrowserTags(browserHrLanguages())}},[concept]);
+ useEffect(()=>{
+  if(!concept||isEmployeePortalHost())return;
+  const sync=()=>{setWorkspaceLocale(readHrLocale());setBrowserTags(browserHrLanguages())};
+  sync();
+  window.addEventListener('tcw:hr:market-preference-changed',sync);
+  window.addEventListener('storage',sync);
+  return()=>{window.removeEventListener('tcw:hr:market-preference-changed',sync);window.removeEventListener('storage',sync)};
+ },[concept]);
  const regionalWorkspace=useMemo(()=>resolveHrLocale(workspaceLocale,browserTags),[workspaceLocale,browserTags]);
  const navLang=concept?regionalWorkspace.language:'en';
  const navLabel=(key:string,fallback:string)=>translateHrNav(navLang,key,fallback);
  const navText=regionalWorkspace.text;
  const regionOptions=useMemo(()=>{if(!localeDialog)return [];const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([navLang],{type:'region'}):null;return Object.keys(hrRegions).map(code=>({code,name:names?.of(code)??code})).sort((a,b)=>a.name.localeCompare(b.name,navLang));},[localeDialog,navLang]);
- function saveWorkspaceLocale(next:HrSettings){try{window.localStorage.setItem(hrLocaleKey,JSON.stringify(next))}catch{}setWorkspaceLocale(next)}
+ function saveWorkspaceLocale(next:HrSettings){try{window.localStorage.setItem(hrLocaleKey,JSON.stringify(next));window.dispatchEvent(new Event('tcw:hr:market-preference-changed'))}catch{}setWorkspaceLocale(next)}
  const primaryKeys=new Set(['dashboard','employees','organization','calendar','attendance','workforce','leave','payroll','reports']);
  const productLogo=useProductLogo();
  const sidebarKey=sidebarPositionKey(session.user.scope,session.user.id,session.company?.id);

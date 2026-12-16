@@ -1,0 +1,11 @@
+.settings-redesign .hr-regional-settings{padding:clamp(14px,2.5vw,24px);border:1px solid #e5dced;border-radius:16px;background:#fff;scroll-margin-top:95px;color:#342449}
+.hr-regional-settings header{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.hr-regional-settings header>span{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#f1eafd;color:#6b36bb}
+.hr-regional-settings h2{margin:0;font-size:clamp(1.1rem,2vw,1.4rem);line-height:1.3}
+.hr-regional-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hr-regional-grid label{display:grid;gap:6px;min-width:0;font-size:.85rem;font-weight:600}
+.hr-regional-grid select{width:100%;min-width:0;min-height:44px;padding:7px 10px;border:1px solid #ded5ea;border-radius:10px;background:#fcfaff;color:#342449;font:inherit;font-size:.94rem}
+.hr-regional-grid select:focus-visible{outline:2px solid #7541bd;outline-offset:2px}
+.hr-regional-settings p{margin:12px 0 0;color:#645873;line-height:1.5;font-size:.84rem}
+.hr-regional-settings>small{display:block;margin-top:7px;font-weight:600;color:#5c3880}
+@media(max-width:680px){.hr-regional-grid{grid-template-columns:1fr}.hr-regional-grid select{font-size:16px}}
