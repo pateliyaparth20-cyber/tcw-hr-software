@@ -31,7 +31,7 @@ async function fetchPhoneWeather(latitude:number,longitude:number){
  return {status:'AVAILABLE',city:'Current location',country:'',temperature:Number(current.temperature_2m),feelsLike:Number.isFinite(Number(current.apparent_temperature))?Number(current.apparent_temperature):null,humidity:Number.isFinite(Number(current.relative_humidity_2m))?Number(current.relative_humidity_2m):null,windKmph:Number.isFinite(Number(current.wind_speed_10m))?Number(current.wind_speed_10m):null,condition:meteoCondition(code),code:String(code),fetchedAt:new Date().toISOString(),source:'https://open-meteo.com',locationSource:'DEVICE'};
 }
 
-export function ClockWeather(){
+export function ClockWeather({compact=false}:{compact?:boolean}={}){
  const {session,can}=useApp();
  const deviceWeather=session.user.role==='EMPLOYEE';
  const [location,setLocation]=useState<DeviceLocation>({status:deviceWeather?'pending':'company'});
@@ -49,7 +49,7 @@ export function ClockWeather(){
  },[deviceWeather]);
 
  useEffect(()=>{if(deviceWeather)locate();else setLocation({status:'company'})},[deviceWeather,locate]);
- useEffect(()=>{setNow(new Date());const timer=setInterval(()=>setNow(new Date()),30_000);return()=>clearInterval(timer)},[]);
+ useEffect(()=>{if(compact)return;setNow(new Date());const timer=setInterval(()=>setNow(new Date()),30_000);return()=>clearInterval(timer)},[compact]);
 
  const hasCoordinates=location.status==='current';
  const companyQ=useData('weather',can('dashboard')&&location.status!=='pending'&&!(deviceWeather&&hasCoordinates),15*60000);
@@ -81,14 +81,14 @@ export function ClockWeather(){
 
  function refresh(){if(deviceWeather)locate();else void companyQ.refetch()}
 
- return <div className="clock-weather">
-  <div className="workspace-clock">
+ return <div className={compact?'clock-weather clock-weather-compact':'clock-weather'}>
+  {!compact&&<div className="workspace-clock">
    <time dateTime={now?.toISOString()}>
     <strong>{clock.time}</strong><span className="clock-period">{clock.period}</span>
    </time>
    <span className="workspace-clock-date">{format({weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</span>
    <span className="workspace-clock-zone">{(zone==='Asia/Kolkata'||zone==='Asia/Calcutta')?'IST':zone}</span>
-  </div>
+  </div>}
   <div className="workspace-weather" aria-label={fromDevice?'Weather at your current location':'Company location weather'}>
    {location.status==='pending'||(deviceWeather&&q.isLoading)?<>
     <CloudSun size={24}/><span role="status">Loading…</span>
@@ -98,8 +98,10 @@ export function ClockWeather(){
     <small>
      {weather.condition}
     </small>
+    {compact?(weather.stale&&<small>Last Known Data</small>):<>
     <small>{weather.humidity!==null?`Humidity ${weather.humidity}%`:''}{weather.windKmph!==null?` · Wind ${weather.windKmph} km/h`:''}</small>
     <small>{weather.stale?'Last known data · ':''}Updated {updated?`${updated.time} ${updated.period}`:'—'}</small>
+    </>}
     {locationMessage&&<small role="status">{locationMessage}</small>}
     {deviceWeather&&location.status!=='current'&&<button type="button" onClick={refresh} disabled={q.isFetching}>Use my location</button>}
    </>:weather?.status==='LOCATION_REQUIRED'?<>

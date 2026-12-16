@@ -279,3 +279,26 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  .analytics-overview .an-assistant {padding:11px}
  .an-assistant form input {font-size:16px}
 }
+
+/* Dashboard-only header tools, beside Notifications with a second row on narrow screens. */
+.hr-dashboard-header-slot {margin-inline-start:auto;min-width:0}
+.hr-dashboard-header-slot:empty {display:none}
+.an-dashboard-controls {flex-wrap:nowrap}
+.an-dashboard-controls .an-period {min-inline-size:0;inline-size:auto;background:#f8f6fc}
+.an-dashboard-controls .an-actions {inline-size:auto;flex:none}
+.an-dashboard-controls .an-actions>button:hover {background:#f6f2ff;box-shadow:none}
+.an-dashboard-controls .an-actions>button:focus-visible {outline-offset:2px}
+.an-weather .clock-weather.clock-weather-compact {display:block;padding:0;margin:0;height:auto;min-height:0}
+.an-weather .clock-weather-compact .workspace-weather {border:0;padding:0;align-items:flex-start;gap:4px}
+@media(max-width:1024px) {
+ html body .tenant-shell.navigation-design .main-shell>.topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty)) {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;
+  gap:6px 8px!important;height:auto!important;padding-block:6px!important;
+ }
+ .topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty))>.header-left {grid-area:1/1}
+ html body .tenant-shell.navigation-design .topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty))>.header-right {grid-area:1/2}
+ .topbar.dashboard-controls-header>.hr-dashboard-header-slot {grid-area:2/1/3/-1;margin:0;justify-self:end;max-width:100%}
+ html body .tenant-shell.navigation-design .topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty))>.plan-expiry-notice {grid-area:3/1/4/-1;justify-self:center}
+}
+/* The Dashboard’s notification bell shares the top row even on compact phones. */
+.tenant-shell.navigation-design .topbar.dashboard-controls-header .header-right .notification-button {display:inline-flex}
