@@ -345,7 +345,7 @@ html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widg
 @media(max-width:650px){
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .table-scroll{overflow:visible!important;min-width:0}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel table{display:block;position:relative;min-width:0!important;width:100%!important}
- html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel thead{position:absolute;inset-inline-start:0;inset-block-start:0;inline-size:1px!important;block-size:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel thead{display:none!important}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody{display:grid;gap:8px;min-width:0;padding:8px}
  html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody>tr:not(.table-page-hidden){display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid #e8e1f1;border-radius:12px;background:white;min-width:0}
  .tenant-shell.navigation-design .users-roles-panel tbody>tr.table-page-hidden{display:none!important}
