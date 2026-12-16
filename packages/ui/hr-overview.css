@@ -381,3 +381,19 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
   min-block-size:44px!important;
  }
 }
+
+/* Match HR desktop page titles to the standard workspace typeface. */
+@media (min-width:761px) {
+ html body[data-tcw-theme="lably"] .navigation-design .page-stage h1:not(dialog h1,[role="dialog"] h1) {
+  font-family:var(--lably-body,system-ui,sans-serif)!important;
+  font-weight:700!important;
+ }
+}
+@media (max-width:660px) {
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools {
+  align-items:center;
+ }
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools .an-export {
+  block-size:auto!important;
+ }
+}
