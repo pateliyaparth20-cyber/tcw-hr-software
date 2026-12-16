@@ -293,10 +293,10 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
  gap:8px;margin-inline-start:auto;min-width:0;max-width:100%;
 }
 .analytics-overview .an-page-tools .an-actions {width:auto;flex:none}
-.an-page-clock-weather {min-width:0;color:#40354f}
+.an-page-clock-weather {min-width:0;max-width:100%;color:#40354f}
 .an-page-clock-weather .clock-weather-compact {
- display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:9px;
- min-height:44px;margin:0;padding:5px 10px;max-width:270px;border:1px solid #e7e4ef;
+ display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px;
+ min-height:60px;margin:0;padding:8px 14px;max-width:270px;border:1px solid #e7e4ef;
  border-radius:var(--workspace-control-radius,10px);background:#fff;
 }
 .an-page-clock-weather .workspace-clock,.an-page-clock-weather .workspace-weather {
@@ -305,10 +305,10 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 .an-page-clock-weather .workspace-clock time,.an-page-clock-weather .weather-value {
  display:flex!important;flex-flow:row nowrap!important;align-items:baseline!important;gap:4px;white-space:nowrap;
 }
-.an-page-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:.9rem!important;line-height:1.12!important;font-weight:700}
-.an-page-clock-weather .workspace-weather {padding-inline-start:9px;border-inline-start:1px solid #e7e4ef}
-.an-page-clock-weather .weather-value svg {width:14px;height:14px;align-self:center}
-.an-page-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.64rem!important;line-height:1.08!important}
+.an-page-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:1.13rem!important;line-height:1.18!important;font-weight:700}
+.an-page-clock-weather .workspace-weather {padding-inline-start:12px;border-inline-start:1px solid #e7e4ef}
+.an-page-clock-weather .weather-value svg {width:17px;height:17px;align-self:center}
+.an-page-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.76rem!important;line-height:1.2!important}
 .an-page-clock-weather .workspace-weather span {max-width:116px;overflow-wrap:anywhere}
 .an-page-clock-weather .workspace-weather :is(a,button) {font-size:.67rem;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:1250px) {
@@ -323,7 +323,11 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 }
 @media(max-width:660px) {
  .an-dashboard-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
- .an-page-clock-weather .clock-weather-compact {max-width:none}
+ .an-page-clock-weather .clock-weather-compact {min-height:54px;padding:6px 10px;gap:8px;max-width:100%}
+ .an-page-clock-weather .workspace-weather {padding-inline-start:8px}
+ .an-page-clock-weather .weather-value svg {width:15px;height:15px}
+ .an-page-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:1rem!important}
+ .an-page-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.71rem!important}
  .an-page-clock-weather .workspace-weather span {max-width:96px}
 }
 /* The Dashboard’s notification bell shares the top row even on compact phones. */
