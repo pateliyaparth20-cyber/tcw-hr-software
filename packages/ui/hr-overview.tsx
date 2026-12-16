@@ -6,12 +6,19 @@ import {Users,UserCheck,CalendarDays,Wallet,Plus,Download,ArrowUpRight,ArrowRigh
 import {ClockWeather} from './clock-weather';
 import {CloudSun} from 'lucide-react';
 import {Avatar,Modal,api,currencyValue,displayDate,type Session} from './core';
+import {hrFormatLocale} from './hr-login-locale';
 import {Row,readable} from './config';
 import {attendanceTrendData} from './dashboard-chart';
 import {overviewSnapshot,overviewDistribution} from './overview-data';
 import './hr-overview.css';
 
 type Series=ReturnType<typeof attendanceTrendData>;
+function formatDashboardDate(day:string){
+ const value=new Date(day+'T00:00:00Z');
+ if(!Number.isFinite(value.getTime()))return '—';
+ return new Intl.DateTimeFormat(hrFormatLocale(),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC',calendar:'gregory'}).format(value);
+}
+
 function Trend({series}:{series:Series}){
  const id=useId().replace(/:/g,''),[hover,setHover]=useState<number|null>(null),{days,values,max}=series,points=values.map((v,i)=>[42+i*79,156-v/max*125]),line=points.map(([x,y],i)=>(i?'L':'M')+x+','+y).join(' '),area=line+' L516,156 L42,156 Z';
  return <div className="an-line-chart"><svg viewBox="0 0 550 192" role="img" aria-labelledby={id+'title '+id+'desc'}><title id={id+'title'}>Present employees over the last seven days</title><desc id={id+'desc'}>{days.map((d,i)=>`${d}: ${values[i]} present`).join('; ')}</desc><defs><linearGradient id={id+'fill'} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#3977f9" stopOpacity=".22"/><stop offset="1" stopColor="#3977f9" stopOpacity="0"/></linearGradient></defs>{[0,.25,.5,.75,1].map(t=><g key={t}><line x1="36" x2="536" y1={156-t*125} y2={156-t*125} stroke="#e8edf4" strokeDasharray="4 5"/><text x="26" y={160-t*125} textAnchor="end" fontSize="10" fill="#9aa5b5">{max*t}</text></g>)}<path className="an-chart-area" d={area} fill={`url(#${id}fill)`}/><path className="an-chart-line" d={line} stroke="#3676f8" strokeWidth="2.5" fill="none" pathLength="1"/>{points.map(([x,y],i)=><g key={days[i]}><text x={x} y="181" textAnchor="middle" fill="#919cad" fontSize="10">{new Date(days[i]+'T00:00:00Z').toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'})}</text><circle cx={x} cy={y} r={hover===i?5:3} fill="#3977f9" stroke="#fff" strokeWidth="2"/><circle cx={x} cy={y} r="15" fill="transparent" tabIndex={0} aria-label={`${days[i]}: ${values[i]} present`} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onMouseEnter={()=>setHover(i)} onMouseLeave={()=>setHover(null)}/></g>)}{hover!==null&&<g transform={`translate(${Math.min(410,Math.max(40,points[hover][0]-52))},${Math.max(5,points[hover][1]-52)})`}><rect width="112" height="39" rx="7" fill="#fff" stroke="#dde6f2"/><text x="10" y="15" fontSize="9" fill="#8895a8">{displayDate(days[hover])}</text><text x="10" y="29" fontSize="11" fontWeight="600" fill="#2a3c57">{values[hover]} present</text></g>}</svg></div>;
@@ -98,7 +105,7 @@ export function HROverview({session,data,events,currency,can,greeting}:{session:
  useEffect(()=>{setHeaderSlot(document.getElementById('hr-dashboard-header-slot'))},[]);
  const showWeather=show('weather'),canExport=can('reports','EXPORT');
  const toolbar=<div className="an-toolbar an-dashboard-controls" aria-label="Dashboard Controls" role="group">
-  <div className="an-period"><CalendarDays size={17} aria-hidden="true"/><div><small>Last 7 Days</small><span>{displayDate(series.days[0])} – {displayDate(series.days[6])}</span></div></div>
+  <div className="an-period"><CalendarDays size={17} aria-hidden="true"/><div><small>Last 7 Days</small><span data-ui-verbatim="true">{formatDashboardDate(series.days[0])} – {formatDashboardDate(series.days[6])}</span></div></div>
   <div className="an-actions"><button type="button" onClick={()=>{setWidgetSearch('');setWidgetFilter('all');setCustomizing(true)}}><LayoutDashboard size={16} aria-hidden="true"/>Add Widget</button></div>
  </div>;
  return <div className="hr-overview analytics-overview">

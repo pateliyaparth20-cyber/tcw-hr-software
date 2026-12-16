@@ -280,8 +280,9 @@ export function resolveHrLocale(settings:HrSettings,tags:string[]){
  const language:HrLanguage=settings.language||parsed.map(x=>x.language).find(knownLang)||'en';
  const origin=parsed[0];
  const region=settings.region||origin?.region||'';
- const regionalLanguage=hrRegions[region]?.[0];
- const format=region&&(!origin||origin.region!==region)?(regionalLanguage||'en')+'-'+region:origin?.baseName||'en-IN';
+ // The selected UI language controls month names; region still sets local formatting.
+ const matching=parsed.find(value=>value.language===language&&(!region||value.region===region));
+ const format=region?language+'-'+region:matching?.baseName??(language==='en'?'en-IN':language);
  return {language,region,format,currency:hrRegions[region]?.[1]??'',text:messages[language]};
 }
 let previousDisplayKey='',previousDisplayFormat='en-IN';
