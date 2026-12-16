@@ -173,7 +173,7 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
   display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important;padding:12px!important;
  }
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-search-filters:has(.attendance-employee-search){
-  display:flex!important;flex:1 1 auto;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap;
+  display:flex!important;flex:1 1 auto;align-items:center!important;gap:8px;min-width:0;flex-wrap:nowrap;
  }
  .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-employee-search{flex:1 1 240px;min-width:66px!important;margin:0!important}
  .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-employee-search input{min-width:0!important}
