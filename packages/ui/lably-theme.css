@@ -246,3 +246,123 @@ html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widg
   width:44px!important;height:44px!important;min-height:44px!important;
  }
 }
+
+/* HR mobile: status panels use clear labels, compact spacing and the TCW accent. */
+@media(max-width:768px) {
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .update-center .update-hero {
+  display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;
+  gap:10px;padding:14px;margin-block-end:12px;
+  background:#f4effb;color:var(--lably-ink,#201935);border:1px solid #e7def3;box-shadow:none;
+ }
+ .tenant-shell.navigation-design .update-center .update-hero-mark {
+  width:40px;height:40px;border-radius:10px;background:#fff;color:#6739c6;
+ }
+ .tenant-shell.navigation-design .update-center .update-hero-mark svg {width:22px;height:22px}
+ .tenant-shell.navigation-design .update-center .update-hero-copy {min-width:0}
+ .tenant-shell.navigation-design .update-center .update-eyebrow {font-size:.65rem;letter-spacing:.05em;color:#674c85}
+ .tenant-shell.navigation-design .update-center .update-hero h2 {font-size:1rem;line-height:1.3;margin:3px 0 4px;color:#201935}
+ .tenant-shell.navigation-design .update-center .update-hero p {font-size:.78rem;line-height:1.45;color:#574e68}
+ .tenant-shell.navigation-design .update-center .update-status {
+  grid-column:2;justify-self:start;margin:0;padding:4px 8px;background:#fff;color:#583696;line-height:1.3;
+ }
+ .tenant-shell.navigation-design .update-center .update-status i {background:currentColor}
+ .tenant-shell.navigation-design .update-center .update-columns {gap:12px}
+ .tenant-shell.navigation-design .update-center .update-panel {padding:14px;min-width:0}
+ .tenant-shell.navigation-design .update-center .update-panel-head {gap:8px}
+ .tenant-shell.navigation-design .update-center .update-panel-head h3 {font-size:.95rem;line-height:1.25}
+ .tenant-shell.navigation-design .update-center .update-build {padding:10px 12px}
+ .tenant-shell.navigation-design .update-center .update-build strong {font-size:1.25rem;overflow-wrap:anywhere}
+ .tenant-shell.navigation-design .update-center .update-facts dd {overflow-wrap:anywhere}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-rules {padding:12px;margin-block-start:12px}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-header {align-items:flex-start;gap:8px;margin-block-end:8px}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-header>div {align-items:flex-start;gap:8px}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-symbol {width:34px;height:34px;border-radius:8px}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-header h2 {font-size:1rem;line-height:1.3}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-header p {font-size:.77rem;line-height:1.4}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-header>.btn {min-height:44px;justify-content:center}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-rules>.empty {min-height:0!important;padding:14px 8px!important;gap:7px}
+ .tenant-shell.navigation-design #approval-workflows .branch-approval-rules>.empty .empty-icon {width:40px;height:40px;min-height:40px}
+ .tenant-shell.navigation-design .settings-company .sw-save-controls {padding:8px}
+ .tenant-shell.navigation-design .settings-company .sw-save-controls>button {min-height:44px;background:#6739c6!important;border-color:#6739c6!important}
+}
+
+@media(max-width:760px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .page-stage:is(:has(input[name="exit-search"]),:has(>.cloud-drive)) :is(.page-title):not(dialog .page-title,[role="dialog"] .page-title){text-align:left!important;justify-content:flex-start!important;align-items:flex-start!important;gap:10px!important;padding:10px 0!important;margin-bottom:10px!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(.cloud-drive>.page-title,.page-stage:has(input[name="exit-search"])>.page-title)>.title-actions{width:auto!important;justify-content:flex-start!important;margin:0!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(.cloud-drive>.page-title,.page-stage:has(input[name="exit-search"])>.page-title)>.title-actions>.btn{width:auto!important;flex:0 1 auto!important;min-height:44px!important;padding:8px 14px!important}
+ .tenant-shell.navigation-design .cloud-drive .drive-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px 12px;padding:14px;margin-bottom:12px}
+ .tenant-shell.navigation-design .cloud-drive .drive-hero-icon{width:44px;height:44px;border-radius:14px}
+ .tenant-shell.navigation-design .cloud-drive .drive-hero-icon svg{width:24px;height:24px}
+ .tenant-shell.navigation-design .cloud-drive .drive-hero h2{font-size:18px;line-height:1.25;margin:4px 0 0;overflow-wrap:normal!important;word-break:normal!important;hyphens:none}
+ .tenant-shell.navigation-design .cloud-drive .drive-connection{grid-column:2;justify-self:start;white-space:normal;margin:0;padding:5px 8px;line-height:1.3}
+ .tenant-shell.navigation-design .cloud-drive .drive-connection svg{flex:none}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary{gap:6px;margin-bottom:12px}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary article{min-width:0;padding:9px 7px;gap:6px;align-items:flex-start;flex-direction:column}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary article>div{min-width:0}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary small{margin-bottom:3px;color:#675b76;font-size:11px;line-height:1.25}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary strong{font-size:17px;overflow-wrap:anywhere}
+ .tenant-shell.navigation-design .cloud-drive .drive-summary em{display:block;margin-top:3px}
+ .tenant-shell.navigation-design .cloud-drive .drive-library>header{padding:12px;flex-direction:column;align-items:stretch}
+ .tenant-shell.navigation-design .cloud-drive .drive-tools{flex-wrap:wrap;gap:7px}
+ .tenant-shell.navigation-design .cloud-drive .drive-tools>label{flex:1 0 100%;min-width:0;box-sizing:border-box;min-height:44px}
+ .tenant-shell.navigation-design .cloud-drive .drive-tools input{width:100%;min-width:0;font-size:16px!important}
+ .tenant-shell.navigation-design .cloud-drive .drive-tools button{width:44px;height:44px}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.toolbar{padding:12px!important}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.toolbar>.compact-search{width:100%;min-width:0;max-width:none}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.empty{padding:18px 12px!important;min-height:0;gap:8px}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.empty .empty-icon{width:44px!important;height:44px!important;min-height:44px!important}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.empty .btn{min-height:44px}
+ .tenant-shell.navigation-design .panel:has(>.toolbar input[name="exit-search"])>.empty+.table-footer{display:none!important}
+}
+
+@media(max-width:767px) {
+ .tenant-shell.navigation-design .workforce-bars-card {padding:14px;min-width:0}
+ .tenant-shell.navigation-design .workforce-bars-card .workforce-chart-head {margin-bottom:12px}
+ .tenant-shell.navigation-design .workforce-bars {gap:9px}
+ .tenant-shell.navigation-design .workforce-bar-row {grid-template-columns:minmax(58px,max-content) minmax(0,1fr) minmax(22px,max-content);gap:8px;font-size:.8125rem}
+ .tenant-shell.navigation-design .workforce-bar-row>div {height:7px}
+ .tenant-shell.navigation-design .workforce-refresh-note {margin-top:12px;padding-top:10px}
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .workforce-v2-panel .workforce-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,auto);gap:8px;padding:12px}
+ .tenant-shell.navigation-design .workforce-filters>:is(.search-field,.workforce-status-filter) {margin:0;min-width:0;width:100%;min-height:44px}
+ .tenant-shell.navigation-design .workforce-status-filter {font-size:.875rem!important;padding-inline-start:8px}
+ .tenant-shell.navigation-design .workforce-v2-panel>.empty {min-height:0;padding:20px 12px}
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .leave-workspace-nav {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:100%;min-width:0;overflow:visible!important;padding:0 0 4px}
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .leave-workspace-nav button {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:4px 2px;text-align:center;white-space:normal!important;line-height:1.2;font-size:.75rem}
+ .tenant-shell.navigation-design .leave-workspace-nav button svg {flex:none;width:14px;height:14px}
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .leave-workspace .timeoff-v3-tabs {display:grid!important;align-items:stretch!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important;overflow:visible!important;padding:4px 10px 8px!important}
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .leave-workspace .timeoff-v3-tabs button {min-width:0;min-height:44px;padding:4px!important;white-space:normal!important;font-size:.8125rem;line-height:1.2;border-radius:8px}
+ .tenant-shell.navigation-design .leave-workspace .timeoff-v3-tabs button[aria-pressed='true'] {background:var(--lably-soft)!important;color:var(--lably-sage)!important}
+ .tenant-shell.navigation-design .timeoff-v4-filter-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+ .tenant-shell.navigation-design .timeoff-v4-filter-row :is(.leave-filter-search,label:last-of-type,.text-button) {grid-column:1/-1}
+ .tenant-shell.navigation-design .timeoff-v4-filter-row :is(select,.timeoff-v3-search) {min-width:0;min-height:44px}
+ .tenant-shell.navigation-design .leave-empty .empty {min-height:0;padding:18px 12px 20px}
+}
+@media(max-width:360px) {
+ html body[data-tcw-theme='lably'] .tenant-shell.navigation-design .workforce-v2-panel .workforce-filters {grid-template-columns:minmax(0,1fr)}
+}
+
+.users-roles-mobile-label,.profile-contact-email-copy{display:none}
+@media(max-width:650px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel .table-scroll{overflow:visible!important;min-width:0}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel table{display:block;min-width:0!important;width:100%!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody{display:grid;gap:8px;min-width:0;padding:8px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody>tr:not(.table-page-hidden){display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid #e8e1f1;border-radius:12px;background:white;min-width:0}
+ .tenant-shell.navigation-design .users-roles-panel tbody>tr.table-page-hidden{display:none!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .users-roles-panel tbody>tr>td{display:block;white-space:normal!important;padding:0!important;min-width:0;border:0;overflow-wrap:anywhere}
+ .tenant-shell.navigation-design .users-roles-panel td:is(.col-name,.col-email){grid-column:1/-1}
+ .tenant-shell.navigation-design .users-roles-panel td.row-actions{display:block!important;grid-column:1/-1;justify-self:end}
+ .tenant-shell.navigation-design .users-roles-panel .users-roles-actions{flex-wrap:wrap;justify-content:end}
+ .tenant-shell.navigation-design .users-roles-panel .users-roles-actions button{min-width:44px;min-height:44px}
+ .tenant-shell.navigation-design .users-roles-panel .users-roles-mobile-label{display:block;margin:0 0 2px;color:#655d74;font-size:.72rem;font-weight:650}
+ .tenant-shell.navigation-design .users-roles-panel .col-role .text-button{white-space:normal;text-align:start;overflow-wrap:anywhere;min-height:44px}
+ .tenant-shell.navigation-design .users-roles-panel :is(.shared-pagination,.shared-pagination>div){flex-wrap:wrap;min-width:0}
+ .tenant-shell.navigation-design .profile-page .profile-page-photo-actions .profile-photo-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .profile-photo-buttons .btn{min-width:0;margin:0!important;width:100%;min-height:44px!important;font-size:.75rem!important;padding:5px 6px!important;gap:5px;white-space:normal;text-align:center}
+ .tenant-shell.navigation-design .profile-page .profile-photo-buttons .btn svg{width:15px;height:15px;flex:0 0 auto}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-email-copy){position:relative;align-items:center}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus):has(+ .profile-contact-email-copy){position:absolute;inline-size:1px!important;block-size:1px!important;min-height:0!important;min-width:0;padding:0!important;clip-path:inset(50%)}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{display:block;flex:1 1 0;min-width:0;overflow-wrap:anywhere;white-space:normal;padding-block:8px;font-size:.875rem;color:#475569;line-height:1.35;cursor:text}
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-email-copy) .profile-contact-icons{flex:0 0 auto}
+ .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-email-copy) .profile-contact-icon-button{min-width:44px;min-height:44px}
+}
