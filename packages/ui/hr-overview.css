@@ -323,6 +323,7 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 }
 @media(max-width:660px) {
  .an-dashboard-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .analytics-overview .an-page-tools {flex-wrap:nowrap;gap:6px}
  .an-page-clock-weather .clock-weather-compact {min-height:54px;padding:6px 10px;gap:8px;max-width:100%}
  .an-page-clock-weather .workspace-weather {padding-inline-start:8px}
  .an-page-clock-weather .weather-value svg {width:15px;height:15px}
