@@ -618,7 +618,7 @@ export function Login({scope,mode='login',resetToken='',prefillCompanyCode:_pref
       <button className="otp-confirm" disabled={busy||!twoFactorCode.trim()}>{busy?(localLogin?strings.verifying:'Verifying…'):(localLogin?strings.verifySign:'Verify and sign in')}</button>
      </form>
     </OtpDialog>}
-    {scope==='TENANT'&&mode==='login'&&!employeeApp&&<div className="entry-signup-link"><span>{localLogin?strings.newCompany:'New company?'}</span><Link href="/signup">{localLogin?strings.trial:"Start a 3-day trial"} <ArrowRight size={14}/></Link></div>}
+    {scope==='TENANT'&&mode==='login'&&!employeeApp&&<div className="entry-signup-link"><span>{localLogin?strings.newCompany:'New company?'}</span><Link href="/signup">{localLogin?strings.trial:"Create Account"} <ArrowRight size={14}/></Link></div>}
     {signup&&<div className="entry-signup-link"><span>Already have a workspace?</span><Link href={loginPath}>Sign in <ArrowRight size={14}/></Link></div>}
     {localLogin&&localeOpen==='market'&&<Modal className="hr-login-market-dialog" title={labels[0]} onClose={()=>closePicker('market')}>
      <div className="hr-login-market-content" lang={regional.language} dir={regional.language==='ar'?'rtl':undefined} data-ui-verbatim="true">
