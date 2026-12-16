@@ -219,7 +219,7 @@ html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widg
   width:100%!important;min-width:0!important;max-width:100%!important;min-height:44px!important;border-radius:10px!important;
  }
  .tenant-shell.navigation-design .attendance-v3-table .attendance-employee-search {padding-inline:8px!important}
- .tenant-shell.navigation-design .attendance-v3-table .attendance-employee-search>input {font-size:16px!important}
+ .tenant-shell.navigation-design .attendance-v3-table .attendance-employee-search>input {font-size:16px!important;min-height:44px!important;height:44px!important}
  .tenant-shell.navigation-design .attendance-v3-table .attendance-status-menu {width:100%!important;min-width:0!important;max-width:none!important;grid-column:2}
  .tenant-shell.navigation-design .attendance-v3-table .attendance-status-trigger {font-size:.85rem!important}
  .tenant-shell.navigation-design .attendance-v3-table .attendance-status-trigger>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -231,9 +231,9 @@ html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widg
   width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;
   padding-inline:6px!important;font-size:.84rem!important;border-radius:10px!important;
  }
- .tenant-shell.navigation-design .attendance-v3-table .attendance-today-filter {justify-self:start;min-height:44px!important}
+ .tenant-shell.navigation-design .attendance-v3-table .attendance-today-filter {grid-area:3/1!important;justify-self:start;min-height:44px!important}
  .tenant-shell.navigation-design .attendance-v3-table .export-format-group {
-  grid-column:2;justify-self:end;width:auto!important;gap:4px!important;
+  grid-area:3/2!important;justify-self:end;width:auto!important;gap:4px!important;
  }
  .tenant-shell.navigation-design .attendance-v3-table .export-format-group .export-icon-only {
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;
