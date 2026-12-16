@@ -1,0 +1,97 @@
+/* Premium Lably motion — a final layer after Lably and portal-specific CSS.
+   Entry starts visible and interactive; sequences use duration, not delayed starts. */
+body[data-tcw-theme="lably"] {
+ --lm-ease:cubic-bezier(.22,1,.36,1);
+ --lm-quick:280ms;
+ --lm-page:370ms;
+ --lm-panel:400ms;
+ --lm-selection:#dcebe0;
+}
+@keyframes lably-page-in {
+ from { opacity:.88; translate:0 13px; }
+ to { opacity:1; translate:0 0; }
+}
+@keyframes lably-card-in {
+ from { opacity:.83; translate:0 12px; }
+ to { opacity:1; translate:0 0; }
+}
+@keyframes lably-dialog-in {
+ from { opacity:.86; translate:0 13px; scale:.977; }
+ to { opacity:1; translate:0 0; scale:1; }
+}
+@keyframes lably-sheet-in {
+ from { opacity:.88; translate:0 17px; }
+ to { opacity:1; translate:0 0; }
+}
+@keyframes lably-sidebar-in {
+ from { opacity:.89; translate:-18px 0; }
+ to { opacity:1; translate:0 0; }
+}
+@keyframes lably-tab-selected {
+ from { background-color:#fafcf9; }
+ to { background-color:var(--lm-selection); }
+}
+@media (prefers-reduced-motion:no-preference) {
+ /* Route stages are keyed by page in existing TSX; rerenders do not replay entrance. */
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.page-stage,.employee-page-stage):not(:has(.hr-overview,.studio-overview,.employee-home-hero)) {
+  animation:lably-page-in var(--lm-page) var(--lm-ease) 0s!important;
+ }
+ /* Dashboard headers and cards sequence independently, without withholding any element. */
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.an-page-head,.studio-overview-head,.employee-home-hero) {
+  animation:lably-page-in 320ms var(--lm-ease) 0s!important;
+ }
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.ov-metrics,.studio-metrics,.employee-home-quick) > * {
+  animation:lably-card-in var(--lm-card-time,340ms) var(--lm-ease) 0s!important;
+ }
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.ov-metrics,.studio-metrics,.employee-home-quick)>:nth-child(2) {--lm-card-time:365ms;}
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.ov-metrics,.studio-metrics,.employee-home-quick)>:nth-child(3) {--lm-card-time:392ms;}
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.ov-metrics,.studio-metrics,.employee-home-quick)>:nth-child(n+4) {--lm-card-time:420ms;}
+ html body[data-tcw-theme="lably"] .navigation-design :is(.studio-overview-grid,.an-dashboard-grid,.employee-home-grid) {
+  animation:lably-page-in 410ms var(--lm-ease) 0s!important;
+ }
+ /* The auth layout stays usable while the heading and welcome art settle. */
+ html body[data-tcw-theme="lably"] :is(.auth-welcome,.auth-refresh) :is(.entry-copy,.entry-card>h2) {
+  animation:lably-page-in 350ms var(--lm-ease) 0s!important;
+ }
+ /* Existing close and Escape behavior remains intact; do not animate closing states. */
+ html body[data-tcw-theme="lably"] .navigation-design
+ dialog.modal[open]:not(.qa-closing,.is-closing,[data-state="closed"],[data-state="closing"]) {
+  animation:lably-dialog-in var(--lm-panel) var(--lm-ease) 0s!important;
+ }
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.employee-more-sheet,.workspace-app-drawer,.workspace-nav-drawer) {
+  animation:lably-sheet-in 380ms var(--lm-ease) 0s!important;
+ }
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.notification-popover,.employee-profile-popover,.hr-header-popup) {
+  animation:lably-dialog-in var(--lm-quick) var(--lm-ease) 0s!important;
+ }
+ @media (max-width:950px) {
+  html body[data-tcw-theme="lably"] .navigation-design.app-shell > .sidebar.open {
+   animation:lably-sidebar-in 360ms var(--lm-ease) 0s!important;
+  }
+ }
+ /* Tint animates only selected tabs. No badge/semantic indicator is replaced. */
+ html body[data-tcw-theme="lably"] .navigation-design
+ :is(.lably-primary-nav > a[aria-current=page],.workspace-fab-dock a[aria-current=page],
+     .employee-app-bottom-nav a[aria-current=page],.tabs > [role=tab][aria-selected=true]) {
+  animation:lably-tab-selected 300ms var(--lm-ease) 0s!important;
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ html body[data-tcw-theme="lably"] .navigation-design :is(
+  .page-stage,.employee-page-stage,.an-page-head,.studio-overview-head,.employee-home-hero,
+  .ov-metrics>*,.studio-metrics>*,.employee-home-quick>*,.studio-overview-grid,
+  .an-dashboard-grid,.employee-home-grid,dialog.modal,.employee-more-sheet,.workspace-app-drawer,
+  .workspace-nav-drawer,.notification-popover,.employee-profile-popover,.hr-header-popup,
+  .sidebar.open,.lably-primary-nav>a,.workspace-fab-dock a,.employee-app-bottom-nav a,.tabs>[role=tab]
+ ),html body[data-tcw-theme="lably"] :is(.auth-welcome,.auth-refresh) :is(.entry-copy,.entry-card>h2) {
+  animation:none!important;translate:none!important;scale:none!important;
+ }
+}
