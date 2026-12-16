@@ -166,3 +166,26 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
 @media (forced-colors:active), print {
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.workspace-main,.topbar,.workspace-fab-dock,.page-stage,.panel) {background-image:none!important;backdrop-filter:none!important;animation:none!important}
 }
+
+/* Desktop HR attendance: all filters and export controls share one baseline. */
+@media (min-width:900px){
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell .attendance-v3-table>.toolbar:has(.attendance-employee-search){
+  display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important;padding:12px!important;
+ }
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-search-filters:has(.attendance-employee-search){
+  display:flex!important;flex:1 1 auto;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap;
+ }
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-employee-search{flex:1 1 240px;min-width:66px!important;margin:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-employee-search input{min-width:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-status-menu{flex:0 1 142px;min-width:102px!important;margin:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-compact-dates{display:flex!important;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;margin:0!important;padding:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-compact-dates label{display:flex!important;flex-direction:row!important;align-items:center;white-space:nowrap;width:auto!important;min-width:0;gap:4px;margin:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .attendance-compact-dates input{width:clamp(110px,8.3vw,138px)!important;min-width:0!important;margin:0!important;padding-inline:6px!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell .attendance-v3-table .toolbar
+  :is(.attendance-employee-search,.attendance-status-trigger,.attendance-compact-dates input,.export-icon-only) {min-height:44px!important;height:44px!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .export-format-group{flex:none;display:flex!important;align-items:center;gap:5px;margin:0!important}
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table .export-icon-only{width:44px!important;min-width:44px!important;padding:0!important}
+}
+@media (max-width:768px){
+ .tenant-shell.dashboard-concept-shell .attendance-v3-table>.toolbar:has(.attendance-employee-search)>.export-format-group{grid-column:1/-1!important;justify-self:end!important}
+}
