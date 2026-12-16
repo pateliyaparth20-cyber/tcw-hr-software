@@ -134,8 +134,7 @@ html body[data-tcw-theme="lably"] .navigation-design :is(.sidebar .nav-item.acti
  color:var(--lably-sage)!important;
 }
 html body[data-tcw-theme="lably"] .hr-overview .dashboard-metric>strong {
- justify-self:center!important;align-self:center!important;text-align:center!important;font-family:var(--lably-head)!important;
- font-weight:500!important;margin-inline:0!important;
+ justify-self:center!important;align-self:center!important;text-align:center!important;margin-inline:0!important;
 }
 html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button:not(.is-added),.widget-gallery-footer button:last-child) {
  background:var(--lably-dark)!important;border-color:var(--lably-dark)!important;color:#fff!important;
