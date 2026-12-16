@@ -450,10 +450,9 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  .tenant-shell.navigation-design .users-roles-panel .person-cell{min-height:0!important;gap:8px}
  .tenant-shell.navigation-design .users-roles-panel .person-cell .avatar{width:32px;height:32px}
  .tenant-shell.navigation-design .profile-page .profile-page-photo-actions .profile-photo-buttons .btn{white-space:nowrap!important;min-height:44px!important;font-size:.73rem!important;padding:7px 8px!important;gap:4px;max-width:100%}
- .tenant-shell.navigation-design .profile-page .my-profile-form .my-profile-contact:has(.profile-contact-leading-icon){position:relative}
- .tenant-shell.navigation-design .profile-page .my-profile-form .my-profile-contact:has(.profile-contact-leading-icon) .profile-contact-heading{min-height:44px;padding-inline-end:80px;margin-bottom:1px}
- html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon){position:static;align-items:center;gap:7px}
- .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icons{position:absolute;inset-inline-end:0;inset-block-start:0;height:44px;padding:0;gap:2px}
- html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{font-size:.83rem;overflow-wrap:break-word;min-width:0;padding-right:4px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon){position:relative;align-items:center;column-gap:7px;min-height:48px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control input:not(:focus)+.profile-contact-email-copy{font-size:.81rem;overflow-wrap:anywhere;min-width:0;padding-inline-end:2px}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icons{position:static;align-self:stretch;justify-content:flex-end;gap:1px;padding-inline:0 2px}
+ .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icon-button{width:44px;min-width:44px;min-height:44px;align-self:center}
  .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-heading>label{font-weight:550}
 }
