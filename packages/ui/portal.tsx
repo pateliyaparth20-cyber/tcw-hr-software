@@ -41,6 +41,7 @@ const icons:Record<string,any>={'field-work':Briefcase,dashboard:LayoutDashboard
 
 const PerformanceDashboard=dynamic(()=>import('./performance').then(mod=>mod.PerformanceDashboard),{loading:()=> <Loading/>});
 const ModulePage=dynamic(()=>import('./modules').then(mod=>mod.ModulePage),{loading:()=> <Loading/>});
+const ShiftManagement=dynamic(()=>import('./shift-management').then(mod=>mod.ShiftManagement),{loading:()=> <Loading/>});
 const Organization=dynamic(()=>import('./modules').then(mod=>mod.Organization),{loading:()=> <Loading/>});
 const Recruitment=dynamic(()=>import('./modules').then(mod=>mod.Recruitment),{loading:()=> <Loading/>});
 const LeavePage=dynamic(()=>import('./modules').then(mod=>mod.LeavePage),{loading:()=> <Loading/>});
@@ -243,6 +244,7 @@ function Shell({page}:{page:string}){
  else if(page==='goals')content=<PerformanceDashboard/>;
  else if(page==='leave')content=<LeavePage/>;
  else if(page==='attendance')content=<AttendancePage/>;
+ else if(page==='shifts'&&session.user.scope==='TENANT')content=can('shifts')?<ShiftManagement/>:<Empty title="Access restricted"/>;
  else if(page==='devices')content=<DeviceManagement/>;
  else if(page==='payroll')content=<PayrollPage/>;
  else if(page==='calendar')content=<CalendarPage/>;
