@@ -1,18 +1,18 @@
 /* Lably polish layer: load after Lably and portal-specific styles.
    No entrance sequencing, filters or continuous decorative motion. */
 body[data-tcw-theme="lably"] {
- --lp-card-depth:0 1px 2px rgb(24 50 33/.055),0 6px 18px -13px rgb(24 50 33/.24);
- --lp-raised-depth:0 2px 5px rgb(24 50 33/.07),0 12px 28px -15px rgb(24 50 33/.3);
- --lp-dialog-depth:0 6px 16px rgb(16 40 25/.11),0 28px 70px -24px rgb(16 40 25/.32);
- --lp-border-interactive:#9cb7a0;
- --lp-canvas-wash:linear-gradient(157deg,#f8faf6 0%,var(--lably-page,#f2f5f0) 58%,#edf3eb 100%);
+ --lp-card-depth:0 1px 2px rgb(38 23 68/.055),0 6px 18px -13px rgb(38 23 68/.24);
+ --lp-raised-depth:0 2px 5px rgb(38 23 68/.07),0 12px 28px -15px rgb(38 23 68/.3);
+ --lp-dialog-depth:0 6px 16px rgb(33 19 59/.11),0 28px 70px -24px rgb(33 19 59/.32);
+ --lp-border-interactive:#b6a4d9;
+ --lp-canvas-wash:linear-gradient(157deg,#faf8fc 0%,var(--lably-page,#f3f1f8) 58%,#eee8f6 100%);
  --lp-ease:cubic-bezier(.2,.75,.3,1);
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(.workspace-main,.employee-app-main) {
  background:var(--lp-canvas-wash)!important;
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(.topbar,.employee-app-header) {
- background:linear-gradient(180deg,#fff,#f8faf7)!important;
+ background:linear-gradient(180deg,#fff,#faf8fc)!important;
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(.page-stage,.employee-page-stage) :is(
  .panel,.ov-panel,.record-card,.dashboard-metric,.studio-panel,.studio-metric,
@@ -28,13 +28,13 @@ html body[data-tcw-theme="lably"] .navigation-design :is(dialog.modal[open],.not
  box-shadow:var(--lp-dialog-depth)!important;
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(.workspace-fab-dock,.employee-app-bottom-nav) {
- box-shadow:0 -4px 20px -13px rgb(24 50 33/.26)!important;
+ box-shadow:0 -4px 20px -13px rgb(38 23 68/.26)!important;
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(.table-scroll,.table-card,.data-table-wrap) tbody
- tr:hover> :is(td,th) {background-color:#f3f7f2!important;}
+ tr:hover> :is(td,th) {background-color:#f5f1fa!important;}
 /* Keyboard indicators never rely on elevation or movement. Preserve invalid and dangerous states. */
 html body[data-tcw-theme="lably"] .navigation-design :is(a,button,[tabindex]):focus-visible {
- outline-color:#326846!important;
+ outline-color:#6739c6!important;
 }
 html body[data-tcw-theme="lably"] .navigation-design :is(input,select,textarea)[aria-invalid="true"]:focus-visible {
  outline-color:var(--lably-danger,#a42b34)!important;

@@ -5,7 +5,7 @@ body[data-tcw-theme="lably"] {
  --lm-quick:280ms;
  --lm-page:370ms;
  --lm-panel:400ms;
- --lm-selection:#dcebe0;
+ --lm-selection:#ede4f9;
 }
 @keyframes lably-page-in {
  from { opacity:.88; translate:0 13px; }
@@ -28,7 +28,7 @@ body[data-tcw-theme="lably"] {
  to { opacity:1; translate:0 0; }
 }
 @keyframes lably-tab-selected {
- from { background-color:#fafcf9; }
+ from { background-color:#fcfafe; }
  to { background-color:var(--lm-selection); }
 }
 @media (prefers-reduced-motion:no-preference) {
