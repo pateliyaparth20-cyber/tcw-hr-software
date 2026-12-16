@@ -397,3 +397,14 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
   block-size:auto!important;
  }
 }
+
+/* On phones, center Export in the space to the right of Clock + Weather. */
+@media (max-width:660px) {
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools:has(>.an-page-clock-weather):has(>.an-actions>.an-export) {
+  display:grid;
+  grid-template-columns:minmax(0,max-content) minmax(max-content,1fr);
+ }
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-tools:has(>.an-page-clock-weather)>.an-actions {
+  justify-self:center;
+ }
+}
