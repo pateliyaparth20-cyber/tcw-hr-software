@@ -82,6 +82,7 @@ export function ProfileContactField({channel,value,verified,onVerified}:{channel
     else setPhone(current=>({...current,local:input.replace(/[^0-9]/g,'')}));
     setError('');
    }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(canVerify&&!open)start()}}}/>
+   {email&&presentValue&&<span className="profile-contact-email-copy" aria-hidden="true" onClick={focusContact}>{presentValue}</span>}
    <div className="profile-contact-icons">
     <span id={inputId+'-status'} className="sr-only" aria-live="polite">{statusText}</span>
     {canVerify?<button type="button" className="profile-contact-icon-button profile-contact-alert-button" data-state={status} aria-label={verifyAction} title={`Unverified · ${verifyAction}`} disabled={open} onClick={start}><CircleAlert size={18} aria-hidden="true"/></button>:
