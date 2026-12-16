@@ -154,3 +154,23 @@ html body .auth-welcome.entry-platform .entry-badge {background:var(--studio-tin
 @media(prefers-reduced-motion:no-preference) {
  .platform-studio :is(.studio-metric,.studio-inline-link,.studio-finder-list a) {transition:background-color 145ms ease,border-color 145ms ease,color 145ms ease}
 }
+
+/* The platform login also loads its standalone auth styles after the shell. */
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform .entry-submit:not(.danger,.success,.warning) {
+ background-color:var(--studio-charcoal)!important;background-image:none!important;
+ border-color:var(--studio-charcoal)!important;border-radius:999px!important;color:#fff!important;
+ box-shadow:none!important;animation:none!important;filter:none!important;
+}
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform .entry-submit:not(:disabled):hover {
+ background-color:var(--studio-accent-hover)!important;box-shadow:none!important;filter:none!important;
+}
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform :is(.entry-forgot-link,.entry-field-control>svg,.entry-password-control>svg,.entry-password-control button) {
+ color:var(--studio-accent)!important;
+}
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform :is(.entry-remember,.entry-mobile-brand small) {color:var(--studio-muted)!important}
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform :is(.entry-field-control,.entry-password-control) {
+ border-color:var(--studio-line);
+}
+html body[data-tcw-theme="lably"] .auth-welcome.entry-platform :is(.entry-field-control,.entry-password-control):focus-within:not(:has([aria-invalid=true])) {
+ border-color:var(--studio-accent)!important;box-shadow:none!important;
+}
