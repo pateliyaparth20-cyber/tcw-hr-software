@@ -10,8 +10,7 @@ html body .company-profile-v2-banner {
 }
 .company-profile-v2-banner > div { min-width: 0; }
 .company-profile-v2-banner :is(h2, p, strong) { overflow-wrap: anywhere; }
-html body .company-profile-v2-code { min-width: 140px; text-align: left; gap: 4px; background: #ffffff80; border: 1px solid #fff; }
-html body .company-profile-v2-code span { color: #53337c; }
+html body .company-profile-v2-status { justify-self: end; }
 html body .company-profile-v2-panel.company-profile-v2-form-only {
   width: 100%; max-width: none; padding: 24px !important; background: #faf8fd !important;
   overflow: visible; transform: none;
@@ -46,7 +45,7 @@ html body .company-payments-link { margin-top: 20px; padding: 24px; }
 }
 @media (max-width: 760px) {
   html body .company-profile-v2-banner { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; padding: 18px; }
-  html body .company-profile-v2-code { grid-column: 1 / -1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  html body .company-profile-v2-status { grid-column: 2; justify-self: start; }
   html body .company-profile-v2-panel.company-profile-v2-form-only { padding: 16px !important; }
   .company-profile-form .record-form-fields { gap: 16px; }
   .company-profile-form .record-form-section { padding: 16px; }
