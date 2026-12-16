@@ -349,11 +349,14 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
   font-size:clamp(1.5rem,5.8vw,1.75rem)!important;
  }
  .analytics-overview .an-page-intro p {margin-block-start:4px;font-size:.875rem}
- .analytics-overview .an-page-tools {width:100%;margin:0;justify-content:space-between;gap:8px}
- .analytics-overview .an-page-tools:not(:has(.an-page-clock-weather)) {justify-content:flex-end}
- .analytics-overview .an-page-tools:has(.an-export)>.an-page-clock-weather {flex:1}
- .an-page-clock-weather .clock-weather-compact {border-radius:12px}
- .analytics-overview .an-page-tools:has(.an-export) .clock-weather-compact {max-width:100%}
+ .analytics-overview .an-page-tools {width:100%;margin:0;justify-content:flex-end;gap:8px}
+ .analytics-overview .an-page-tools>.an-page-clock-weather {flex:0 1 auto}
+ .analytics-overview .an-page-clock-weather .clock-weather-compact {
+  min-height:44px;max-width:min(100%,214px);padding:4px 8px;gap:7px;border-radius:12px;
+ }
+ .analytics-overview .an-page-clock-weather :is(.workspace-clock,.workspace-weather) {gap:1px}
+ .analytics-overview .an-page-clock-weather .workspace-weather {padding-inline-start:7px}
+ .analytics-overview .an-page-clock-weather .workspace-weather span {max-width:none}
  .analytics-overview .an-page-tools .an-export {border-radius:12px;min-block-size:44px}
  .analytics-overview .dashboard-metrics {gap:10px;margin-block-end:14px}
  .analytics-overview .dashboard-metrics>.dashboard-metric {min-block-size:96px;padding:10px}
