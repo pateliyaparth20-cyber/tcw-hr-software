@@ -333,3 +333,32 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 }
 /* The Dashboard’s notification bell shares the top row even on compact phones. */
 .tenant-shell.navigation-design .topbar.dashboard-controls-header .header-right .notification-button {display:inline-flex}
+
+/* Phone Dashboard: keep the existing controls and give the cards and chart more room. */
+@media (max-width:660px) {
+ .topbar.dashboard-controls-header>.hr-dashboard-header-slot {justify-self:stretch}
+ .an-dashboard-controls .an-period,
+ .an-dashboard-controls .an-actions>button {min-block-size:44px;border-radius:12px}
+ .an-dashboard-controls .an-period span {font-size:.72rem}
+ html body[data-tcw-theme="lably"] .navigation-design .hr-overview.analytics-overview .an-page-head {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+  padding:10px 0 0!important;margin-block-end:14px;border:0;
+ }
+ html body[data-tcw-theme="lably"] .page-stage .hr-overview.analytics-overview .an-page-intro>h1 {
+  font-family:var(--lably-body,system-ui)!important;font-weight:750!important;
+  font-size:clamp(1.5rem,5.8vw,1.75rem)!important;
+ }
+ .analytics-overview .an-page-intro p {margin-block-start:4px;font-size:.875rem}
+ .analytics-overview .an-page-tools {width:100%;margin:0;justify-content:space-between;gap:8px}
+ .analytics-overview .an-page-tools:not(:has(.an-page-clock-weather)) {justify-content:flex-end}
+ .an-page-clock-weather .clock-weather-compact {border-radius:12px}
+ .analytics-overview .an-page-tools .an-export {border-radius:12px;min-block-size:44px}
+ .analytics-overview .dashboard-metrics {gap:10px;margin-block-end:14px}
+ .analytics-overview .dashboard-metrics>.dashboard-metric {min-block-size:96px;padding:10px}
+ .analytics-overview .dashboard-metrics>.dashboard-metric>div>span {line-height:1.25}
+ .analytics-overview .an-trend-top {min-height:0}
+ .analytics-overview .an-trend-top>.an-line-chart svg {min-height:0}
+ .analytics-overview .an-card-head>span {color:#655b76;font-size:.7rem}
+ .analytics-overview .an-trend-stat>a {color:var(--workspace-accent,#6739c6);font-size:.72rem;padding-block:8px}
+ .analytics-overview {padding-block-end:calc(52px + env(safe-area-inset-bottom))}
+}
