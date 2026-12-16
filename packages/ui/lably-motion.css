@@ -222,24 +222,26 @@ html body .auth-refresh.entry-signup .entry-form .signup-contact-control>input {
 }
 html body .auth-refresh.entry-signup .entry-card>h2 {text-wrap:balance}
 
-/* Locale selectors sit together in the Login footer. */
-html body .auth-welcome .hr-login-market-footer{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:24px 0 0;padding:6px 8px;border-radius:14px;background:#231934;color:#fff}
-html body .auth-welcome .hr-login-market-footer>button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:6px 9px;border:0;border-radius:9px;color:#fff;background:transparent;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;text-align:start}
-html body .auth-welcome .hr-login-market-footer>button>svg{flex:none}
-html body .auth-welcome .hr-login-market-footer>button:hover,html body .auth-welcome .hr-login-market-footer>button[aria-expanded=true]{background:#44335f}
-html body .auth-welcome .hr-login-market-footer>button[aria-expanded=true]>svg{rotate:180deg}
-html body .auth-welcome .hr-login-market-footer+nav.entry-legal{margin-top:14px}
-.hr-login-market-dialog.modal{width:min(1160px,calc(100vw - 28px));max-width:none;max-height:min(80dvh,700px);margin:auto auto 14px;border-radius:19px}
+/* Text-only locale selectors in the top-left of the Login page. */
+html body .auth-welcome:has(.hr-login-market-top){position:relative}
+html body .auth-welcome .hr-login-market-top{position:absolute;z-index:12;top:calc(10px + env(safe-area-inset-top,0px));left:calc(20px + env(safe-area-inset-left,0px));max-width:calc(100% - 40px);display:flex;align-items:center;gap:16px;direction:ltr}
+html body .auth-welcome .hr-login-market-top>button{display:inline-flex;align-items:center;gap:5px;min-width:0;min-height:44px;padding:0;border:0;background:transparent;color:#3c245f;font:inherit;font-size:.85rem;font-weight:660;cursor:pointer;text-align:start;white-space:nowrap}
+html body .auth-welcome .hr-login-market-top>button:first-child>span{max-width:min(43vw,330px);min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body .auth-welcome .hr-login-market-top>button>svg{flex:none}
+html body .auth-welcome .hr-login-market-top>button:hover,html body .auth-welcome .hr-login-market-top>button[aria-expanded=true]{text-decoration:underline;text-underline-offset:.25em}
+html body .auth-welcome .hr-login-market-top>button[aria-expanded=true]>svg{rotate:180deg}
+html body .auth-welcome dialog.hr-login-market-dialog.modal{position:fixed;inset:calc(58px + env(safe-area-inset-top,0px)) auto auto calc(20px + env(safe-area-inset-left,0px));margin:0;width:min(1260px,calc(100vw - 40px));max-width:none;max-height:min(calc(100dvh - 78px),660px);border-radius:15px;overflow:hidden}
+html body .auth-welcome dialog.hr-login-market-dialog.modal::backdrop{background:#241a301a;-webkit-backdrop-filter:none;backdrop-filter:none}
 .hr-login-market-content{padding:2px 1px;color:#201732}
 .hr-login-market-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .hr-login-market-tools>input{flex:2 1 13rem}
 .hr-login-market-tools>label{display:grid;gap:4px;flex:1 1 10rem;font-size:.8rem;font-weight:650}
 .hr-login-market-tools :is(input,select),.hr-login-currency-panel>input{min-height:43px;width:100%;min-width:0;padding:8px 10px;border:1px solid #dfd7e9;border-radius:10px;background:#fff;color:#2e2141;font:inherit;font-size:.92rem}
-.hr-login-market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 15px}
+.hr-login-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 15px}
 .hr-login-market-grid button,.hr-login-currency-list button{background:#fff;color:#342449;border:0;border-radius:8px;font:inherit;font-size:.88rem;line-height:1.35;cursor:pointer;min-height:40px;padding:7px 9px;text-align:start}
 .hr-login-market-grid button:hover,.hr-login-market-grid button[aria-pressed=true],.hr-login-currency-list button:hover,.hr-login-currency-list button[aria-pressed=true]{background:#eee4fa;color:#512998}
-.hr-login-market-footer :focus-visible,.hr-login-market-dialog :focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
-.hr-login-currency-panel{position:absolute;z-index:15;inset-inline-end:0;bottom:calc(100% + 8px);width:min(280px,100%);padding:12px;border-radius:13px;background:#fff;color:#342449;box-shadow:0 12px 30px #31135735;border:1px solid #e5ddef}
+.hr-login-market-top :focus-visible,.hr-login-market-dialog :focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+.hr-login-currency-panel{position:absolute;z-index:15;left:0;top:calc(100% + 5px);width:min(280px,calc(100vw - 40px));padding:12px;border-radius:13px;background:#fff;color:#342449;box-shadow:0 12px 30px #31135735;border:1px solid #e5ddef}
 .hr-login-currency-panel[hidden]{display:none}
 .hr-login-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .hr-login-picker-head button{background:transparent;border:0;cursor:pointer;padding:5px;display:grid;place-items:center;color:#513b69}
@@ -248,8 +250,14 @@ html body .auth-welcome .hr-login-market-footer+nav.entry-legal{margin-top:14px}
 .hr-login-currency-list small{color:#635471;text-align:end}
 .hr-login-currency-panel p{font-size:.72rem;line-height:1.4;color:#665774;margin:8px 1px 0}
 html body .auth-welcome[dir=rtl] .entry-main :is(input[type=email],input[type=password],input[name=twoFactorCode]){direction:ltr;text-align:right}
+@media(max-width:800px){
+ html body .auth-welcome:has(.hr-login-market-top) .entry-side{padding-top:calc(58px + env(safe-area-inset-top,0px))}
+ html body .auth-welcome .hr-login-market-top>button{color:#fff}
+ html body .auth-welcome .hr-login-market-top>button:focus-visible{outline-color:#fff}
+}
+@media(max-width:1090px){.hr-login-market-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.hr-login-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-login-market-tools :is(input,select),.hr-login-currency-panel>input{font-size:16px}}
-@media(max-width:400px){.hr-login-market-grid{grid-template-columns:1fr}.hr-login-market-footer>button{min-height:44px}}
+@media(max-width:400px){.hr-login-market-grid{grid-template-columns:1fr}.hr-login-market-top{gap:12px}}
  
 /* The HR locale preference is also reachable without signing out. */
 .tenant-shell.navigation-design .sidebar-bottom .hr-workspace-language {border:0;background:transparent;cursor:pointer;font:inherit;text-align:start}
