@@ -123,8 +123,8 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
   :is(.topbar,.workspace-fab-dock,.hr-header-popup,.employee-profile-popover,.notification-popover) {
   background:rgba(253,251,255,.86)!important;
-  -webkit-backdrop-filter:blur(12px) saturate(1.12);
-  backdrop-filter:blur(12px) saturate(1.12);
+  -webkit-backdrop-filter:blur(12px) saturate(1.12)!important;
+  backdrop-filter:blur(12px) saturate(1.12)!important;
  }
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design dialog.modal::backdrop {
   background:rgba(32,24,49,.3);
