@@ -103,17 +103,17 @@ body[data-tcw-theme="lably"] {
  --hr-glass-surface:linear-gradient(142deg,rgba(255,255,255,.97) 12%,rgba(250,247,255,.84) 100%);
  --hr-glass-ease:cubic-bezier(.2,.78,.24,1);
 }
-html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .main-shell {
+html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .workspace-main {
  background:
   radial-gradient(ellipse 78% 24rem at 10% 0%,rgba(205,184,250,.29),transparent 72%),
   radial-gradient(ellipse 66% 26rem at 100% 17rem,rgba(212,215,251,.28),transparent 72%),
-  linear-gradient(150deg,#faf8fe,#f3effa 60%,#faf8fd);
+  linear-gradient(150deg,#faf8fe,#f3effa 60%,#faf8fd)!important;
 }
 html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
- :where(.panel,.ov-panel,.record-card,.dashboard-metric,.an-section,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.recruit-v3-panel,.stats>.stat):not(.notice) {
- background-color:var(--hr-glass-solid);
- background-image:var(--hr-glass-surface);
- border-color:var(--hr-glass-edge);
+ :where(.panel,.ov-panel,.record-card,.dashboard-metric,.an-section,.timeoff-v3-stat,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.recruit-v3-panel,.stats>.stat):not(.notice,.users-roles-panel,.studio-billing,.dashboard-ai,.an-assistant) {
+ background-color:var(--hr-glass-solid)!important;
+ background-image:var(--hr-glass-surface)!important;
+ border-color:var(--hr-glass-edge)!important;
 }
 html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
  :is(.topbar,.workspace-fab-dock,.hr-header-popup,.employee-profile-popover,.notification-popover) {
@@ -164,5 +164,5 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage {animation:none!important}
 }
 @media (forced-colors:active), print {
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.main-shell,.topbar,.workspace-fab-dock,.page-stage,.panel) {background-image:none!important;backdrop-filter:none!important;animation:none!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.workspace-main,.topbar,.workspace-fab-dock,.page-stage,.panel) {background-image:none!important;backdrop-filter:none!important;animation:none!important}
 }
