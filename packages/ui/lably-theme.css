@@ -472,3 +472,8 @@ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not(
  .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-leading-icon{display:block;width:16px;height:16px}
  .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-leading-icon) .profile-contact-icons{gap:0;padding-inline:0}
 }
+
+/* Match all HR My Profile field text, including desktop contact values. */
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form :is(input:not([type="checkbox"]):not([type="radio"]),select,.profile-country-trigger){font-size:var(--hr-profile-value-size,.9375rem)!important}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-inline-value) .profile-contact-icons{padding-inline:4px 8px}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .profile-page .my-profile-form .profile-contact-control:has(.profile-contact-inline-value) .profile-contact-status-icon{width:28px}

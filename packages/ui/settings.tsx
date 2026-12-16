@@ -122,8 +122,8 @@ export function MyProfilePage(){
      <section className="profile-form-section" aria-labelledby="profile-contact-heading"><header><h3 id="profile-contact-heading">Contact verification</h3></header>
      <div className="platform-profile-fields">
       {!session.proxy?<>
-       <ProfileContactField channel="email" value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified.')}}/>
-       <ProfileContactField channel="whatsapp" mobileLabel="Mobile Number" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified.')}}/>
+       <ProfileContactField channel="email" hideEditButton value={String(user.email??'')} verified={user.emailVerified===true} onVerified={()=>{void profile.refetch();notify('Email verified.')}}/>
+       <ProfileContactField channel="whatsapp" hideEditButton mobileLabel="Mobile Number" value={String(user.registeredMobile??'')} verified={!!user.registeredMobile} onVerified={()=>{void profile.refetch();notify('Mobile number verified.')}}/>
       </>:<label><span>Email address</span><div className="profile-field-control readonly"><Mail size={19}/><input value={user.email??''} readOnly/></div></label>}
      </div></section>
      <section className="profile-form-section" aria-labelledby="profile-account-heading"><header><h3 id="profile-account-heading">Account details</h3></header>

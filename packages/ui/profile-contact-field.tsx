@@ -8,7 +8,7 @@ import {OtpCode,OtpDialog,OtpDeliveryStatus,maskedOtpContact} from './otp-verifi
 
 type ProfileContactChannel='email'|'whatsapp';
 
-export function ProfileContactField({channel,value,verified,onVerified,mobileLabel}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void;mobileLabel?:string}){
+export function ProfileContactField({channel,value,verified,onVerified,mobileLabel,hideEditButton=false}:{channel:ProfileContactChannel;value:string;verified:boolean;onVerified:()=>void;mobileLabel?:string;hideEditButton?:boolean}){
  const {session}=useApp();
  const email=channel==='email';
  const label=email?'Email address':(mobileLabel??'WhatsApp mobile number');
@@ -73,7 +73,7 @@ export function ProfileContactField({channel,value,verified,onVerified,mobileLab
   <div className="profile-contact-heading">
    <label htmlFor={inputId}>{label}</label>
   </div>
-  <div className="profile-field-control profile-contact-control">
+  <div className={'profile-field-control profile-contact-control'+(hideEditButton?' profile-contact-inline-value-row':'')}>
    {email?<Mail className="profile-contact-leading-icon" size={18} aria-hidden="true"/>:<ProfileCountryCode phone={phone} disabled={open} onSelect={(country,dial)=>{setPhone(current=>({...current,country,dial}));setError('');requestAnimationFrame(()=>inputRef.current?.focus())}}/>}
    <input ref={inputRef} id={inputId} aria-invalid={inlineError||undefined} aria-describedby={inputId+'-status'+(inlineError?' '+inputId+'-error':'')} type={email?'text':'tel'} inputMode={email?'email':'tel'} autoComplete={email?'email':'tel-national'} maxLength={email?200:30} value={presentValue} readOnly={open} placeholder={email?'name@example.com':'Mobile number'} onChange={event=>{
     const input=event.target.value;
@@ -83,11 +83,11 @@ export function ProfileContactField({channel,value,verified,onVerified,mobileLab
     setError('');
    }} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(canVerify&&!open)start()}}}/>
    {email&&presentValue&&<span className="profile-contact-email-copy" aria-hidden="true" onClick={focusContact}>{presentValue.split('@')[0]}{presentValue.includes('@')&&<><wbr/>{presentValue.slice(presentValue.indexOf('@'))}</>}</span>}
-   <div className="profile-contact-icons">
+   <div className={'profile-contact-icons'+(hideEditButton?' profile-contact-inline-value':'')}>
     <span id={inputId+'-status'} className="sr-only" aria-live="polite">{statusText}</span>
     {canVerify?<button type="button" className="profile-contact-icon-button profile-contact-alert-button" data-state={status} aria-label={verifyAction} title={`Unverified · ${verifyAction}`} disabled={open} onClick={start}><CircleAlert size={18} aria-hidden="true"/></button>:
      <span className="profile-contact-status-icon" data-state={status} title={statusText}><StatusIcon size={17} aria-hidden="true"/></span>}
-    <button type="button" className="profile-contact-icon-button" aria-label={changeAction} title={changeAction} disabled={open} onClick={focusContact}><Pencil size={17} aria-hidden="true"/></button>
+    {!hideEditButton&&<button type="button" className="profile-contact-icon-button" aria-label={changeAction} title={changeAction} disabled={open} onClick={focusContact}><Pencil size={17} aria-hidden="true"/></button>}
    </div>
   </div>
   {inlineError&&<p id={inputId+'-error'} className="verification-error" role="alert">{error}</p>}
