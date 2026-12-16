@@ -366,3 +366,59 @@ html body[data-tcw-theme="lably"] :is(.widget-gallery-copy button.is-added,.widg
  .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-email-copy) .profile-contact-icons{flex:0 0 auto}
  .tenant-shell.navigation-design .profile-page .profile-contact-control:has(.profile-contact-email-copy) .profile-contact-icon-button{min-width:44px;min-height:44px}
 }
+
+/* HR text hierarchy and narrow-screen layout */
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design {--hr-copy:#514b60;--hr-ink:#241b37}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(h1,h2,h3,h4){color:var(--hr-ink);overflow-wrap:normal!important;word-break:normal!important}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(p.form-help,small.form-help,.subtle-note,.field-footnote,.payment-provider-switch){color:var(--hr-copy);font-weight:400!important;line-height:1.5}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(.field>span,.wf-panel>label,.field-settings label,.device-v3-field>span){font-weight:500!important}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-weight:400!important}
+.hr-mobile-cell-label,.hr-mobile-empty-table{display:none}
+@media screen and (max-width:767px){
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .payroll-workspace .payroll-workspace-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible!important;gap:5px 8px;padding:8px;align-items:stretch}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .payroll-workspace-nav>button{min-width:0;width:100%;height:auto;min-height:44px;justify-content:flex-start;white-space:normal;text-align:left;padding:5px 6px;gap:5px;font-size:.75rem!important;line-height:1.2}
+ .tenant-shell .payroll-workspace-nav>button>svg{flex:0 0 14px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .payment-header{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:8px;align-items:center;padding:14px}
+ .tenant-shell .payment-header>:is(.payment-security,.btn){grid-column:2;justify-self:start;max-width:100%;margin:0!important;white-space:normal!important}
+ .tenant-shell .payment-header .payment-eyebrow{font-size:.65rem;letter-spacing:.07em}
+ .tenant-shell .payment-header :is(h2,h3){font-size:1.05rem!important;line-height:1.25;margin-bottom:0}
+ .tenant-shell .payment-header-icon{width:36px;height:36px}
+ .tenant-shell .payroll-bank-statement{padding:14px;gap:12px}
+ .tenant-shell .bank-statement-file input[type=file]{display:block;max-width:100%;padding:7px!important;font-size:.79rem!important}
+ .tenant-shell .bank-statement-file input::file-selector-button{border:0;border-radius:8px;background:#efe7fa;color:#4f2689;padding:8px 9px;margin-inline-end:8px;font:inherit;font-weight:600;cursor:pointer}
+ .tenant-shell .bank-statement-actions .btn{flex:1 1 118px;white-space:normal;line-height:1.2;font-size:.8rem}
+ .tenant-shell .hr-reconciliation-register>.toolbar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:9px;padding:12px}
+ .tenant-shell .hr-reconciliation-register>.toolbar>.field{flex:1 1 126px;margin:0;min-width:0}
+ .tenant-shell .hr-reconciliation-register>.toolbar>.btn{flex:1 1 140px;max-width:100%;white-space:normal;text-align:center}
+ .tenant-shell .payroll-setup-view :is(.wf-panel,.payroll-setup-header){padding:14px;min-width:0}
+ .tenant-shell .payroll-setup-view .wf-heading{gap:8px;margin-bottom:10px}
+ .tenant-shell .payroll-setup-view .wf-heading .btn{width:auto;max-width:100%;min-height:44px}
+ .tenant-shell .payroll-setup-view .wf-actions{justify-content:flex-start;margin-block:10px}
+ .tenant-shell .payroll-setup-view .wf-actions .btn{min-height:44px;white-space:normal}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .hr-responsive-table{min-width:0!important;width:100%;display:block;border:0!important;box-shadow:none;overflow:visible}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .hr-responsive-table thead{display:none!important}
+ .tenant-shell .hr-responsive-table tbody{display:grid;gap:8px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .hr-responsive-table tbody>tr:not(.table-page-hidden){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;padding:12px;margin:0;border:1px solid #e8e1ef;border-radius:12px;background:#fff}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .hr-responsive-table tbody td{display:block!important;min-width:0;border:0;padding:0!important;text-align:start!important;white-space:normal!important;overflow-wrap:anywhere}
+ .tenant-shell .hr-responsive-table :is(.col-name,.col-employeeName,.col-actions){grid-column:1/-1}
+ .tenant-shell .hr-responsive-table .col-actions>.btn{white-space:normal}
+ .tenant-shell .hr-mobile-cell-label{display:block;margin-bottom:2px;color:#60566e;font-size:.68rem;font-weight:550}
+ .tenant-shell .hr-responsive-table:has(tbody:empty){display:none!important}
+ .tenant-shell .hr-responsive-table:has(tbody:empty)+.hr-mobile-empty-table{display:block;margin:0;border:1px solid #e8e1ef;background:#faf8fc;border-radius:10px;padding:11px;color:var(--hr-copy);font-size:.84rem}
+ .tenant-shell .device-v3-list-panel .device-v3-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-block:6px}
+ .tenant-shell .device-v3-list-panel .device-v3-tabs>button{display:flex!important;gap:5px;min-width:0;min-height:44px;justify-content:center;padding:5px;font-size:.76rem}
+ .tenant-shell .device-v3-list-panel .dw-filters>select{width:100%;min-width:0;padding-inline:8px 22px!important;font-size:.78rem!important}
+ .tenant-shell .device-v3-list-panel .device-v3-search{margin-block:6px;padding-inline:8px;gap:6px}
+ .tenant-shell .device-v3-list-panel :is(.empty,.dt-pager),.tenant-shell .recruit-v3-panel .empty,.tenant-shell .hr-training-panel .empty{padding:18px 12px!important;min-height:0}
+ .tenant-shell .field-settings .field-consent{align-items:start;line-height:1.35}
+ .tenant-shell .field-settings .field-employee-picker{max-width:100%;overflow-wrap:anywhere}
+ .tenant-shell .field-settings .hr-field-picker-empty{margin:0;padding:10px;color:var(--hr-copy);font-size:.83rem;font-weight:400}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .recruit-v3-section-head{display:flex!important;flex-direction:column;align-items:flex-start;gap:5px}
+ html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .recruit-v3-section-head>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 8px;width:100%;min-width:0}
+ .tenant-shell .recruit-v3-section-head>small{font-size:.78rem;color:var(--hr-copy);font-weight:400}
+ .tenant-shell .recruit-v3-table-wrap:has(tbody:empty){display:none}
+ .tenant-shell .recruit-v3-jobs .hr-jobs-empty{margin:0;padding:12px 0;color:var(--hr-copy);font-size:.83rem}
+ .tenant-shell .hr-training-panel>.toolbar{padding:12px!important;gap:8px!important}
+ .tenant-shell .hr-training-panel .compact-search,.tenant-shell .hr-training-panel .module-status-filter{width:100%;min-width:0}
+ .tenant-shell .hr-training-panel .toolbar-actions{width:100%}
+}

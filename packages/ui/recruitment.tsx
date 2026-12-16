@@ -166,7 +166,7 @@ export function RecruitmentDashboard(){
   <div className="recruit-v3-main-grid">
    <main className="recruit-v3-left">
     <section className="recruit-v3-panel recruit-v3-pipeline-panel">
-     <div className="recruit-v3-section-head"><div><h2>Hiring Pipeline</h2><span>{filtered.length} candidates</span></div><small>Drag a candidate to any stage to update it instantly.</small></div>
+     <div className="recruit-v3-section-head"><div><h2>Hiring Pipeline</h2><span>{filtered.length} candidates</span></div>{filtered.length>0&&<small>Drag a candidate to update their stage.</small>}</div>
      {!candidates.length?<Empty title="No candidates yet" description="Add your first candidate to start the hiring pipeline." action={canCreate?<button className="btn primary small" onClick={()=>setCandidateEdit(null)}>Add Candidate</button>:undefined}/>:<div className="recruit-v3-board">
       {PIPELINE.filter(stage=>!stageFilter||stage.key===stageFilter).map(stage=>{
        const rows=filtered.filter(row=>stage.accepts.includes(String(row.stage) as never));
@@ -196,7 +196,7 @@ export function RecruitmentDashboard(){
     <div className="recruit-v3-bottom-grid">
      <section className="recruit-v3-panel recruit-v3-jobs">
       <div className="recruit-v3-section-head"><div><h2>Open Positions</h2><span>{openJobs.length} active</span></div>{canCreate&&<button className="text-button" onClick={()=>setJobEdit(null)}>Create job <Plus size={14}/></button>}</div>
-      <div className="recruit-v3-table-wrap"><table><thead><tr><th>Job Title</th><th>Department</th><th>Location</th><th>Applicants</th><th>Status</th><th>Posted</th></tr></thead><tbody>{jobs.slice(0,6).map(job=><tr key={job.id} onClick={()=>setJobFilter(String(job.id))}><td><strong>{job.title}</strong></td><td>{departmentById.get(String(job.departmentId))||'—'}</td><td><MapPin size={12}/>{job.location}</td><td>{applicantCount(job.id)}</td><td><Badge value={job.status}/></td><td>{displayDate(job.createdAt)}</td></tr>)}</tbody></table></div>
+      {jobs.length===0&&<p className="hr-jobs-empty">No Positions Yet.</p>}<div className="recruit-v3-table-wrap"><table><thead><tr><th>Job Title</th><th>Department</th><th>Location</th><th>Applicants</th><th>Status</th><th>Posted</th></tr></thead><tbody>{jobs.slice(0,6).map(job=><tr key={job.id} onClick={()=>setJobFilter(String(job.id))}><td><strong>{job.title}</strong></td><td>{departmentById.get(String(job.departmentId))||'—'}</td><td><MapPin size={12}/>{job.location}</td><td>{applicantCount(job.id)}</td><td><Badge value={job.status}/></td><td>{displayDate(job.createdAt)}</td></tr>)}</tbody></table></div>
      </section>
 
      <section className="recruit-v3-panel recruit-v3-trend">
