@@ -250,3 +250,14 @@
 .pc-current-actions>a{padding:8px;color:#5a3685;font-weight:600}
 .pc-current-message{margin:0;flex-basis:100%;color:inherit}
 @media(max-width:600px){.tcw-pricing .pc-current{align-items:stretch;flex-direction:column}.pc-current-details>small{width:auto;order:0}.pc-current-actions .btn{min-height:44px}}
+
+/* Alternate plan values are estimates, never a different settlement currency. */
+.tcw-pricing .pc-fx-billing-note{display:flex;gap:.65rem;align-items:flex-start;margin:0 0 .7rem;padding:.7rem .9rem;border:1px solid #e7def1;border-radius:.8rem;background:#faf7fd;color:#39234c;line-height:1.4}
+.tcw-pricing .pc-fx-billing-note svg{flex:none;margin-top:.05rem;color:#673da4}
+.tcw-pricing .pc-fx-billing-note small{display:block;margin-top:.15rem;font-size:.75rem;color:#604b73}
+.tcw-pricing .pc-estimate-price-slot{min-height:1.65rem;margin:.14rem 0 0}
+.tcw-pricing .pc-estimate-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem;font-size:.82rem;line-height:1.35;color:#604282}
+.tcw-pricing .pc-estimate-price strong{font-weight:650}
+.tcw-pricing .pc-estimate-price small{font-size:.71rem;font-weight:500}
+.tcw-pricing .pc-plan-card .pc-price{flex-wrap:wrap}
+@media print{.tcw-pricing .pc-estimate-price-slot,.tcw-pricing .pc-fx-billing-note small{display:none!important}}
