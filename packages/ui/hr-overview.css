@@ -288,24 +288,29 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 .an-dashboard-controls .an-actions {inline-size:auto;flex:none}
 .an-dashboard-controls .an-actions>button:hover {background:#f6f2ff;box-shadow:none}
 .an-dashboard-controls .an-actions>button:focus-visible {outline-offset:2px}
-.an-header-clock-weather {min-width:0;color:#40354f}
-.an-header-clock-weather .clock-weather-compact {
+.analytics-overview .an-page-tools {
+ display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+ gap:8px;margin-inline-start:auto;min-width:0;max-width:100%;
+}
+.analytics-overview .an-page-tools .an-actions {width:auto;flex:none}
+.an-page-clock-weather {min-width:0;color:#40354f}
+.an-page-clock-weather .clock-weather-compact {
  display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:9px;
  min-height:44px;margin:0;padding:5px 10px;max-width:270px;border:1px solid #e7e4ef;
  border-radius:var(--workspace-control-radius,10px);background:#fff;
 }
-.an-header-clock-weather .workspace-clock,.an-header-clock-weather .workspace-weather {
+.an-page-clock-weather .workspace-clock,.an-page-clock-weather .workspace-weather {
  display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;
 }
-.an-header-clock-weather .workspace-clock time,.an-header-clock-weather .weather-value {
+.an-page-clock-weather .workspace-clock time,.an-page-clock-weather .weather-value {
  display:flex!important;flex-flow:row nowrap!important;align-items:baseline!important;gap:4px;white-space:nowrap;
 }
-.an-header-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:.9rem!important;line-height:1.12!important;font-weight:700}
-.an-header-clock-weather .workspace-weather {padding-inline-start:9px;border-inline-start:1px solid #e7e4ef}
-.an-header-clock-weather .weather-value svg {width:14px;height:14px;align-self:center}
-.an-header-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.64rem!important;line-height:1.08!important}
-.an-header-clock-weather .workspace-weather span {max-width:116px;overflow-wrap:anywhere}
-.an-header-clock-weather .workspace-weather :is(a,button) {font-size:.67rem;text-decoration:underline;text-underline-offset:2px}
+.an-page-clock-weather :is(.workspace-clock time strong,.weather-value strong) {font-size:.9rem!important;line-height:1.12!important;font-weight:700}
+.an-page-clock-weather .workspace-weather {padding-inline-start:9px;border-inline-start:1px solid #e7e4ef}
+.an-page-clock-weather .weather-value svg {width:14px;height:14px;align-self:center}
+.an-page-clock-weather :is(.workspace-clock-zone,.clock-period,.workspace-weather span,.workspace-weather small) {font-size:.64rem!important;line-height:1.08!important}
+.an-page-clock-weather .workspace-weather span {max-width:116px;overflow-wrap:anywhere}
+.an-page-clock-weather .workspace-weather :is(a,button) {font-size:.67rem;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:1250px) {
  html body .tenant-shell.navigation-design .main-shell>.topbar.dashboard-controls-header:has(>.hr-dashboard-header-slot:not(:empty)) {
   display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;
@@ -318,9 +323,8 @@ html body dialog.widget-gallery-dialog>.modal-head{padding:22px 24px!important;b
 }
 @media(max-width:660px) {
  .an-dashboard-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
- .an-dashboard-controls .an-header-clock-weather {grid-column:1/-1}
- .an-header-clock-weather .clock-weather-compact {max-width:none}
- .an-header-clock-weather .workspace-weather span {max-width:none}
+ .an-page-clock-weather .clock-weather-compact {max-width:none}
+ .an-page-clock-weather .workspace-weather span {max-width:96px}
 }
 /* The Dashboard’s notification bell shares the top row even on compact phones. */
 .tenant-shell.navigation-design .topbar.dashboard-controls-header .header-right .notification-button {display:inline-flex}
