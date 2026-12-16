@@ -12,6 +12,10 @@ import {useProductLogo} from './product-logo';
 import './subscription-plans.css';
 import './trial-onboarding.css';
 import './payment-settings.css';
+import {usePayrollDisplayFx} from './payroll-display-fx';
+
+// Published plan prices are the INR catalogue, independent of payroll or display preferences.
+const PLAN_CHARGE_CURRENCY='INR';
 const title=(s:string)=>s.slice(0,1)+s.slice(1).toLowerCase();
 export function SubscriptionPlans({manage=false}:{manage?:boolean}){
  const router=useRouter(),pathname=usePathname(),params=useSearchParams();
@@ -54,7 +58,7 @@ export function SubscriptionPlans({manage=false}:{manage?:boolean}){
     {expired&&mandate&&!autopayActive&&<p className="pc-current-message">Resolve or turn off the existing mandate before paying manually.</p>}
     {expired&&!mandate&&!renewReady&&<p className="pc-current-message">Online renewal is temporarily unavailable. Contact billing for help.</p>}
    </section>
-   <PlanComparison plans={plans} currentPlan={company.plan} cycle={cycle} includeGst={data.pricesIncludeGst} rate={rate} currency={currency} canPay={canPay} canCheckout={canCheckout&&!mandate} expired={expired} onPick={pick} onContactSales={()=>setSalesOpen(true)}/>
+   <PlanComparison plans={plans} currentPlan={company.plan} cycle={cycle} includeGst={data.pricesIncludeGst} rate={rate} canPay={canPay} canCheckout={canCheckout&&!mandate} expired={expired} onPick={pick} onContactSales={()=>setSalesOpen(true)}/>
    
    {!canCheckout&&<p className="pricing-inline-note">{isYear?'Yearly checkout becomes available after annual prices and the gateway are configured.':'Online payment setup is in progress. Contact your administrator for billing assistance.'}</p>}
    <section id="billing-history" className="pricing-surface pricing-history pc-history"><div className="pricing-section-title"><div><h2>Billing history</h2></div><span>{invoices.length} invoices</span></div><div className="pricing-history-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th>Status</th><th>Invoice PDF</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id}><td>{inv.number}</td><td>{displayDate(inv.createdAt)}</td><td>{money(inv.total)}</td><td><Badge value={inv.status}/></td><td><button className="btn secondary small" disabled={!!downloading} onClick={()=>downloadInvoice(inv)}><Download size={14}/>{downloading===inv.id?'Preparing…':'Download'}</button></td></tr>)}{!invoices.length&&<tr><td colSpan={5}><div className="pc-invoice-empty"><Download size={29}/><strong>No invoices yet</strong><p>Renewal invoices appear here when your plan ends.</p></div></td></tr>}</tbody></table></div>{charges.some(c=>c.mode==='TEST')&&<small className="pricing-test-history">Sandbox payments are recorded separately and do not appear as paid production invoices.</small>}</section>
@@ -129,7 +133,7 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
   </section>:<Loading/>}
  </main>;
  const plans:Row[]=(catalog?.plans??[]).filter((p:Row)=>trialKeys.includes(String(p.name)));
- const currency=String(session.company?.currency??'INR'),year=cycle==='YEARLY';
+ const year=cycle==='YEARLY';
  const trialEnd=session.company?.expiresAt;
  return <main className="tcw-pricing trial-onboarding-plans" aria-labelledby="trial-onboarding-heading">
   <header className="pc-hero">
@@ -140,27 +144,34 @@ export function TrialPlanOnboarding({session,initial}:{session:Session;initial:T
    <div className="pc-current-details"><strong>Trial</strong>{trialEnd&&<small>Ends {displayDate(trialEnd)}</small>}<span>Your selection is saved for later. No payment is taken, and your current trial does not change.</span></div>
   </section>
   {error&&<div className="pricing-feedback error trial-onboarding-error" role="alert"><span>{error}</span>{!catalog&&<button type="button" className="btn secondary small" onClick={()=>setCatalogAttempt(n=>n+1)}>Retry Plans</button>}</div>}
-  {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} currency={currency} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
+  {catalog&&plans.length>0?<PlanComparison plans={plans} cycle={cycle} currentPlan="" includeGst={catalog.pricesIncludeGst===true} rate={Number(catalog.gstPercent??18)} canPay={!busy} canCheckout={true} expired={false} planSelection onPick={plan=>void save('SELECT_PLAN',plan)} onContactSales={()=>{}}/>:catalog?<p role="status">No plans are available right now.</p>:!error&&<Loading/>}
   <footer className="trial-onboarding-footer"><button type="button" className="co-text" disabled={busy} onClick={()=>void signOut()}>Sign Out</button></footer>
  </main>;
 }
 
-function PlanComparison({plans,currentPlan,cycle,includeGst,rate,currency,canPay,canCheckout,expired,onPick,onContactSales,planSelection=false}:{planSelection?:boolean;plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;currency:string;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
- const money=(n:number)=>currencyValue(n,currency),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
- const card=(p:Row,i:number)=><article key={p.id??p.name} className={'pc-plan-card '+(i===1?'is-popular ':'')+(p.name===currentPlan?'is-current':'')}>
+function PlanComparison({plans,currentPlan,cycle,includeGst,rate,canPay,canCheckout,expired,onPick,onContactSales,planSelection=false}:{planSelection?:boolean;plans:Row[];currentPlan:string;cycle:string;includeGst:boolean;rate:number;canPay:boolean;canCheckout:boolean;expired:boolean;onPick:(p:Row)=>void;onContactSales:()=>void}){
+ const fx=usePayrollDisplayFx(PLAN_CHARGE_CURRENCY,plans.length>0);
+ const money=(n:number)=>currencyValue(n,PLAN_CHARGE_CURRENCY),year=cycle==='YEARLY',discount=(p:Row)=>Number(year?p.yearlyDiscountPercent??p.discountPercent??0:p.monthlyDiscountPercent??0),features=(p:Row):string[]=>p.moduleFeatures??p.features??[];
+ const card=(p:Row,i:number)=>{
+  const price=year?p.yearlyPrice:p.monthlyPrice;
+  const estimate=Number.isSafeInteger(price)&&price>0?fx?.convert(price):null;
+  return <article key={p.id??p.name} className={'pc-plan-card '+(i===1?'is-popular ':'')+(p.name===currentPlan?'is-current':'')}>
   {i===1&&<div className="pc-popular-ribbon">POPULAR</div>}
   <div className="pc-plan-card-head"><div className="pc-plan-name"><h2>{title(p.name)}</h2>{p.name===currentPlan&&<span>Current plan</span>}</div></div>
   <div className="pc-discount">{(year?p.yearlyListPrice:p.monthlyListPrice)>(year?p.yearlyPrice:p.monthlyPrice)&&<><del>{money(year?p.yearlyListPrice:p.monthlyListPrice)}</del><b>{discount(p)}% off</b></>}</div>
-  <div className="pc-price">{(year?p.yearlyPrice:p.monthlyPrice)?<><strong>{money(year?p.yearlyPrice:p.monthlyPrice)}</strong><span>/{year?'year':'month'}</span></>:<strong>Unavailable</strong>}</div>
+  <div className="pc-price">{price?<><strong className="pc-charge-amount" data-ui-verbatim="true">{money(price)}</strong><span>INR / {year?'year':'month'}</span></>:<strong>Unavailable</strong>}</div>
+   {fx&&<div className="pc-estimate-price-slot" data-ui-verbatim="true">{estimate&&<div className="pc-estimate-price"><span aria-hidden="true">≈</span> <strong>{estimate}</strong> <small>Estimate</small></div>}</div>}
   <p className="pc-tax">{includeGst?'GST included':'Plus '+rate+'% GST · Billed '+(year?'yearly':'monthly')}</p>
   <button type="button" className={'pc-plan-action '+(p.name===currentPlan?'primary':'')} disabled={!(year?p.yearlyPrice:p.monthlyPrice)||!canPay||!canCheckout||(!planSelection&&isPlanDowngrade(currentPlan,p.name))} onClick={()=>onPick(p)}>{planSelection?'Select '+title(p.name):isPlanDowngrade(currentPlan,p.name)?'Choose plan':p.name===currentPlan?(expired?'Renew this plan':'Manage plan'):'Get started'}</button>
   <div className="pc-card-capacity"><span><Users size={14}/><strong>{p.employeeLimit}</strong> employees</span><span><Monitor size={14}/><strong>{p.deviceLimit}</strong> attendance devices</span></div>
   <h3>Plan features</h3><ul className="pc-card-features">{features(p).map(f=><li key={f}><Check size={15}/><span>{f}</span></li>)}</ul>
  </article>;
+ };
  return <section className="pc-comparison pc-plan-cards" aria-label="Subscription plans">
+  <p className="pc-fx-billing-note"><Wallet size={16} aria-hidden="true"/><span><strong>Actual Billing Is In INR</strong>{fx&&<small data-ui-verbatim="true">{fx.display} estimates only · ECB reference rate {fx.date}</small>}</span></p>
   <div className={'pc-card-grid'+(planSelection?' trial-onboarding-grid':'')}>{plans.map(card)}
    {!planSelection&&<article className="pc-plan-card pc-custom-card"><div className="pc-plan-card-head"><div className="pc-plan-name"><h2>Custom</h2><span>Tailored plan</span></div></div>
-    <div className="pc-custom-price">Custom quote</div><button className="pc-plan-action pc-custom-action" disabled={!canPay} onClick={onContactSales}>Contact sales</button>
+    <div className="pc-custom-price">Custom quote</div>{fx&&<div className="pc-estimate-price-slot" aria-hidden="true"/>}<button className="pc-plan-action pc-custom-action" disabled={!canPay} onClick={onContactSales}>Contact sales</button>
     <div className="pc-card-capacity"><span><Users size={14}/><strong>Custom</strong> employee limit</span><span><Monitor size={14}/><strong>Custom</strong> devices</span></div>
     <h3>Tailored for you</h3><ul className="pc-card-features">{['Flexible employee and device limits','Choose the modules you need','Dedicated support for your team','Custom billing options'].map(f=><li key={f}><Check size={15}/><span>{f}</span></li>)}</ul>
    </article>}
