@@ -6,6 +6,7 @@ export default {
   poweredByHeader: false,
   experimental: {externalDir: true},
   webpack(config,{dev}) {
+    config.resolve.alias={...config.resolve.alias,'lucide-react$':path.join(root,'packages/ui/lably-tabler.tsx')};
     if(dev){
       config.watchOptions={...(config.watchOptions??{}),ignored:['**/.local-data/**','**/.git/**','**/node_modules/**','**/*.log']};
     }
