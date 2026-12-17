@@ -1,3 +1,4 @@
+import {leavePageQuery,pagedLeaveRequests} from './leave-requests-page';
 import {assignBranchApproval,assignedRequests,branchRule,canDecideRoute,closeBranchRoute,handoffBranchToHr,publicRoute,routeFor,routeMap} from './branch-approvals';
 
 import {payslipEmailReadiness} from './payslip-email-readiness';
@@ -260,14 +261,16 @@ export class Workflows {
     for(const type of types){const rule=policy?.types.find(t=>t.leaveTypeId===type.id);if(policy&&!rule)continue;const usage=await leaveUsage(this.db,tid,input.employeeId,type.id,input.year),approved=usage.requests.filter((r:any)=>r.status==='APPROVED').reduce((n:number,r:any)=>n+Number(type.paid?(r.paidDays??r.days):r.days),0),pending=usage.requests.filter((r:any)=>r.status==='PENDING').reduce((n:number,r:any)=>n+Number(type.paid?(r.paidDays??r.days):r.days),0),annual=rule?.annualDays??Number(type.annualDays);items.push({id:type.id,name:type.name,paid:type.paid,annual,approved,pending,automatic:usage.automatic,remaining:annual-approved-pending-usage.automatic,negativeAllowed:rule?.allowNegativeDays??0,policy:policy?.name??null});}
     return {employeeId:input.employeeId,year:input.year,items,paidTaken:items.filter(r=>r.paid).reduce((sum,r)=>sum+r.approved,0),unpaidTaken:items.filter(r=>!r.paid).reduce((sum,r)=>sum+r.approved,0)};
   }
-  async leave(ctx:Context,method:string,body:any){
+  async leave(ctx:Context,method:string,body:any,query?:unknown){
     const tid=tenant(ctx);requirePermission(ctx,'leave',method==='GET'?'VIEW':'CREATE');
     const scope=await employeeScope(this.db,ctx);
     if(method==='GET'){
       const assigned=scope?await assignedRequests(this.db,ctx,'leave'):[];
       const visibleEmployeeIds=scope??(await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null},select:{id:true}})).map(e=>e.id);
       const where={tenantId:tid,OR:[{employeeId:{in:visibleEmployeeIds}},...(assigned.length?[{id:{in:assigned},status:'PENDING'}]:[])]};
-      const [list,summary]=await Promise.all([this.db.leaveRequest.findMany({where,orderBy:{createdAt:'desc'},take:500}),this.db.leaveRequest.groupBy({by:['status'],where,_count:{_all:true}})]);
+      const paged=(query as {pagination?:unknown}|undefined)?.pagination==='v1'
+        ?await pagedLeaveRequests(this.db,tid,visibleEmployeeIds,assigned,leavePageQuery.parse(query)):null;
+      const [list,summary]=paged?[paged.list,paged.summary]:await Promise.all([this.db.leaveRequest.findMany({where,orderBy:{createdAt:'desc'},take:500}),this.db.leaveRequest.groupBy({by:['status'],where,_count:{_all:true}})]);
       const [people,routes,withApprovals]=await Promise.all([
        this.db.employee.findMany({where:{tenantId:tid,id:{in:[...new Set(list.map(r=>r.employeeId))]}},select:{id:true,firstName:true,lastName:true,employeeCode:true,designation:true,photo:true}}),
        routeMap(this.db,tid,'leave',list.map(r=>r.id)),approvalRows(this.db,tid,'leave',list)
@@ -277,7 +280,7 @@ export class Workflows {
        const managed=route?.status==='PENDING';
        const sameAsFirstReviewer=row.approval?.stage==='HR'&&row.approval?.managerReviewerId===ctx.user.id;
        return {...row,employee:people.find(p=>p.id===row.employeeId)??null,approvalRouting:publicRoute(route),...(managed&&route?{canApprove:row.status==='PENDING'&&!sameAsFirstReviewer&&canDecideRoute(ctx,route,'APPROVE'),canReject:row.status==='PENDING'&&!sameAsFirstReviewer&&canDecideRoute(ctx,route,'REJECT')}:{}),...(route&&!visibleEmployeeIds.includes(row.employeeId)?{canCancel:false}:{})};
-      }),summary:Object.fromEntries(summary.map(r=>[r.status,r._count._all])),total:summary.reduce((sum,r)=>sum+r._count._all,0)};
+      }),summary:Object.fromEntries(summary.map(r=>[r.status,r._count._all])),total:summary.reduce((sum,r)=>sum+r._count._all,0),...(paged?{paging:paged.paging}:{})};
     }
     const input=leaveSchema.parse(body);await assertEmployee(this.db,ctx,input.employeeId);
     let autoApprove=false,duplicate=false,routed=false;
