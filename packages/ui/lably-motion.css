@@ -116,12 +116,12 @@ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigati
  border-color:var(--hr-glass-edge)!important;
 }
 html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
- :is(.topbar,.workspace-fab-dock,.hr-header-popup,.employee-profile-popover,.notification-popover) {
+ :is(.topbar,.workspace-fab-dock,.hr-header-popup) {
  background-color:var(--hr-glass-solid)!important;
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
-  :is(.topbar,.workspace-fab-dock,.hr-header-popup,.employee-profile-popover,.notification-popover) {
+  :is(.topbar,.workspace-fab-dock,.hr-header-popup) {
   background:rgba(253,251,255,.86)!important;
   -webkit-backdrop-filter:blur(12px) saturate(1.12)!important;
   backdrop-filter:blur(12px) saturate(1.12)!important;
@@ -266,3 +266,13 @@ html body .auth-welcome[dir=rtl] .entry-main :is(input[type=email],input[type=pa
 .hr-workspace-locale-fields label {display:grid;gap:5px;min-width:0;font-weight:600}
 .hr-workspace-locale-fields select {width:100%;min-width:0;min-height:44px;padding:7px 12px;border:1px solid #ded5ed;border-radius:11px;background:#fff;color:#342a4c;font:inherit}
 .hr-workspace-locale-fields small {color:#675a76}
+
+/* Keep action menus readable while retaining the glass chrome. */
+html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
+ :is(.employee-profile-popover,.notification-popover) {
+ --hr-popup-solid-surface:#fff;
+ background:var(--hr-popup-solid-surface)!important;
+ opacity:1!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
