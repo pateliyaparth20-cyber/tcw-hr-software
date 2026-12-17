@@ -1,3 +1,4 @@
+import {historyPaging,readHistoryPage} from './history-paging';
 import {isTwoDecimalCurrency} from '../../../packages/market-country';
 import {employeeFormOptions,verifyEmployeeMasterNames} from './employee-form-options';
 import {FieldValidationError} from '../../../packages/validation/field-errors';
@@ -502,14 +503,18 @@ export class DataService {
     });
   }
 
-  async users(ctx:Context,method:string,body?:unknown,recordId?:string){
+  async users(ctx:Context,method:string,body?:unknown,recordId?:string,query:Record<string,unknown>={}){
     const tid=tenant(ctx);requirePermission(ctx,'users',method==='GET'?'VIEW':'MANAGE');
     if(method==='GET'){
-      const [items,founder]=await Promise.all([
-        this.db.user.findMany({where:{tenantId:tid,role:{code:{notIn:['EMPLOYEE','MANAGER','TEAM_LEADER']}}},select:{id:true,name:true,email:true,loginId:true,active:true,employeeId:true,role:{select:{code:true,name:true,scope:true}},createdAt:true}}),
+      const where={tenantId:tid,role:{code:{notIn:['EMPLOYEE','MANAGER','TEAM_LEADER']}}};
+      const select={id:true,name:true,email:true,loginId:true,active:true,employeeId:true,role:{select:{code:true,name:true,scope:true}},createdAt:true} as const;
+      const paging=historyPaging(query);
+      const [result,founder]=await Promise.all([
+        paging?readHistoryPage(paging,()=>this.db.user.count({where}),window=>this.db.user.findMany({where,select,orderBy:[{createdAt:'desc'},{id:'desc'}],...window}))
+          :this.db.user.findMany({where,select}).then(items=>({items})),
         findCompanyFounder(this.db,tid),
       ]);
-      return {items:items.map(user=>({...user,isCompanyOwner:user.role.code==='COMPANY_OWNER'||user.id===founder?.id}))};
+      return {...result,items:result.items.map(user=>({...user,isCompanyOwner:user.role.code==='COMPANY_OWNER'||user.id===founder?.id}))};
     }
     if(method==='DELETE')return deleteCompanyUser(this.db,ctx,recordId,body);
     const input=z.object({name:z.string().min(1).max(200),email:z.email().transform(v=>v.toLowerCase()).optional(),loginId:z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9._-]+$/).optional(),currentPassword:z.string().min(1).max(128).optional(),mobile:signupPhone.optional(),role:z.string(),employeeId:id.nullable().optional(),active:z.boolean().default(true)}).strict().parse(body);

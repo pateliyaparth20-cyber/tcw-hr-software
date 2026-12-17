@@ -1,3 +1,4 @@
+import {historyPaging,readHistoryPage} from './history-paging';
 import {FieldValidationError,type FieldErrors} from '../../../packages/validation/field-errors';
 import {gstinToVerify} from './gst-verification';
 import {RoleOnboarding,roleOnboardingStage} from './role-onboarding';
@@ -401,7 +402,7 @@ export class Api {
     if(resource==='organization-chart'&&method==='GET')return this.data.organizationChart(ctx);
     if(resource==='employees')return this.data.employees(ctx,method,key,body,req.query);
     if(resource==='users'){
-      const result=await this.data.users(ctx,method,body,key);
+      const result=await this.data.users(ctx,method,body,key,req.query);
       if(method==='DELETE'&&key)this.io?.in(userSocketRoom(key)).disconnectSockets(true);
       return result;
     }
@@ -411,7 +412,7 @@ export class Api {
     if(['leave','expenses','travel'].includes(resource)&&key&&action==='review'&&method==='POST')return this.flows.review(ctx,resource,key,body);
     if(resource==='leave'&&key&&action==='cancel'&&method==='POST')return this.flows.cancelLeave(ctx,key,body);
     if(resource==='leave'&&key==='balances'&&method==='GET')return this.flows.leaveBalances(ctx,req.query);
-    if(resource==='leave')return this.flows.leave(ctx,method,body);
+    if(resource==='leave')return this.flows.leave(ctx,method,body,req.query);
     if(resource==='payroll-adjustments'&&method==='POST')return this.flows.adjustment(ctx,body);
     if(resource==='payroll-payment-settings'){const service=new PayoutConnections(this.db);if(method==='GET')return service.get(ctx);if(method==='PUT')return service.save(ctx,body);}
     if(resource==='payroll'&&key==='pre-check'&&!action&&method==='GET'){res.set('Cache-Control','no-store');return payrollPreCheck(this.db,ctx,String(req.query.month??''));}
@@ -442,13 +443,18 @@ export class Api {
       if(method==='POST'){await new Promise<void>((resolve,reject)=>upload(req,res,e=>e?reject(e):resolve()));return this.files.upload(ctx,req.file,req.body);}
     }
     if(resource==='audit'&&method==='GET'){
-      requirePermission(ctx,'audit','VIEW');return {items:await this.db.auditLog.findMany({where:{tenantId:ctx.tenantId},orderBy:{createdAt:'desc'},take:200})};
+      requirePermission(ctx,'audit','VIEW');
+      const where={tenantId:ctx.tenantId},paging=historyPaging(req.query);
+      if(paging)return readHistoryPage(paging,()=>this.db.auditLog.count({where}),window=>this.db.auditLog.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],...window}));
+      return {items:await this.db.auditLog.findMany({where,orderBy:{createdAt:'desc'},take:200})};
     }
     if(resource==='notifications'){
       const tid=tenant(ctx),where={tenantId:tid,userId:ctx.user.id};
       if(method==='GET'){
+        const paging=historyPaging(req.query);
         const clearBefore=new Date(Date.now()-24*60*60*1000);
         await this.db.notification.deleteMany({where:{tenantId:tid,userId:null,createdAt:{lte:clearBefore}}});await this.db.notification.deleteMany({where:{tenantId:tid,userId:ctx.user.id,createdAt:{lte:clearBefore}}});
+        if(paging)return readHistoryPage(paging,()=>this.db.notification.count({where}),window=>this.db.notification.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],...window}));
         const items=await this.db.notification.findMany({where,orderBy:{createdAt:'desc'},take:200});
         return {items};
       }
