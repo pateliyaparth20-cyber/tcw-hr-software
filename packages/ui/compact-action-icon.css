@@ -1,6 +1,6 @@
 html body [data-compact-action] {
  display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
- inline-size:44px; min-inline-size:44px; min-block-size:44px; padding:0 !important;
+ inline-size:44px; min-inline-size:44px; min-block-size:44px !important; padding:0 !important;
  box-sizing:border-box; vertical-align:middle;
 }
 [data-compact-action] svg {flex:none; pointer-events:none}
