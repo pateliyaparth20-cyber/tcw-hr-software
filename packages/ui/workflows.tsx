@@ -111,7 +111,7 @@ export function AttendancePage(){
   });
  };
  const listPath=`attendance?from=${from}&to=${to}${employeeSearch.trim()?`&employeeSearch=${encodeURIComponent(employeeSearch.trim())}`:''}`;
- const directory=useData(`${listPath}&page=${page}&pageSize=25&status=${encodeURIComponent(statusFilter)}`,tab==='attendance'&&!employeeSelf,5000);
+ const directory=useData(`${listPath}&pagination=attendance-v1&page=${page}&pageSize=25&status=${encodeURIComponent(statusFilter)}`,tab==='attendance'&&!employeeSelf,5000);
  const q=useData(listPath,tab==='attendance',5000),employees=useData('employees?pageSize=500',can('employees')),summary=useData(`attendance/summary?month=${month}`,tab==='monthly'),devices=useData('devices?pageSize=100',tab==='attendance'&&!employeeSelf,10000);
  const todayForPunch=useData(`attendance?from=${attendanceToday}&to=${attendanceToday}`,employeeSelf&&tab==='attendance'&&todayOutsideRange,5000);
  useEffect(()=>{if(tab!=='attendance'||from!==attendanceToday||to!==attendanceToday)return;let timer:ReturnType<typeof setTimeout>|undefined;const schedule=()=>{const delay=60_000-(Date.now()%60_000)+125;timer=setTimeout(async()=>{await q.refetch();schedule()},delay)};schedule();return()=>{if(timer)clearTimeout(timer)}},[attendanceToday,from,q.refetch,tab,to]);
