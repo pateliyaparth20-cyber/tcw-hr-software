@@ -209,7 +209,7 @@ export class Workflows {
       const start=query.from?date.parse(query.from):new Date(Date.now()-31*86400000);const end=query.to?date.parse(query.to):new Date();
       let visibleEmployeeIds=scope??(await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null},select:{id:true}})).map(e=>e.id);if(query.employeeId){const selected=id.parse(String(query.employeeId));if(!visibleEmployeeIds.includes(selected))throw new ForbiddenException('Employee is outside your attendance scope.');visibleEmployeeIds=[selected];}const employeeSearch=String(query.employeeSearch??'').trim();if(employeeSearch){const employeeSearchTerms=employeeSearch.split(/\s+/).filter(Boolean).slice(0,4),matched=await this.db.employee.findMany({where:{tenantId:tid,deletedAt:null,id:{in:visibleEmployeeIds},AND:employeeSearchTerms.map(term=>({OR:[{firstName:{startsWith:term,mode:'insensitive' as const}},{lastName:{startsWith:term,mode:'insensitive' as const}},{employeeCode:{startsWith:term,mode:'insensitive' as const}}]}))},select:{id:true}});visibleEmployeeIds=matched.map(e=>e.id);}
       const previousDate=new Date(+start-86400000);
-      const paging=query.page!==undefined||query.pageSize!==undefined;
+      const paging=query.pagination==='attendance-v1';
       const requestedPage=paging?z.coerce.number().int().min(1).max(100000).parse(query.page??1):1;
       const pageSize=paging?z.coerce.number().int().min(1).max(100).parse(query.pageSize??25):25;
       const statusFilter=paging?z.enum(['','WORKING','NOT_CLOCKED_IN','OVERTIME','BREAK','OVER_BREAK','OUT','PRESENT','HALF_DAY','INSUFFICIENT_HOURS','LATE','EARLY_OUT','MISSING_PUNCH','ABSENT']).parse(query.status??''):'';
