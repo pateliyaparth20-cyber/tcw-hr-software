@@ -3,7 +3,8 @@ import {CompactActionIcon} from './compact-action-icon';
 import React,{useEffect,useMemo,useState} from 'react';
 import './shift-design.css';
 import {AlarmClock,Check,ChevronLeft,ChevronRight,Clock3,Filter,Info,Layers3,Moon,MoreVertical,Plus,RotateCcw,Search,SunMedium,Trash2,Users} from 'lucide-react';
-import {Confirm,Empty,Failure,Loading,useApp,useData} from './core';
+import {Confirm,Empty,Failure,Loading,api,useApp} from './core';
+import {useQuery} from '@tanstack/react-query';
 import {Row} from './config';
 
 type ShiftType='REGULAR'|'MORNING'|'EVENING'|'NIGHT'|'HALF_DAY';
@@ -99,23 +100,42 @@ function TimeField({label,value,onChange,required=false}:{label:string;value:num
  </div></div>;
 }
 
+export async function fetchCompleteShiftIndex(request:(path:string)=>Promise<any>,resource:'shifts'|'employees'){
+ const pageSize=500,items:Row[]=[],seen=new Set<string>();
+ let total=0,aggregateSize=pageSize;
+ for(let page=1;;page++){
+  const result=await request(resource+'?page='+page+'&pageSize='+pageSize);
+  if(!Number.isSafeInteger(result?.total)||result.total<0||result.page!==page||!Number.isSafeInteger(result.pageSize)||result.pageSize<=0||result.pageSize>pageSize||!Array.isArray(result.items))throw new Error('Unable to verify the complete '+resource+' list.');
+  if(page===1){total=result.total;aggregateSize=result.pageSize;}
+  const expected=Math.min(aggregateSize,total-items.length);
+  if(result.total!==total||result.pageSize!==aggregateSize||result.items.length!==expected)throw new Error('The '+resource+' list changed while loading. Try again.');
+  for(const row of result.items){if(typeof row?.id!=='string'||!row.id||seen.has(row.id))throw new Error('The '+resource+' list changed while loading. Try again.');seen.add(row.id);items.push(row);}
+  if(items.length===total)return items;
+ }
+}
+
 export function ShiftManagement(){
  const {can,mutate,session}=useApp();
- const query=useData('shifts?pageSize=500');
- const employeesQuery=useData('employees?pageSize=500',can('employees'));
- const rows:Row[]=query.data?.items??[],employees:Row[]=employeesQuery.data?.items??[];
+ const employeeAccess=can('employees');
+ const query=useQuery({queryKey:['shifts','complete-index'],queryFn:()=>fetchCompleteShiftIndex(api,'shifts')});
+ const employeesQuery=useQuery({queryKey:['employees','shift-assignment-index'],queryFn:()=>fetchCompleteShiftIndex(api,'employees'),enabled:employeeAccess});
+ const rows=query.data??[],employees=employeesQuery.data??[];
  const canCreate=can('shifts','CREATE'),canEdit=can('shifts','EDIT'),canDelete=can('shifts','DELETE');
  const [search,setSearch]=useState(''),[kindFilter,setKindFilter]=useState(''),[assignmentFilter,setAssignmentFilter]=useState('');
  const [editor,setEditor]=useState<{id:string|null;draft:ShiftDraft}|null>(null),[remove,setRemove]=useState<Row|null>(null),[saving,setSaving]=useState(false),[saveError,setSaveError]=useState('');
  useEffect(()=>{if(!editor)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=='Escape')return;if(remove)return;event.preventDefault();setEditor(null)};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[editor,remove]);
- const employeeCount=(shiftId:any)=>employees.filter(row=>String(row.shiftId??'')===String(shiftId)).length;
- const departmentCount=(shiftId:any)=>new Set(employees.filter(row=>String(row.shiftId??'')===String(shiftId)).map(row=>String(row.departmentId??'')).filter(Boolean)).size;
+ const assignmentIndex=useMemo(()=>{const index=new Map<string,{count:number;departments:Set<string>}>();for(const row of employees){if(!row.shiftId)continue;const id=String(row.shiftId),entry=index.get(id)??{count:0,departments:new Set<string>()};entry.count++;if(row.departmentId)entry.departments.add(String(row.departmentId));index.set(id,entry);}return index;},[employees]);
+ const employeeCount=(shiftId:any)=>assignmentIndex.get(String(shiftId))?.count??0;
+ const departmentCount=(shiftId:any)=>assignmentIndex.get(String(shiftId))?.departments.size??0;
  const filtered=useMemo(()=>rows.filter(row=>{
   const text=search.trim().toLowerCase();if(text&&!String(row.name??'').toLowerCase().includes(text))return false;
   if(kindFilter&&shiftKind(toDraft(row))!==kindFilter)return false;
   const assigned=employeeCount(row.id)>0;if(assignmentFilter==='ASSIGNED'&&!assigned)return false;if(assignmentFilter==='UNASSIGNED'&&assigned)return false;
   return true;
- }),[rows,search,kindFilter,assignmentFilter,employees]);
+ }),[rows,search,kindFilter,assignmentFilter,assignmentIndex]);
+ const [page,setPage]=useState(1),pageSize=24,pageCount=Math.max(1,Math.ceil(filtered.length/pageSize)),visiblePage=Math.min(page,pageCount),pageStart=(visiblePage-1)*pageSize;
+ useEffect(()=>setPage(1),[search,kindFilter,assignmentFilter]);
+ useEffect(()=>{if(page>pageCount)setPage(pageCount)},[page,pageCount]);
  const assignedTotal=rows.filter(row=>employeeCount(row.id)>0).length,unassignedTotal=rows.length-assignedTotal;
  const editingRow=editor?.id?rows.find(row=>String(row.id)===editor.id):null,draft=editor?.draft;
  const update=(patch:Partial<ShiftDraft>)=>setEditor(current=>current?{...current,draft:{...current.draft,...patch}}:current);
@@ -145,6 +165,8 @@ export function ShiftManagement(){
  }
  if(query.isLoading)return <Loading/>;
  if(query.error)return <Failure error={query.error} retry={()=>query.refetch()}/>;
+ if(employeeAccess&&employeesQuery.isLoading)return <Loading/>;
+ if(employeeAccess&&employeesQuery.error)return <Failure error={employeesQuery.error} retry={()=>employeesQuery.refetch()}/>;
 
  if(editor&&draft){
   const totalShiftSpan=spanMinutes(draft.startMinute,draft.endMinute);
@@ -259,29 +281,30 @@ export function ShiftManagement(){
   <main className="shift-v3-main">
    <div className="shift-v3-breadcrumb"><span>Attendance</span><ChevronRight size={13}/><strong>Shifts</strong></div>
    <header className="shift-v3-head"><div><span className="shift-v3-eyebrow">SHIFT MANAGEMENT</span><h1>Attendance rules</h1></div>{canCreate&&<button className="btn primary" onClick={add} aria-label="Add Shift" title="Add Shift"><CompactActionIcon kind="add"/>Add</button>}</header>
-   <div className="shift-design-stats"><article><Clock3 size={21}/><div><span>Total shifts</span><strong>{rows.length}</strong></div></article><article><Users size={21}/><div><span>Assigned shifts</span><strong>{assignedTotal}</strong></div></article><article><Moon size={21}/><div><span>Night schedules</span><strong>{rows.filter(r=>Number(r.endMinute)<=Number(r.startMinute)).length}</strong></div></article></div>
+   <div className="shift-design-stats"><article><Clock3 size={21}/><div><span>Total shifts</span><strong>{rows.length}</strong></div></article><article><Users size={21}/><div><span>Assigned shifts</span><strong>{employeeAccess?assignedTotal:'—'}</strong></div></article><article><Moon size={21}/><div><span>Night schedules</span><strong>{rows.filter(r=>Number(r.endMinute)<=Number(r.startMinute)).length}</strong></div></article></div>
    <div className="shift-v3-tabs">
     <button className={!assignmentFilter?'active':''} onClick={()=>setAssignmentFilter('')}>All Shifts <span>{rows.length}</span></button>
-    <button className={assignmentFilter==='ASSIGNED'?'active':''} onClick={()=>setAssignmentFilter('ASSIGNED')}>Assigned <span>{assignedTotal}</span></button>
-    <button className={assignmentFilter==='UNASSIGNED'?'active':''} onClick={()=>setAssignmentFilter('UNASSIGNED')}>Unassigned <span>{unassignedTotal}</span></button>
+    {employeeAccess&&<><button className={assignmentFilter==='ASSIGNED'?'active':''} onClick={()=>setAssignmentFilter('ASSIGNED')}>Assigned <span>{assignedTotal}</span></button>
+    <button className={assignmentFilter==='UNASSIGNED'?'active':''} onClick={()=>setAssignmentFilter('UNASSIGNED')}>Unassigned <span>{unassignedTotal}</span></button></>}
    </div>
    <section className="shift-v3-toolbar">
     <label><Search size={16}/><input aria-label="Search shifts" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search shift by name…"/></label>
     <div className="shift-v3-select"><Filter size={15}/><select aria-label="Filter shift type" value={kindFilter} onChange={e=>setKindFilter(e.target.value)}><option value="">All Types</option>{['Regular','Morning','Evening','Night','Half Day'].map(value=><option key={value}>{value}</option>)}</select></div>
-    <div className="shift-v3-select"><Users size={15}/><select aria-label="Filter shift assignment" value={assignmentFilter} onChange={e=>setAssignmentFilter(e.target.value)}><option value="">All Assignments</option><option value="ASSIGNED">Assigned</option><option value="UNASSIGNED">Unassigned</option></select></div>
+    {employeeAccess&&<div className="shift-v3-select"><Users size={15}/><select aria-label="Filter shift assignment" value={assignmentFilter} onChange={e=>setAssignmentFilter(e.target.value)}><option value="">All Assignments</option><option value="ASSIGNED">Assigned</option><option value="UNASSIGNED">Unassigned</option></select></div>}
     <button className="shift-v3-reset" onClick={resetFilters}><RotateCcw size={15}/>Reset</button>
    </section>
    {!rows.length?<Empty title="No shifts yet" description="Add the first work shift to configure attendance timing and break rules." action={canCreate?<button className="btn primary" onClick={add} aria-label="Add Shift" title="Add Shift"><CompactActionIcon kind="add"/>Add</button>:undefined}/>:!filtered.length?<Empty title="No matching shifts" description="Change the search or filters to see other shifts."/>:<section className="shift-v3-grid">
-    {filtered.map((row,index)=>{
+    {filtered.slice(pageStart,pageStart+pageSize).map((row,index)=>{
      const d=toDraft(row),kind=shiftKind(d),count=employeeCount(row.id),deps=departmentCount(row.id),tone=['blue','teal','orange','violet'][index%4];
      return <article key={row.id} className={'shift-v3-card '+tone} onClick={()=>openRow(row)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRow(row)}}}>
       <div className="shift-v3-card-top"><span className="shift-v3-card-icon">{kind==='Night'?<Moon/>:kind==='Evening'?<SunMedium/>:<Clock3/>}</span><span className="shift-v3-card-status">Configured</span><button className="shift-v3-card-menu" aria-label={'Open '+row.name} onClick={e=>{e.stopPropagation();openRow(row)}}><MoreVertical size={17}/></button></div>
       <div className="shift-v3-card-title"><h3>{row.name}</h3><strong>{minuteClock(d.startMinute)} - {minuteClock(d.endMinute)}</strong><span>({duration(spanMinutes(d.startMinute,d.endMinute))})</span></div>
       <div className="shift-v3-tags"><span>{kind}</span><span>{workWeekLabel(d)}</span><span>{d.breakMinutes?duration(d.breakMinutes)+' Break':'No Break'}</span></div>
-      <div className="shift-v3-card-foot"><span><Users size={14}/><strong>{count}</strong> Employees</span><i/><span><Layers3 size={14}/><strong>{deps}</strong> Departments</span><span className="shift-v3-open-link">Open & Edit <ChevronRight size={13}/></span></div>
+      <div className="shift-v3-card-foot"><span><Users size={14}/><strong>{employeeAccess?count:'—'}</strong> Employees</span><i/><span><Layers3 size={14}/><strong>{employeeAccess?deps:'—'}</strong> Departments</span><span className="shift-v3-open-link">Open & Edit <ChevronRight size={13}/></span></div>
      </article>
     })}
    </section>}
+   {pageCount>1&&<nav className="shared-pagination" aria-label="Shift pages"><span>{pageStart+1}–{Math.min(pageStart+pageSize,filtered.length)} of {filtered.length} shifts</span><div><button className="btn secondary small" type="button" disabled={visiblePage===1} onClick={()=>setPage(visiblePage-1)}>Previous</button><span>Page {visiblePage} of {pageCount}</span><button className="btn secondary small" type="button" disabled={visiblePage===pageCount} onClick={()=>setPage(visiblePage+1)}>Next</button></div></nav>}
   </main>
  </div>;
 }

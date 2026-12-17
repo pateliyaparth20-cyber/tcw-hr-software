@@ -1,9 +1,11 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
+import {keepPreviousData,useQuery} from '@tanstack/react-query';
+import {liveRefreshInterval} from './live-refresh';
 import {CalendarDays,Clock3,CheckCircle2,XCircle,Download,Plus,Search,MoreHorizontal,X,Check,ChevronLeft,ChevronRight,Settings2,SlidersHorizontal,Layers3,Inbox} from 'lucide-react';
 import './time-off-design.css';
 import {modules,Row,readable} from './config';
-import {useApp,useData,Avatar,Badge,Modal,RecordForm,Loading,Failure,Empty,displayDate} from './core';
+import {api,useApp,useData,Avatar,Badge,Modal,RecordForm,Loading,Failure,Empty,displayDate} from './core';
 
 const PAGE_SIZE=10;
 const ACTION_MENU_WIDTH=220;
@@ -33,11 +35,11 @@ export function LeaveWorkspaceHeader({children}:{children?:React.ReactNode}){
 
 export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
   const {session,can,mutate}=useApp();
-  const requests=useData('leave');
   const employees=useData('employees?pageSize=500',can('employees'));
   const leaveTypes=useData('leave-types',can('leave'));
   const [status,setStatus]=useState('ALL');
   const [search,setSearch]=useState('');
+  const [searchQuery,setSearchQuery]=useState('');
   const [page,setPage]=useState(1);
   const [leaveTypeFilter,setLeaveTypeFilter]=useState(''),[yearFilter,setYearFilter]=useState(''),[sort,setSort]=useState('RECENT');
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -51,13 +53,23 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
   const [cancelLeave,setCancelLeave]=useState<Row|null>(null);
   const [actionMenu,setActionMenu]=useState<{id:string;top:number;left:number;focusLast:boolean}|null>(null);
 
+  const args=new URLSearchParams({pagination:'v1',page:String(page),pageSize:String(PAGE_SIZE),status,sort});
+  if(leaveTypeFilter)args.set('leaveTypeId',leaveTypeFilter);
+  if(yearFilter)args.set('year',yearFilter);
+  if(searchQuery)args.set('search',searchQuery);
+  const path='leave?'+args.toString();
+  const requests=useQuery<Row>({queryKey:[path],queryFn:({signal})=>api(path,'GET',undefined,undefined,{signal}),
+    placeholderData:keepPreviousData,refetchInterval:liveRefreshInterval(path),refetchIntervalInBackground:false,
+    refetchOnWindowFocus:true,refetchOnReconnect:true});
+  const paging=requests.data?.paging?.version===1?requests.data.paging:null;
+  const rowLoading=requests.isLoading||requests.isPlaceholderData||search.trim()!==searchQuery;
   const rows:Row[]=requests.data?.items??[];
   const people:Row[]=employees.data?.items??[];
   const types:Row[]=leaveTypes.data?.items??[];
   const employeeFor=(employeeId:any)=>people.find(r=>r.id===employeeId)??rows.find(r=>r.employeeId===employeeId)?.employee;
   const leaveTypeFor=(leaveTypeId:any)=>types.find(r=>r.id===leaveTypeId);
 
-  const filtered=rows.filter(row=>{
+  const filtered=paging?rows:rows.filter(row=>{
     if(status!=='ALL'&&String(row.status??'').toUpperCase()!==status)return false;
     if(leaveTypeFilter&&row.leaveTypeId!==leaveTypeFilter)return false;
     if(yearFilter&&String(row.startDate).slice(0,4)!==yearFilter)return false;
@@ -75,16 +87,22 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
     return haystack.includes(search.trim().toLowerCase());
   }).sort((a,b)=>sort==='START'?+new Date(a.startDate)-+new Date(b.startDate):+new Date(b.createdAt)-+new Date(a.createdAt));
 
-  const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
-  const safePage=Math.min(page,pageCount);
-  const visible=filtered.slice((safePage-1)*PAGE_SIZE,safePage*PAGE_SIZE);
+  const filteredTotal=paging?Number(paging.filteredTotal):filtered.length;
+  const pageCount=Math.max(1,Math.ceil(filteredTotal/PAGE_SIZE));
+  const safePage=paging?Number(paging.page):Math.min(page,pageCount);
+  const visible=rowLoading?[]:paging?rows:filtered.slice((safePage-1)*PAGE_SIZE,safePage*PAGE_SIZE);
+  const years:string[]=paging?paging.years:[...new Set(rows.map(r=>String(r.startDate).slice(0,4)))].sort().reverse();
   const selected=selectedId?visible.find(r=>r.id===selectedId)??null:null;
   const hasFilters=!!(status!=='ALL'||search.trim()||leaveTypeFilter||yearFilter||sort!=='RECENT');
 
   const balanceYear=selected?new Date(selected.startDate).getUTCFullYear():new Date().getUTCFullYear();
   const balanceQuery=useData('leave/balances?employeeId='+encodeURIComponent(selected?.employeeId??'')+'&year='+balanceYear,!!selected&&selected.canCancel!==false&&can('leave'));
-  const resetFilters=()=>{setStatus('ALL');setSearch('');setLeaveTypeFilter('');setYearFilter('');setSort('RECENT');setPage(1)};
-  useEffect(()=>{setPage(1)},[status,search,leaveTypeFilter,yearFilter,sort]);
+  const resetFilters=()=>{setStatus('ALL');setSearch('');setSearchQuery('');setLeaveTypeFilter('');setYearFilter('');setSort('RECENT');setPage(1)};
+  useEffect(()=>{
+    if(search.trim()===searchQuery)return;
+    const timer=setTimeout(()=>{setPage(1);setSearchQuery(search.trim().slice(0,120))},250);
+    return ()=>clearTimeout(timer);
+  },[search,searchQuery]);
   useEffect(()=>{
     if(!actionMenu)return;
     const menuId=`timeoff-actions-menu-${actionMenu.id}`,triggerId=`timeoff-actions-trigger-${actionMenu.id}`;
@@ -162,8 +180,7 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
     else if(event.key==='End'){event.preventDefault();items[items.length-1].focus();}
   };
 
-  if(requests.isLoading)return <Loading/>;
-  if(requests.error)return <Failure error={requests.error as Error} retry={()=>requests.refetch()}/>;
+  
 
   const selectedEmployee=selected?employeeFor(selected.employeeId):undefined;
   const selectedLeaveType=selected?leaveTypeFor(selected.leaveTypeId):undefined;
@@ -199,20 +216,20 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
       <div className="timeoff-v3-main">
         <section className="timeoff-v3-list" aria-labelledby="leave-requests-title">
           <header className="leave-list-header">
-            <div className="leave-list-title"><h2 id="leave-requests-title">Requests</h2><span role="status">{filtered.length} {filtered.length===1?'request':'requests'}</span></div>
+            <div className="leave-list-title"><h2 id="leave-requests-title">Requests</h2><span role="status">{rowLoading?'':filteredTotal} {filteredTotal===1?'request':'requests'}</span></div>
             <div className="timeoff-v3-tabs" role="group" aria-label="Filter Requests By Status">
-              {tabs.map(([value,label])=><button type="button" aria-pressed={status===value} className={status===value?'active':''} key={value} onClick={()=>setStatus(value)}>{label}</button>)}
+              {tabs.map(([value,label])=><button type="button" aria-pressed={status===value} className={status===value?'active':''} key={value} onClick={()=>{setPage(1);setStatus(value)}}>{label}</button>)}
             </div>
           </header>
           <div className="timeoff-v4-filter-row">
-            <label className="leave-filter-search"><span>Search</span><span className="timeoff-v3-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Search time off requests" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or leave type"/></span></label>
-            <label><span>Leave type</span><select aria-label="Filter leave type" value={leaveTypeFilter} onChange={e=>setLeaveTypeFilter(e.target.value)}><option value="">All Types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-            <label><span>Year</span><select aria-label="Filter leave year" value={yearFilter} onChange={e=>setYearFilter(e.target.value)}><option value="">All years</option>{[...new Set(rows.map(r=>String(r.startDate).slice(0,4)))].sort().reverse().map(y=><option key={y}>{y}</option>)}</select></label>
-            <label><span>Sort by</span><select aria-label="Sort time off requests" value={sort} onChange={e=>setSort(e.target.value)}><option value="RECENT">Newest requests</option><option value="START">Start date</option></select></label>
+            <label className="leave-filter-search"><span>Search</span><span className="timeoff-v3-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Search time off requests" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or leave type"/></span></label>
+            <label><span>Leave type</span><select aria-label="Filter leave type" value={leaveTypeFilter} onChange={e=>{setPage(1);setLeaveTypeFilter(e.target.value)}}><option value="">All Types</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            <label><span>Year</span><select aria-label="Filter leave year" value={yearFilter} onChange={e=>{setPage(1);setYearFilter(e.target.value)}}><option value="">All years</option>{years.map(y=><option key={y}>{y}</option>)}</select></label>
+            <label><span>Sort by</span><select aria-label="Sort time off requests" value={sort} onChange={e=>{setPage(1);setSort(e.target.value)}}><option value="RECENT">Newest requests</option><option value="START">Start date</option></select></label>
             {hasFilters&&<button type="button" className="text-button" onClick={resetFilters}>Reset filters</button>}
           </div>
-          {rows.length<total&&<p className="timeoff-v4-list-note">Showing the latest {rows.length} requests. Leave balances include all requests for the selected year.</p>}
-          {!filtered.length?<div className="leave-empty"><Empty title={hasFilters?'No matching time off requests':'No time off requests yet'} description={hasFilters?'Try changing the search or filters.':can('leave','CREATE')?'Use Request Time Off to add a leave request.':undefined}/></div>:<>
+          {!paging&&!rowLoading&&rows.length<total&&<p className="timeoff-v4-list-note">Showing the latest {rows.length} requests. Leave balances include all requests for the selected year.</p>}
+          {rowLoading?<Loading/>:requests.error?<Failure error={requests.error as Error} retry={()=>requests.refetch()}/>:!filteredTotal?<div className="leave-empty"><Empty title={hasFilters?'No matching time off requests':'No time off requests yet'} description={hasFilters?'Try changing the search or filters.':can('leave','CREATE')?'Use Request Time Off to add a leave request.':undefined}/></div>:<>
             <div className="timeoff-v3-table-wrap">
               <table className="timeoff-v3-table" role="table" aria-label="Time off requests">
                 <thead role="rowgroup"><tr role="row">{['Employee','Leave Type','Date Range','Days','Status','Actions'].map(label=><th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
@@ -270,7 +287,7 @@ export function TimeOffDashboard({navigation}:{navigation?:React.ReactNode}){
               </table>
             </div>
             <div className="timeoff-v3-pagination">
-              <span>Showing {filtered.length?(safePage-1)*PAGE_SIZE+1:0}–{Math.min(safePage*PAGE_SIZE,filtered.length)} of {filtered.length} requests</span>
+              <span>Showing {filteredTotal?(safePage-1)*PAGE_SIZE+1:0}–{Math.min(safePage*PAGE_SIZE,filteredTotal)} of {filteredTotal} requests</span>
               <div>
                 <button className="icon-button" disabled={safePage===1} onClick={()=>setPage(Math.max(1,safePage-1))} aria-label="Previous page"><ChevronLeft size={19}/></button>
                 {pageNumbers.map(n=><button key={n} className={'timeoff-v3-page '+(n===safePage?'active':'')} onClick={()=>setPage(n)}>{n}</button>)}

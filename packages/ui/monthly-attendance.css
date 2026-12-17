@@ -7,3 +7,6 @@
 
 .ma-metrics .ma-metric{align-items:center;text-align:center}.ma-metrics .ma-metric>div{width:100%;flex-direction:column-reverse;justify-content:center;gap:9px}.ma-metrics .ma-metric>div>span,.ma-metrics .ma-metric>small{text-align:center}.ma-metrics .ma-metric>strong{text-align:center;width:100%}
 .ma-records .ma-register:not(.ma-daily-register) thead th:not(.ma-col-employeeCode):not(.ma-col-employee),.ma-records .ma-register:not(.ma-daily-register) tbody td:not(.ma-col-employeeCode):not(.ma-col-employee){text-align:center!important;vertical-align:middle}.ma-records .ma-register:not(.ma-daily-register) .ma-register-total th{text-align:left!important}.ma-records .ma-register:not(.ma-daily-register) .ma-register-total td{text-align:center!important}
+.ma-summary-pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 16px;border-top:1px solid #e7edf4}
+.ma-summary-pager>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.ma-summary-pager{align-items:flex-start;flex-direction:column}}

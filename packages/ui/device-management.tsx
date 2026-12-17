@@ -1,10 +1,11 @@
 'use client';
 import {CompactActionIcon} from './compact-action-icon';
 import React,{useEffect,useMemo,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import {Activity,ChevronRight,Cloud,Filter,KeyRound,MapPin,Monitor,MoreVertical,Plus,RefreshCw,Search,Server,Settings2,Signal,Smartphone,Trash2,Users,Wifi,WifiOff} from 'lucide-react';
-import {Confirm,Empty,Failure,Loading,Modal,displayDate,useApp,useData} from './core';
+import {Confirm,Empty,Failure,Loading,Modal,api,displayDate,useApp,useData} from './core';
 import {Row,readable} from './config';
-import {AttendanceMachineCatalogModal,DeviceLogModal,DeviceMappingModal,DeviceNativeSetupModal,DevicePunchModal} from './device-tools';
+import {AttendanceMachineCatalogModal,DeviceLogModal,DeviceMappingModal,DeviceNativeSetupModal,DevicePager,DevicePunchModal,devicePageRows} from './device-tools';
 import './device-design.css';
 
 type PhoneLogin=Row&{employeeName:string;employeeCode:string;phone:string;email:string;userAgent:string;ip:string;createdAt:string;expiresAt:string};
@@ -26,15 +27,39 @@ function DeviceIcon({row,large=false}:{row:Row|DeviceDraft;large?:boolean}){cons
 function StatusChip({row}:{row:Row}){if(isOnline(row))return <span className="device-v3-status online"><i/>Online</span>;if(isInactive(row))return <span className="device-v3-status inactive"><i/>Inactive</span>;return <span className="device-v3-status offline"><i/>{String(row.status??'OFFLINE')==='AWAITING_CONNECTION'?'Awaiting':'Offline'}</span>}
 function DeviceField({label,children,required=false,className=''}:{label:string;children:React.ReactNode;required?:boolean;className?:string}){return <label className={'device-v3-field '+className}><span>{label}{required&&<b aria-hidden="true">*</b>}</span>{React.isValidElement(children)?React.cloneElement(children as React.ReactElement<any>,{'aria-label':label,'aria-required':required||undefined}):children}</label>}
 
+const DEVICE_BATCH_SIZE=500;
+const DEVICE_BATCH_LIMIT=5;
+export async function loadDeviceInventory(signal?:AbortSignal){
+ const read=(page:number)=>api(`devices?page=${page}&pageSize=${DEVICE_BATCH_SIZE}`,'GET',undefined,undefined,{signal});
+ const first=await read(1);
+ if(!Array.isArray(first?.items))throw new Error('Device inventory is unavailable.');
+ const items=new Map<string,Row>(first.items.map((row:Row)=>[String(row.id),row]));
+ const total=Number.isSafeInteger(first.total)&&first.total>=items.size?Number(first.total):null;
+ let incomplete=false;
+ const batches=total===null?1:Math.min(DEVICE_BATCH_LIMIT,Math.ceil(total/DEVICE_BATCH_SIZE));
+ for(let page=2;page<=batches;page++){
+  try{
+   const batch=await read(page);
+   if(batch?.page!==page||batch.total!==total||!Array.isArray(batch.items)||batch.items.length!==Math.min(DEVICE_BATCH_SIZE,(total??0)-(page-1)*DEVICE_BATCH_SIZE)){
+    incomplete=true;break;
+   }
+   const size=items.size;
+   for(const row of batch.items as Row[])if(!items.has(String(row.id)))items.set(String(row.id),row);
+   if(items.size-size!==batch.items.length){incomplete=true;break;}
+  }catch(error){if(signal?.aborted)throw error;incomplete=true;break;}
+ }
+ return {items:[...items.values()],total,incomplete,limited:total===null||items.size<total};
+}
+
 export function DeviceManagement(){
  const {can,mutate,notify}=useApp();
- const query=useData('devices?pageSize=500',true,10000);
+ const query=useQuery({queryKey:['devices?pageSize=500','inventory'],queryFn:({signal})=>loadDeviceInventory(signal),refetchInterval:query=>query.state.data?.total!=null&&query.state.data.total>DEVICE_BATCH_SIZE?30000:10000,refetchIntervalInBackground:false});
  const phoneLoginsQuery=useData('devices/employee-logins');
  const branches=useData('branches?pageSize=500',can('organization'));
  const rows:Row[]=query.data?.items??[],branchRows:Row[]=branches.data?.items??[];  const phoneLogins:PhoneLogin[]=(phoneLoginsQuery.data?.items??[]).filter((s:PhoneLogin)=>phoneDetails(s.userAgent).mobile);
  const canCreate=can('devices','CREATE'),canEdit=can('devices','EDIT'),canDelete=can('devices','DELETE'),canManage=can('devices','MANAGE');
  const [selectedId,setSelectedId]=useState(''),[creating,setCreating]=useState(false),[draft,setDraft]=useState<DeviceDraft>(emptyDraft()),[search,setSearch]=useState(''),[filter,setFilter]=useState<'ALL'|'ONLINE'|'OFFLINE'|'INACTIVE'>('ALL'),[saving,setSaving]=useState(false);
- const [baseDraft,setBaseDraft]=useState<DeviceDraft>(emptyDraft()),[actionBusy,setActionBusy]=useState(''),[typeFilter,setTypeFilter]=useState(''),[branchFilter,setBranchFilter]=useState(''),[page,setPage]=useState(1),[switchTo,setSwitchTo]=useState<Row|'ADD'|null>(null),[rotateTarget,setRotateTarget]=useState<Row|null>(null);
+ const [baseDraft,setBaseDraft]=useState<DeviceDraft>(emptyDraft()),[actionBusy,setActionBusy]=useState(''),[typeFilter,setTypeFilter]=useState(''),[branchFilter,setBranchFilter]=useState(''),[page,setPage]=useState(1),[phonePage,setPhonePage]=useState(1),[switchTo,setSwitchTo]=useState<Row|'ADD'|null>(null),[rotateTarget,setRotateTarget]=useState<Row|null>(null);
  const dirty=JSON.stringify(draft)!==JSON.stringify(baseDraft);
  const [remove,setRemove]=useState<Row|null>(null),[catalog,setCatalog]=useState(false),[catalogSearch,setCatalogSearch]=useState('');
  const [nativeSetup,setNativeSetup]=useState<Row|null>(null),[punches,setPunches]=useState<Row|null>(null),[mapping,setMapping]=useState<Row|null>(null),[logs,setLogs]=useState<Row|null>(null),[gateway,setGateway]=useState<Row|null>(null);
@@ -62,20 +87,23 @@ export function DeviceManagement(){
   <header className="device-v3-head"><div><h1>Devices</h1></div><div className="device-v3-head-actions">{canCreate&&<button className="btn secondary" onClick={()=>setCatalog(true)}><Monitor size={17}/>Attendance Sources</button>}{canCreate&&<button className="btn primary" onClick={add} aria-label="Add Device" title="Add Device"><CompactActionIcon kind="add"/>Add</button>}</div></header>
   <div className="dashboard-metrics">
    {[
-    {icon:Monitor,label:'Attendance sources',value:rows.length},
+    {icon:Monitor,label:'Attendance sources',value:query.data?.total??rows.length},
     {icon:Wifi,label:'Online / ready',value:online},
     {icon:WifiOff,label:'Needs attention',value:offline},
-    {icon:Smartphone,label:'Employee phone logins',value:phoneLogins.length},
+    {icon:Smartphone,label:'Recent employee phone logins',value:phoneLogins.length},
    ].map(card=><article className="dashboard-metric" key={card.label}><div><span>{card.label}</span><card.icon size={20}/></div><strong>{card.value}</strong></article>)}
   </div>
   <div className="device-v3-layout">
    <aside className="device-v3-list-panel">
-    <div className="device-v3-list-head"><div><h2>All Devices</h2><span>{rows.length}</span></div></div>
-    <div className="device-v3-tabs"><button className={filter==='ALL'?'active':''} onClick={()=>setFilter('ALL')}>All <span>{rows.length}</span></button><button className={filter==='ONLINE'?'active':''} onClick={()=>setFilter('ONLINE')}><i className="online"/>Online <span>{online}</span></button><button className={filter==='OFFLINE'?'active':''} onClick={()=>setFilter('OFFLINE')}><i className="offline"/>Offline <span>{offline}</span></button><button className={filter==='INACTIVE'?'active':''} onClick={()=>setFilter('INACTIVE')}><i className="inactive"/>Inactive <span>{inactive}</span></button></div>
-    <label className="device-v3-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search devices" placeholder="Search name, serial or host"/><Filter size={16}/></label>
+    <div className="device-v3-list-head"><div><h2>All Devices</h2><span>{query.data?.total??rows.length}</span></div></div>
+    {query.error&&query.data&&<div className="dt-note warning" role="status">Device refresh failed. Showing the last loaded inventory. <button type="button" className="btn secondary small" onClick={()=>query.refetch()}>Retry</button></div>}
+    {query.data?.limited&&<div className="dt-note warning" role="status">{rows.length} {query.data.total!==null?`of ${query.data.total} `:'loaded '}devices available. Search, filters and status counts use loaded devices only. {query.data.incomplete?<button type="button" className="btn secondary small" onClick={()=>query.refetch()}>Retry</button>:query.data.total!==null?`Inventory loading is limited to ${DEVICE_BATCH_SIZE*DEVICE_BATCH_LIMIT} devices in this view.`:'The complete inventory size is unavailable.'}</div>}
+    <div className="device-v3-tabs"><button className={filter==='ALL'?'active':''} type="button" aria-pressed={filter==='ALL'} onClick={()=>{setFilter('ALL');setPage(1)}}>All <span>{rows.length}</span></button><button className={filter==='ONLINE'?'active':''} type="button" aria-pressed={filter==='ONLINE'} onClick={()=>{setFilter('ONLINE');setPage(1)}}><i className="online"/>Online <span>{online}</span></button><button className={filter==='OFFLINE'?'active':''} type="button" aria-pressed={filter==='OFFLINE'} onClick={()=>{setFilter('OFFLINE');setPage(1)}}><i className="offline"/>Offline <span>{offline}</span></button><button className={filter==='INACTIVE'?'active':''} type="button" aria-pressed={filter==='INACTIVE'} onClick={()=>{setFilter('INACTIVE');setPage(1)}}><i className="inactive"/>Inactive <span>{inactive}</span></button></div>
+    <label className="device-v3-search"><Search size={17}/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} aria-label="Search devices" placeholder="Search name, serial or host"/><Filter size={16}/></label>
     <div className="dw-filters"><select aria-label="Device source type" value={typeFilter} onChange={e=>{setTypeFilter(e.target.value);setPage(1)}}><option value="">All source types</option><option>Biometric Device</option><option>Mobile App</option></select><select aria-label="Device branch" value={branchFilter} onChange={e=>{setBranchFilter(e.target.value);setPage(1)}}><option value="">All branches</option>{branchRows.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
-    <div className="device-v3-list">{!filtered.length?<Empty title="No matching devices"/>:filtered.slice((Math.min(page,Math.max(1,Math.ceil(filtered.length/15)))-1)*15,Math.min(page,Math.max(1,Math.ceil(filtered.length/15)))*15).map(row=><button key={row.id} type="button" className={'device-v3-list-item '+(selected?.id===row.id?'active':'')} onClick={()=>open(row)}><DeviceIcon row={row}/><span className="device-v3-list-copy"><span><strong>{row.name}</strong><StatusChip row={row}/></span><small>{vendorLabel(row.vendor)} {row.model?'· '+row.model:''}</small><em><MapPin size={13}/>{branchName(row.branchId)}{row.host?' · '+row.host:''}</em></span><ChevronRight size={18}/></button>)}</div>
-    {filtered.length>0&&<div className="dt-pager"><span>{filtered.length} matching · latest {rows.length} loaded</span><div><button className="icon-button" aria-label="Previous devices" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>‹</button><button className="icon-button" aria-label="Next devices" disabled={page>=Math.ceil(filtered.length/15)} onClick={()=>setPage(p=>p+1)}>›</button></div></div>}
+    {Number(branches.data?.total)>branchRows.length&&<p className="dt-note">Branch options are limited to the first {branchRows.length} branches.</p>}
+    <div className="device-v3-list">{!filtered.length?<Empty title="No matching devices" description={query.data?.limited?'No matches in the loaded inventory.':undefined}/>:devicePageRows(filtered,page).map(row=><button key={row.id} type="button" className={'device-v3-list-item '+(selected?.id===row.id?'active':'')} onClick={()=>open(row)}><DeviceIcon row={row}/><span className="device-v3-list-copy"><span><strong>{row.name}</strong><StatusChip row={row}/></span><small>{vendorLabel(row.vendor)} {row.model?'· '+row.model:''}</small><em><MapPin size={13}/>{branchName(row.branchId)}{row.host?' · '+row.host:''}</em></span><ChevronRight size={18}/></button>)}</div>
+    <DevicePager count={filtered.length} page={page} setPage={setPage} label="devices"/>
    </aside>
    <main className="device-v3-editor">
     <div className="device-v3-editor-head"><div><h2>{creating?'Add Device':selected?'Device details':'Register your first source'}</h2></div>{selected?<StatusChip row={selected}/>:<span className="device-v3-status inactive"><i/>New</span>}</div>
@@ -109,11 +137,12 @@ export function DeviceManagement(){
   <section className="dw-phone-logins" aria-label="Signed-in employee phones">
    <header>
     <div className="dw-phone-heading"><span><Smartphone size={19} aria-hidden="true"/></span><h2>Signed-in employee phones</h2></div>
-    {phoneLoginsQuery.data&&<span className="dw-phone-count">{phoneLogins.length} active</span>}
+    {phoneLoginsQuery.data&&<span className="dw-phone-count">{phoneLogins.length} shown</span>}
    </header>
+   {phoneLoginsQuery.data&&<p className="dw-phone-state">Phones from the latest 500 active employee sessions only. Older sessions are not shown.</p>}
    {phoneLoginsQuery.error&&<div className="dw-phone-state" role="status">{phoneLoginsQuery.data?'Showing the last known sessions. Reconnecting…':phoneLoginsQuery.error.message}</div>}
-   {phoneLoginsQuery.isLoading?<div className="dw-phone-state" role="status">Loading phone sign-ins…</div>:phoneLoginsQuery.data&&(phoneLogins.length===0?<div className="dw-phone-state">No active employee phone sign-ins.</div>:<div className="dw-phone-grid">
-    {phoneLogins.map(login=>{
+   {phoneLoginsQuery.isLoading?<div className="dw-phone-state" role="status">Loading phone sign-ins…</div>:phoneLoginsQuery.data&&(phoneLogins.length===0?<div className="dw-phone-state">No mobile sign-ins in the returned sessions.</div>:<><div className="dw-phone-grid">
+    {devicePageRows(phoneLogins,phonePage).map(login=>{
      const info=phoneDetails(login.userAgent);
      return <article key={login.id}>
       <div className="dw-phone-title"><span><Smartphone size={17} aria-hidden="true"/></span><div><strong>{login.employeeName}</strong><small>{login.employeeCode} · {info.device}</small></div></div>
@@ -126,7 +155,7 @@ export function DeviceManagement(){
       <details><summary>Device details</summary><dl><div><dt>IP address</dt><dd>{login.ip||'Unavailable'}</dd></div></dl><code>{login.userAgent||'Device details unavailable'}</code></details>
      </article>;
     })}
-   </div>)}
+   </div><DevicePager count={phoneLogins.length} page={phonePage} setPage={setPhonePage} label="phone sign-ins"/></>)}
   </section>
   {catalog&&<AttendanceMachineCatalogModal search={catalogSearch} setSearch={setCatalogSearch} onClose={()=>setCatalog(false)} onSelect={choosePreset}/>}
   {nativeSetup&&<DeviceNativeSetupModal device={nativeSetup} onClose={()=>setNativeSetup(null)}/>}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useState, type FormEvent, type ReactNode} from 'react';
+import React, {useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {ArrowLeft, ChevronLeft, ChevronRight, LockKeyhole, Plus, Search, UserPlus} from 'lucide-react';
 import {Badge, Empty, Failure, Loading, Modal, displayDate, useApp, useData} from './core';
 import './appraisals.css';
@@ -90,19 +90,23 @@ function AssignEmployee({cycleId, onClose}: {cycleId: string; onClose: () => voi
   const {mutate} = useApp();
   const [search, setSearch] = useState('');
   const [employeeId, setEmployeeId] = useState('');
-  const employees = useData('employees?' + new URLSearchParams({pageSize: '100', q: search.trim()}));
+  const [employeePage, setEmployeePage] = useState(1);
+  const employees = useData('employees?' + new URLSearchParams({page: String(employeePage), pageSize: '25', q: search.trim(), sort: 'name'}));
+  useEffect(() => {
+    if (employees.data && !employees.isFetching) setEmployeePage(value => Math.min(value, Math.max(1, Math.ceil(Number(employees.data?.total ?? 0) / Number(employees.data?.pageSize ?? 25)))));
+  }, [employees.data, employees.isFetching]);
   const people: Array<Employee & {managerId?: string | null; status: string}> = employees.data?.items ?? [];
   const choices = people.filter(row => row.managerId && ['ACTIVE', 'PROBATION', 'NOTICE'].includes(row.status));
   return <Modal title="Assign Employee" className="appraisal-dialog" onClose={onClose}><ActionForm submit="Assign review" onClose={onClose}
-    enabled={Boolean(employeeId) && !employees.isFetching}
+    enabled={choices.some(employee => employee.id === employeeId) && !employees.isFetching}
     onSave={() => mutate(cyclesPath + '/' + cycleId + '/assign', 'POST', {employeeId})}>
     <label className="field"><span>Search by name or employee code</span>
-      <span className="appraisal-search"><Search size={17} aria-hidden="true"/><input type="search" value={search} onChange={event => {setSearch(event.target.value); setEmployeeId('');}}/></span></label>
+      <span className="appraisal-search"><Search size={17} aria-hidden="true"/><input type="search" value={search} onChange={event => {setSearch(event.target.value); setEmployeePage(1); setEmployeeId('');}}/></span></label>
     <label className="field"><span>Employee</span><select aria-label="Employee" required value={employeeId} disabled={employees.isFetching} onChange={event => setEmployeeId(event.target.value)}>
       <option value="">{employees.isFetching ? 'Searching…' : employees.isError ? 'Unable to load employees' : choices.length ? 'Select an employee' : 'No eligible matches on this page'}</option>
       {choices.map(employee => <option key={employee.id} value={employee.id}>{employeeName(employee)} · {employee.employeeCode}</option>)}
     </select></label>
-    {Number(employees.data?.total ?? 0) > 100 && <small>Search to narrow the list to the employee you want.</small>}
+    {employees.data && <Pager page={employeePage} limit={Number(employees.data.pageSize ?? 25)} total={Number(employees.data.total ?? people.length)} busy={employees.isFetching} kind="directory matches" onChange={next => {setEmployeePage(next); setEmployeeId('');}}/>}
     {employees.isError && <button type="button" className="btn secondary" onClick={() => void employees.refetch()}>Retry employee search</button>}
   </ActionForm></Modal>;
 }
