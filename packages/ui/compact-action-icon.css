@@ -13,3 +13,22 @@ html body [data-compact-action] {
  .compact-action-busy{animation:compact-action-spin .8s linear infinite}
 }
 @keyframes compact-action-spin {to{transform:rotate(360deg)}}
+
+/* Common HR action palette: file, upload, report, view, edit and removal. */
+html body [data-compact-action]:has(.compact-action-file-pdf) {background:#fff1f2!important;border-color:#f0d6da!important}
+html body [data-compact-action]:has(.compact-action-file-csv) {background:#edf4ff!important;border-color:#d4e4ff!important}
+html body [data-compact-action]:has(.compact-action-file-xlsx) {background:#eaf8f0!important;border-color:#cfeade!important}
+html body [data-compact-action]:has(.compact-action-glyph-upload) {background:#e9f8f8!important;border-color:#cae9ea!important}
+html body [data-compact-action]:has(.compact-action-glyph-report) {background:#f3ecff!important;border-color:#e3d4ff!important}
+html body [data-compact-action]:has(.compact-action-glyph-download) {background:#ecf3ff!important;border-color:#d6e4ff!important}
+html body .compact-action-glyph-upload {color:#137277}
+html body .compact-action-glyph-report {color:#6334ba}
+html body .compact-action-glyph-download {color:#2955a8}
+html body :is(.btn.primary,[aria-pressed="true"]) .compact-action-glyph-eye {color:#fff}
+html body .compact-action-glyph-eye {color:#6334ba}
+html body .tenant-shell :is(.icon-button,.btn.secondary,.export-icon-only) > :is(svg.lucide-pencil,svg.lucide-pencil-line,svg.lucide-edit,svg.lucide-download) {color:#2955a8}
+html body .tenant-shell :is(.icon-button,.btn.secondary) > :is(svg.lucide-trash,svg.lucide-trash-2) {color:#a32338}
+html body .tenant-shell :is(.icon-button,.btn.secondary) > :is(svg.lucide-eye,svg.lucide-file-text) {color:#6334ba}
+html body .tenant-shell :is(.icon-button,.btn.secondary) > svg.lucide-upload {color:#137277}
+html body :is(.attendance-employee-search,.rc-search,.pd-search,.org-search,.device-v3-search,.recruit-v3-search) > svg.lucide-search {color:#6c4a9c}
+html body [data-compact-action]:focus-visible {outline-color:#6634bb}

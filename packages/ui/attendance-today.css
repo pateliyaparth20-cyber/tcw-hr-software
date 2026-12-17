@@ -13,3 +13,12 @@
 @media (max-width: 700px) {
   .attendance-v3-table .attendance-today-filter { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* Match the card and toolbar corners without clipping the Status menu. */
+html body .tenant-shell.navigation-design .attendance-v3-table:has(.attendance-employee-search) {
+ border-radius:18px !important;
+}
+html body[data-tcw-theme="lably"] .tenant-shell.navigation-design .attendance-v3-table>.toolbar:has(.attendance-employee-search) {
+ border-radius:17px 17px 0 0 !important;
+ overflow:visible !important;
+}
