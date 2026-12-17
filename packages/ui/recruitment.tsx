@@ -2,10 +2,12 @@
 import {CompactActionIcon} from './compact-action-icon';
 import {PagedCollection} from './paged-collection';
 import Link from 'next/link';
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {loadRecruitmentWindow} from './recruitment-page-data';
 import {ArrowUpRight,Briefcase,CalendarDays,CheckCircle2,Clock3,Download,GripVertical,Mail,MapPin,MoreHorizontal,Phone,Plus,Search,TrendingUp,UserPlus,Users,X} from 'lucide-react';
 import {modules,Row,readable} from './config';
-import {Avatar,Badge,Empty,Failure,Loading,Modal,RecordForm,displayDate,useApp,useData} from './core';
+import {api,Avatar,Badge,Empty,Failure,Loading,Modal,RecordForm,displayDate,useApp,useData} from './core';
 
 const PIPELINE=[
  {key:'APPLIED',label:'Applied',accepts:['APPLIED'],tone:'blue'},
@@ -68,11 +70,27 @@ function CandidateCard({candidate,jobTitle,canMove,onOpen,onDragStart,onDragEnd}
  </article>;
 }
 
+const JOBS_PER_PAGE=6;
+function useRecruitmentWindow(resource:string,enabled=true){
+ return useQuery({
+  queryKey:[resource+'?recruitmentWindow=1'],
+  queryFn:({signal})=>loadRecruitmentWindow<Row&{id:unknown}>((page,size)=>api(resource+'?page='+page+'&pageSize='+size,'GET',undefined,undefined,{signal})),
+  enabled,refetchOnWindowFocus:true,refetchOnReconnect:true,
+ });
+}
+
 export function RecruitmentDashboard(){
  const {session,can,mutate}=useApp();
- const candidatesQuery=useData('candidates?pageSize=500');
- const jobsQuery=useData('jobs?pageSize=500');
- const departmentsQuery=useData('departments?pageSize=500',can('organization'));
+ const candidatesQuery=useRecruitmentWindow('candidates');
+ const jobsQuery=useRecruitmentWindow('jobs');
+ const organizationAllowed=can('organization');
+ const departmentsQuery=useRecruitmentWindow('departments',organizationAllowed);
+ const [positionsPage,setPositionsPage]=useState(1);
+ const [chosenPosition,setChosenPosition]=useState<Row|null>(null);
+ const positionsQuery=useData('jobs?page='+positionsPage+'&pageSize='+JOBS_PER_PAGE);
+ const positions:Row[]=positionsQuery.data?.items??[];
+ const positionsTotal=Number(positionsQuery.data?.total??0),positionsPages=Math.max(1,Math.ceil(positionsTotal/JOBS_PER_PAGE));
+ useEffect(()=>{if(positionsQuery.data&&!positionsQuery.isFetching&&positionsPage>positionsPages)setPositionsPage(positionsPages)},[positionsQuery.data,positionsQuery.isFetching,positionsPage,positionsPages]);
  const candidates:Row[]=candidatesQuery.data?.items??[];
  const jobs:Row[]=jobsQuery.data?.items??[];
  const departments:Row[]=departmentsQuery.data?.items??[];
@@ -91,7 +109,11 @@ export function RecruitmentDashboard(){
  const [jobEdit,setJobEdit]=useState<Row|null|undefined>(undefined);
  const [dragId,setDragId]=useState('');
  const [dragOver,setDragOver]=useState('');
- const jobById=useMemo(()=>new Map(jobs.map(job=>[String(job.id),job])),[jobs]);
+ const jobById=useMemo(()=>new Map([...(chosenPosition?[chosenPosition]:[]),...jobs].map(job=>[String(job.id),job])),[jobs,chosenPosition]);
+ const jobOptions=useMemo(()=>Array.from(jobById.values()),[jobById]);
+ const partialCandidates=candidatesQuery.data?.complete===false;
+ const partialJobs=jobsQuery.data?.complete===false;
+ const partialDepartments=organizationAllowed&&(departmentsQuery.isError||departmentsQuery.data?.complete===false);
  const departmentById=useMemo(()=>new Map(departments.map(row=>[String(row.id),String(row.name??'')])),[departments]);
 
  const filtered=useMemo(()=>candidates.filter(candidate=>{
@@ -134,7 +156,7 @@ export function RecruitmentDashboard(){
  const profileScore=selected?Math.round([selected.name,selected.email,selected.phone,selected.jobId,selected.notes,selected.interviewAt].filter(Boolean).length/6*100):0;
  const nextAction=selected?.stage==='HIRED'?'Candidate hired':selected?.stage==='OFFER'?'Follow up on offer':pipelineForStage(String(selected?.stage??'')).key==='INTERVIEW'?(selected?.interviewAt?'Review scheduled interview':'Schedule interview'):'Advance candidate';
 
- if(candidatesQuery.isLoading||jobsQuery.isLoading)return <Loading/>;
+ if(candidatesQuery.isLoading||jobsQuery.isLoading||(organizationAllowed&&departmentsQuery.isLoading))return <Loading/>;
  if(candidatesQuery.error)return <Failure error={candidatesQuery.error}/>;
  if(jobsQuery.error)return <Failure error={jobsQuery.error}/>;
 
@@ -148,9 +170,11 @@ export function RecruitmentDashboard(){
    </div>
   </div>
 
+  {(partialCandidates||partialJobs||partialDepartments)&&<p className="recruit-v3-window-note notice" role="status"><span><strong>Showing a limited set of records.</strong> {partialCandidates&&<>Candidates: {candidates.length} loaded (server total: {candidatesQuery.data?.total}). Search, pipeline and candidate counts cover loaded records only. </>}{partialJobs&&<>Job filters cover {jobs.length} loaded jobs (server total: {jobsQuery.data?.total}). Use Open Positions pages to browse the full job list. </>}{partialDepartments&&<>Some department names or filters may be unavailable.</>}</span></p>}
+
   <section className="recruit-v3-metrics">
    <MetricCard tone="blue" icon={<Briefcase/>} label="Open Positions" value={openJobs.length} detail={openJobs.reduce((n,row)=>n+Number(row.openings??1),0)+' openings'}/>
-   <MetricCard tone="indigo" icon={<Users/>} label="Total Applicants" value={candidates.length} detail="live pipeline"/>
+   <MetricCard tone="indigo" icon={<Users/>} label="Total Applicants" value={candidates.length} detail={partialCandidates?'loaded applicants':'live pipeline'}/>
    <MetricCard tone="violet" icon={<CalendarDays/>} label="Interviews Today" value={interviewToday} detail="scheduled today"/>
    <MetricCard tone="amber" icon={<ArrowUpRight/>} label="Offers Sent" value={offers} detail="awaiting outcome"/>
    <MetricCard tone="green" icon={<CheckCircle2/>} label="Hires This Month" value={hiresThisMonth} detail="completed hires"/>
@@ -158,7 +182,7 @@ export function RecruitmentDashboard(){
 
   <section className="recruit-v3-filterbar">
    <label className="recruit-v3-search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search candidates, jobs, email…"/></label>
-   <select value={jobFilter} onChange={e=>setJobFilter(e.target.value)}><option value="">All Jobs</option>{jobs.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}</select>
+   <select value={jobFilter} onChange={e=>setJobFilter(e.target.value)}><option value="">All Jobs</option>{jobOptions.map(job=><option key={job.id} value={job.id}>{job.title}</option>)}</select>
    <select value={departmentFilter} onChange={e=>setDepartmentFilter(e.target.value)}><option value="">All Departments</option>{departments.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select>
    <select value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="">All Stages</option>{PIPELINE.map(stage=><option key={stage.key} value={stage.key}>{stage.label}</option>)}</select>
    <span className="recruit-v3-live"><i/>Live pipeline</span>
@@ -180,7 +204,7 @@ export function RecruitmentDashboard(){
        >
         <header><strong>{stage.label}</strong><span>{rows.length}</span></header>
         <div className="recruit-v3-drop-note">{dragOver===stage.key?'Drop to move here':' '}</div>
-        <PagedCollection rows={rows} resetKey={search+jobFilter+departmentFilter+stageFilter}>{pageRows=><div className="recruit-v3-column-list">{pageRows.map(candidate=><CandidateCard
+        <PagedCollection rows={rows} resetKey={JSON.stringify([search,jobFilter,departmentFilter,stageFilter])}>{pageRows=><div className="recruit-v3-column-list">{pageRows.map(candidate=><CandidateCard
           key={candidate.id}
           candidate={candidate}
           jobTitle={String(jobById.get(String(candidate.jobId))?.title??'')}
@@ -196,8 +220,11 @@ export function RecruitmentDashboard(){
 
     <div className="recruit-v3-bottom-grid">
      <section className="recruit-v3-panel recruit-v3-jobs">
-      <div className="recruit-v3-section-head"><div><h2>Open Positions</h2><span>{openJobs.length} active</span></div>{canCreate&&<button className="text-button" onClick={()=>setJobEdit(null)}>Create job <Plus size={14}/></button>}</div>
-      {jobs.length===0&&<p className="hr-jobs-empty">No Positions Yet.</p>}<div className="recruit-v3-table-wrap"><table><thead><tr><th>Job Title</th><th>Department</th><th>Location</th><th>Applicants</th><th>Status</th><th>Posted</th></tr></thead><tbody>{jobs.slice(0,6).map(job=><tr key={job.id} onClick={()=>setJobFilter(String(job.id))}><td><strong>{job.title}</strong></td><td>{departmentById.get(String(job.departmentId))||'—'}</td><td><MapPin size={12}/>{job.location}</td><td>{applicantCount(job.id)}</td><td><Badge value={job.status}/></td><td>{displayDate(job.createdAt)}</td></tr>)}</tbody></table></div>
+      <div className="recruit-v3-section-head"><div><h2>Open Positions</h2><span>{openJobs.length} {partialJobs?'loaded active':'active'}</span></div>{canCreate&&<button className="text-button" onClick={()=>setJobEdit(null)}>Create job <Plus size={14}/></button>}</div>
+      {(positionsQuery.isLoading||(positionsQuery.data&&positionsPage>positionsPages))?<Loading/>:positionsQuery.error?<Failure error={positionsQuery.error} retry={()=>positionsQuery.refetch()}/>:positionsTotal===0?<p className="hr-jobs-empty">No Positions Yet.</p>:<>
+       <div className="recruit-v3-table-wrap"><table><thead><tr><th>Job Title</th><th>Department</th><th>Location</th><th>{partialCandidates?'Loaded Applicants':'Applicants'}</th><th>Status</th><th>Posted</th></tr></thead><tbody>{positions.map(job=><tr key={job.id}><td><button className="text-button" type="button" onClick={()=>{setChosenPosition(job);setJobFilter(String(job.id));}}><strong>{job.title}</strong></button></td><td>{departmentById.get(String(job.departmentId))||'—'}</td><td><MapPin size={12}/>{job.location}</td><td>{applicantCount(job.id)}</td><td><Badge value={job.status}/></td><td>{displayDate(job.createdAt)}</td></tr>)}</tbody></table></div>
+       {positionsPages>1&&<nav aria-label="Open positions pages" className="shared-pagination recruit-v3-open-pages no-print"><span>{(positionsPage-1)*JOBS_PER_PAGE+1}–{Math.min(positionsPage*JOBS_PER_PAGE,positionsTotal)} of {positionsTotal} positions</span><div><button className="btn secondary small" type="button" disabled={positionsPage<=1||positionsQuery.isFetching} onClick={()=>setPositionsPage(p=>p-1)}>Previous</button><button className="btn secondary small" type="button" disabled={positionsPage>=positionsPages||positionsQuery.isFetching} onClick={()=>setPositionsPage(p=>p+1)}>Next</button></div></nav>}
+      </>}
      </section>
 
      <section className="recruit-v3-panel recruit-v3-trend">
@@ -214,7 +241,7 @@ export function RecruitmentDashboard(){
      </section>
 
      <section className="recruit-v3-panel recruit-v3-mix">
-      <div className="recruit-v3-section-head"><div><h2>Pipeline Mix</h2><span>All candidates</span></div></div>
+      <div className="recruit-v3-section-head"><div><h2>Pipeline Mix</h2><span>{partialCandidates?'Loaded candidates':'All candidates'}</span></div></div>
       <div className="recruit-v3-mix-body">
        <div className="recruit-v3-donut" style={{background:`conic-gradient(${donut||'#e9e2f0 0 100%'})`}}><span><strong>{candidates.length}</strong><small>Applicants</small></span></div>
        <div className="recruit-v3-legend">{stageCounts.slice(0,5).map(({stage,count})=><div key={stage.key}><i style={{background:mixColors[stage.key]}}/><span>{stage.label}</span><strong>{count}</strong></div>)}</div>
