@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import './hr-operations.css';
 import React,{useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
@@ -23,7 +24,7 @@ export function SalaryWorkspace(){
         {people.isLoading?<Loading/>:people.error?<Failure error={people.error}/>:<div className="hr-employee-options">{people.data?.items?.map((p:Row)=><button key={p.id} className={person?.id===p.id?'active':''} onClick={()=>setPerson(p)}><span><strong>{p.firstName} {p.lastName}</strong><small>{p.employeeCode}</small></span><ArrowRight size={16}/></button>)}</div>}
       </section>
       <section className="panel hr-salary-detail">{!employee?<Empty title="Select an employee" description="Review salary history, add a revision or schedule loan recovery."/>:<>
-        <div className="row-between"><div><small>{employee.employeeCode}</small><h2>{employee.firstName} {employee.lastName}</h2></div><button className="btn primary" onClick={()=>setRevision(true)}>Add salary revision</button></div>
+        <div className="row-between"><div><small>{employee.employeeCode}</small><h2>{employee.firstName} {employee.lastName}</h2></div><button className="btn primary" onClick={()=>setRevision(true)} aria-label="Add Salary Revision" title="Add Salary Revision"><CompactActionIcon kind="add"/>Add</button></div>
         <div className="hr-salary-facts">{[['Profile salary',employee.monthlySalary],['Latest basic',current?.basic],['Latest HRA',current?.hra],['Latest allowances',current?.allowances],['Monthly fixed gross',current?current.basic+current.hra+current.allowances:null],['Annual fixed gross',current?(current.basic+current.hra+current.allowances)*12:null],['Overtime / hour',current?.overtimeHourly]].map(([label,value])=><div key={String(label)}><span>{label}</span><strong>{value==null?'—':currencyValue(Number(value),currency)}</strong></div>)}</div>
         <p className="subtle-note">The latest revision may start in a future month. Payroll selects the structure effective for the payroll month. Revisions are permanent history entries.</p>
         {versions.isLoading?<Loading/>:versions.error?<Failure error={versions.error}/>:history.length?<Table columns={['effectiveMonth','basic','hra','allowances','overtimeHourly','reason']} rows={history} cell={(r,k)=>['basic','hra','allowances','overtimeHourly'].includes(k)?currencyValue(r[k],currency):undefined}/>:<Empty title="No structured salary yet" description="Existing monthly salary continues until the first effective revision."/>}
@@ -119,7 +120,7 @@ export function EmployeeTasksModal({employee,onClose,initialKind='JOINING'}:{emp
           <div className="employee-checklist-counts" aria-live="polite"><strong>{complete} Of {rows.length} Completed</strong><span>{pending} Pending{overdue>0?` · ${overdue} Overdue`:''}</span></div>
           {editable&&<div className="employee-checklist-actions">
             <button type="button" className="btn secondary small" disabled={busy} onClick={()=>update('POST',{kind}).catch(()=>{})}>Start Standard Checklist</button>
-            <button type="button" className="btn primary small" disabled={busy} onClick={()=>openForm(null)}><Plus size={16} aria-hidden="true"/>Add Task</button>
+            <button type="button" className="btn primary small" disabled={busy} onClick={()=>openForm(null)} aria-label="Add Task" title="Add Task"><CompactActionIcon kind="add"/>Add</button>
           </div>}
         </div>
         {kind==='EXIT'&&<section className="employee-clearance" aria-label="Exit Checklist Milestones">

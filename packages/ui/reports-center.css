@@ -27,7 +27,7 @@
 .rc-card-icon.attendance {background:#e6f6ef;color:#21735a}
 .rc-card-icon.finance {background:#e9f0ff;color:#315eb0}
 .rc-card-icon.operations {background:#fff2df;color:#895315}
-.rc-card-actions {align-items:flex-start;margin-top:auto}
+.rc-card-actions {align-items:center;gap:8px;margin-top:auto}
 .rc-card-actions .btn,.rc-downloads .btn {min-height:36px;padding:6px 9px;font-size:.83rem}
 .rc .report-presets {margin-top:20px}
 .rc-error {font-size:.85rem;color:#a32632;margin:8px 0 0}

@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import React,{useEffect,useMemo,useState} from 'react';
 import './shift-design.css';
 import {AlarmClock,Check,ChevronLeft,ChevronRight,Clock3,Filter,Info,Layers3,Moon,MoreVertical,Plus,RotateCcw,Search,SunMedium,Trash2,Users} from 'lucide-react';
@@ -257,7 +258,7 @@ export function ShiftManagement(){
  return <div className="shift-v3 shift-v3-dashboard">
   <main className="shift-v3-main">
    <div className="shift-v3-breadcrumb"><span>Attendance</span><ChevronRight size={13}/><strong>Shifts</strong></div>
-   <header className="shift-v3-head"><div><span className="shift-v3-eyebrow">SHIFT MANAGEMENT</span><h1>Attendance rules</h1></div>{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Shift</button>}</header>
+   <header className="shift-v3-head"><div><span className="shift-v3-eyebrow">SHIFT MANAGEMENT</span><h1>Attendance rules</h1></div>{canCreate&&<button className="btn primary" onClick={add} aria-label="Add Shift" title="Add Shift"><CompactActionIcon kind="add"/>Add</button>}</header>
    <div className="shift-design-stats"><article><Clock3 size={21}/><div><span>Total shifts</span><strong>{rows.length}</strong></div></article><article><Users size={21}/><div><span>Assigned shifts</span><strong>{assignedTotal}</strong></div></article><article><Moon size={21}/><div><span>Night schedules</span><strong>{rows.filter(r=>Number(r.endMinute)<=Number(r.startMinute)).length}</strong></div></article></div>
    <div className="shift-v3-tabs">
     <button className={!assignmentFilter?'active':''} onClick={()=>setAssignmentFilter('')}>All Shifts <span>{rows.length}</span></button>
@@ -270,7 +271,7 @@ export function ShiftManagement(){
     <div className="shift-v3-select"><Users size={15}/><select aria-label="Filter shift assignment" value={assignmentFilter} onChange={e=>setAssignmentFilter(e.target.value)}><option value="">All Assignments</option><option value="ASSIGNED">Assigned</option><option value="UNASSIGNED">Unassigned</option></select></div>
     <button className="shift-v3-reset" onClick={resetFilters}><RotateCcw size={15}/>Reset</button>
    </section>
-   {!rows.length?<Empty title="No shifts yet" description="Add the first work shift to configure attendance timing and break rules." action={canCreate?<button className="btn primary" onClick={add}><Plus size={16}/>Add Shift</button>:undefined}/>:!filtered.length?<Empty title="No matching shifts" description="Change the search or filters to see other shifts."/>:<section className="shift-v3-grid">
+   {!rows.length?<Empty title="No shifts yet" description="Add the first work shift to configure attendance timing and break rules." action={canCreate?<button className="btn primary" onClick={add} aria-label="Add Shift" title="Add Shift"><CompactActionIcon kind="add"/>Add</button>:undefined}/>:!filtered.length?<Empty title="No matching shifts" description="Change the search or filters to see other shifts."/>:<section className="shift-v3-grid">
     {filtered.map((row,index)=>{
      const d=toDraft(row),kind=shiftKind(d),count=employeeCount(row.id),deps=departmentCount(row.id),tone=['blue','teal','orange','violet'][index%4];
      return <article key={row.id} className={'shift-v3-card '+tone} onClick={()=>openRow(row)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRow(row)}}}>

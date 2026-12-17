@@ -1,7 +1,8 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 
 import {useState} from 'react';
-import {BarChart3,BriefcaseBusiness,CalendarDays,ChevronLeft,ChevronRight,Clock3,Download,Eye,LockKeyhole,Search,SlidersHorizontal,Users,Wallet,X} from 'lucide-react';
+import {BarChart3,BriefcaseBusiness,CalendarDays,ChevronLeft,ChevronRight,Clock3,LockKeyhole,Search,SlidersHorizontal,Users,Wallet,X} from 'lucide-react';
 import {useApp,useData,getLocalSessionToken,Loading,Failure,Empty,Modal} from './core';
 import {ReportPresets} from './report-presets';
 import './reports-center.css';
@@ -106,8 +107,8 @@ function AvailableReportsPage(){
   function exportActions(report:Report){
     return <div className="rc-downloads">{formats.map(format=><button key={format.extension} type="button" className="btn secondary"
       disabled={!!busy||!datesValid||(report.name==='candidates'&&!!filters.branchId)}
-      aria-label={'Download '+report.label+' as '+format.name} onClick={()=>void download(report,format)}>
-      <Download size={15} aria-hidden="true"/>{busy===report.name+':'+format.extension?'Preparing…':format.name}
+      aria-label={'Download '+report.label+' as '+format.name} title={'Download '+format.name} data-compact-action="" aria-busy={busy===report.name+':'+format.extension} onClick={()=>void download(report,format)}>
+      <CompactActionIcon kind={busy===report.name+':'+format.extension?'busy':format.extension}/>
     </button>)}</div>;
   }
 
@@ -147,7 +148,7 @@ function AvailableReportsPage(){
       <h3>{report.label}</h3>
       {report.name==='candidates'&&filters.branchId&&<p className="rc-error">Clear the branch filter for this report.</p>}
       <div className="rc-card-actions">
-        <button type="button" className="btn primary" aria-label={'View '+report.label} disabled={!datesValid||(report.name==='candidates'&&!!filters.branchId)} onClick={()=>{setDownloadMessage(null);setSelected(report);}}><Eye size={16} aria-hidden="true"/>View</button>
+        <button type="button" className="btn primary" aria-label={'View '+report.label} title={'View '+report.label} data-compact-action="" disabled={!datesValid||(report.name==='candidates'&&!!filters.branchId)} onClick={()=>{setDownloadMessage(null);setSelected(report);}}><CompactActionIcon kind="eye"/></button>
         {exportActions(report)}
       </div>
     </article>)}</div>

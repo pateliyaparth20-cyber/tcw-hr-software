@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import React,{useState} from 'react';
 import {ArrowRight, CalendarDays, ClipboardCheck, Clock3, FileText, Hourglass, Info, Plus} from 'lucide-react';
 import {Badge,Failure,Modal,useApp,useData} from './core';
@@ -64,7 +65,7 @@ export function AttendanceCorrections({month,readiness=false,onPending,onMonthCh
           <div className="correction-stat"><span className="correction-stat-icon pending"><Hourglass size={18} aria-hidden="true"/></span><div><span>{selfService?'Awaiting review':'Pending review'}</span><strong>{q.data?.pendingCount??0}</strong></div></div>
           <div className="correction-stat"><span className="correction-stat-icon"><FileText size={18} aria-hidden="true"/></span><div><span>Total requests</span><strong>{q.data?.total??items.length}</strong></div></div>
         </div>}
-        {selfService&&!eligible.length&&<aside className="employee-correction-help"><Info size={18} aria-hidden="true"/><div><strong>No shifts available for correction</strong><p>A request is available after a shift ends if there is one missing punch and the attendance is unlocked. If both punches are missing, contact HR.</p></div>{onViewAttendance&&<button type="button" className="btn secondary small" onClick={onViewAttendance}>View daily attendance <ArrowRight size={15} aria-hidden="true"/></button>}</aside>}
+        {selfService&&!eligible.length&&<aside className="employee-correction-help"><Info size={18} aria-hidden="true"/><div><strong>No shifts available for correction</strong><p>A request is available after a shift ends if there is one missing punch and the attendance is unlocked. If both punches are missing, contact HR.</p></div>{onViewAttendance&&<button type="button" className="btn secondary small" onClick={onViewAttendance} aria-label="View Daily Attendance" title="View Daily Attendance" data-compact-action=""><CompactActionIcon kind="eye"/></button>}</aside>}
         {(!selfService||hasRequests)&&<div className="correction-list-heading"><h3>{selfService?'My requests':'Correction requests'}</h3><span>{monthLabel}</span></div>}
       </>}
       {items.length===0?(readiness?<p>No corrections need review for this month.</p>:<div className="correction-empty"><span className="correction-empty-icon"><ClipboardCheck size={25} aria-hidden="true"/></span>{selfService&&!hasRequests?<h3>No requests for {monthLabel}</h3>:<h4>No correction requests</h4>}<p>{eligible.length>0?'A completed shift has a missing punch. Use Request correction to submit the missing time.':selfService?'Choose an earlier month to view requests you’ve already sent.':'There are no requests for this month. Select another month to see earlier requests.'}</p></div>):<div className="correction-table"><table role="table" aria-label="Correction requests">

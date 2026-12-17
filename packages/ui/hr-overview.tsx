@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import React,{useEffect,useId,useState} from 'react';
 import Link from 'next/link';
 import {createPortal} from 'react-dom';
@@ -106,7 +107,7 @@ export function HROverview({session,data,events,currency,can,greeting}:{session:
  const showWeather=show('weather'),canExport=can('reports','EXPORT');
  const toolbar=<div className="an-toolbar an-dashboard-controls" aria-label="Dashboard Controls" role="group">
   <div className="an-period"><CalendarDays size={17} aria-hidden="true"/><div><small>Last 7 Days</small><span data-ui-verbatim="true">{formatDashboardDate(series.days[0])} – {formatDashboardDate(series.days[6])}</span></div></div>
-  <div className="an-actions"><button type="button" onClick={()=>{setWidgetSearch('');setWidgetFilter('all');setCustomizing(true)}}><LayoutDashboard size={16} aria-hidden="true"/>Add Widget</button></div>
+  <div className="an-actions"><button type="button" onClick={()=>{setWidgetSearch('');setWidgetFilter('all');setCustomizing(true)}} aria-label="Add Widget" title="Add Widget"><CompactActionIcon kind="add"/>Add</button></div>
  </div>;
  return <div className="hr-overview analytics-overview">
   {headerSlot?createPortal(toolbar,headerSlot):toolbar}
@@ -117,7 +118,7 @@ export function HROverview({session,data,events,currency,can,greeting}:{session:
    </div>
    {(showWeather||canExport)&&<div className="an-page-tools">
     {showWeather&&<div className="an-page-clock-weather" role="group" aria-label="Clock and Weather"><ClockWeather compact/></div>}
-    {canExport&&<div className="an-actions"><Link className="an-export" href="/reports"><Download size={16} aria-hidden="true"/>Export</Link></div>}
+    {canExport&&<div className="an-actions"><Link className="an-export" href="/reports" aria-label="Export" title="Export" data-compact-action=""><CompactActionIcon kind="download"/></Link></div>}
    </div>}
   </header>
   <div className="ov-metrics dashboard-metrics">{metrics.map(m=>{const body=<><div><span>{m.label}</span>{m.icon}</div><strong className={m.value==='Not prepared'?'ov-metric-text':undefined}>{m.value}</strong></>;return m.href?<Link href={m.href} className="ov-metric dashboard-metric" key={m.label}>{body}</Link>:<div className="ov-metric dashboard-metric" key={m.label}>{body}</div>})}</div>

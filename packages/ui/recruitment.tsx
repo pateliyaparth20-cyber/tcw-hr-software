@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import {PagedCollection} from './paged-collection';
 import Link from 'next/link';
 import React,{useMemo,useState} from 'react';
@@ -142,7 +143,7 @@ export function RecruitmentDashboard(){
    <div><span className="recruit-v3-eyebrow">TALENT ACQUISITION</span><h1>Recruitment</h1></div>
    <div className="recruit-v3-head-actions">
     {canExport&&<a className="btn secondary small" href="/api/reports/candidates?format=xlsx"><Download size={16}/>Export</a>}
-    {canCreate&&<button className="btn secondary small" onClick={()=>setCandidateEdit(null)}><UserPlus size={16}/>Add Candidate</button>}
+    {canCreate&&<button className="btn secondary small" onClick={()=>setCandidateEdit(null)} aria-label="Add Candidate" title="Add Candidate"><CompactActionIcon kind="add"/>Add</button>}
     {canCreate&&<button className="btn primary small" onClick={()=>setJobEdit(null)}><Plus size={16}/>Create Job</button>}
    </div>
   </div>
@@ -167,7 +168,7 @@ export function RecruitmentDashboard(){
    <main className="recruit-v3-left">
     <section className="recruit-v3-panel recruit-v3-pipeline-panel">
      <div className="recruit-v3-section-head"><div><h2>Hiring Pipeline</h2><span>{filtered.length} candidates</span></div>{filtered.length>0&&<small>Drag a candidate to update their stage.</small>}</div>
-     {!candidates.length?<Empty title="No candidates yet" description="Add your first candidate to start the hiring pipeline." action={canCreate?<button className="btn primary small" onClick={()=>setCandidateEdit(null)}>Add Candidate</button>:undefined}/>:<div className="recruit-v3-board">
+     {!candidates.length?<Empty title="No candidates yet" description="Add your first candidate to start the hiring pipeline." action={canCreate?<button className="btn primary small" onClick={()=>setCandidateEdit(null)} aria-label="Add Candidate" title="Add Candidate"><CompactActionIcon kind="add"/>Add</button>:undefined}/>:<div className="recruit-v3-board">
       {PIPELINE.filter(stage=>!stageFilter||stage.key===stageFilter).map(stage=>{
        const rows=filtered.filter(row=>stage.accepts.includes(String(row.stage) as never));
        return <section

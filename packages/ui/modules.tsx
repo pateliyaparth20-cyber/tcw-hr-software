@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import {PasswordField} from './password-field';
 import {LeavePolicySettings} from './workforce-settings';
 import {EmployeeImportModal,EmployeeTasksModal,AssetHistoryModal,TrainingEnrollmentModal,OperationAlerts} from './hr-operations';
@@ -79,7 +80,7 @@ export function ModulePage({name}:{name:string}){
   {canEdit&&<button className="icon-button" title={'Edit '+cfg.singular} aria-label={'Edit '+(row.name??row.title??cfg.singular)} onClick={()=>setEdit(row)}><Pencil size={16}/></button>}
   {canDelete&&(name!=='invoices'||Number(row.paidAmount??0)===0)&&<button className="icon-button" title={name==='employees'?'Delete employee':name==='companies'?'Delete company permanently':name==='invoices'?'Delete unpaid invoice':'Delete record'} aria-label={name==='employees'?'Delete employee':name==='companies'?'Delete company permanently':name==='invoices'?'Delete unpaid invoice':'Delete record'} onClick={()=>setRemove(row)}><Trash2 size={16}/></button>}
  </>;
- const add=<button className={name==='employees'?'btn primary employee-add-primary':'btn primary'} onClick={()=>{setDevicePreset(null);if(name==='leave')setCreateRequestKey(crypto.randomUUID());setEdit(null)}}><Plus size={18}/>{name==='employees'?'Add Employee':hrAssignLeave?'Assign leave':'Add '+cfg.singular}</button>; const deviceCatalogButton=name==='devices'?<button className="btn secondary" onClick={()=>setDeviceCatalog(true)}><Monitor size={17}/>Attendance sources</button>:null;
+ const add=<button className={name==='employees'?'btn primary employee-add-primary':'btn primary'} aria-label={hrAssignLeave?'Assign Leave':'Add '+cfg.singular} title={hrAssignLeave?'Assign Leave':'Add '+cfg.singular} onClick={()=>{setDevicePreset(null);if(name==='leave')setCreateRequestKey(crypto.randomUUID());setEdit(null)}}><CompactActionIcon kind="add"/>{hrAssignLeave?'Assign Leave':'Add'}</button>; const deviceCatalogButton=name==='devices'?<button className="btn secondary" onClick={()=>setDeviceCatalog(true)}><Monitor size={17}/>Attendance sources</button>:null;
  const cols=cfg.columns;
  return <>
  {['branches','departments','designations','teams','shifts'].includes(name)&&<div className="organization-v2-hero"><div className="organization-v2-hero-copy"><span>ORGANIZATION SETUP</span><h1>Organization</h1></div><div className="organization-v2-current">{name==='branches'?<MapPin size={22}/>:name==='departments'?<Network size={22}/>:name==='designations'?<Tags size={22}/>:name==='teams'?<Users size={22}/>:<Clock3 size={22}/>}<div><small>MANAGING</small><strong>{cfg.title}</strong></div><b>{total}</b></div></div>}

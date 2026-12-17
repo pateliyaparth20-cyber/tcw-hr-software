@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 
 import {useState,type FormEvent} from 'react';
 import {ArrowUpRight,Download,Plus} from 'lucide-react';
@@ -50,7 +51,7 @@ export function PayrollStatutoryFiling({runId}:{runId:string}){
    <div className="wf-statutory-toolbar">
     <label className="field"><span>Authority</span><select value={authority} disabled={downloading} onChange={e=>{setAuthority(e.target.value as Authority);setEntry(null);setDownloadError('');}}>{Object.entries(authorities).map(([key,value])=><option key={key} value={key}>{value.label}</option>)}</select></label>
     <a href={card.href} className="btn secondary" target="_blank" rel="noopener noreferrer">{authority==='pt'?'Gujarat PT Forms':'Official Guidance'} <ArrowUpRight size={15}/></a>
-    {can('payroll','EXPORT')&&<button className="btn secondary" type="button" disabled={!tracker||q.isError||downloading} onClick={download}><Download size={16}/> {downloading?'Downloading…':'Download Review XLSX'}</button>}
+    {can('payroll','EXPORT')&&<button className="btn secondary" type="button" disabled={!tracker||q.isError||downloading} onClick={download} aria-label="Download Review XLSX" title="Download Review XLSX" data-compact-action="" aria-busy={downloading}><CompactActionIcon kind={downloading?'busy':'xlsx'}/></button>}
    </div>
    <p>{card.guide}</p>
    <p className="form-help">The workbook matches saved payroll labels, not assessed liabilities. Amounts are in minor units (paise for INR); a blank does not mean zero. Government IDs and filing wage bases are not included.</p>
@@ -58,7 +59,7 @@ export function PayrollStatutoryFiling({runId}:{runId:string}){
    {q.isLoading&&<p role="status">Loading Filing References…</p>}
    {q.isError&&<p className="form-error" role="alert">{q.error instanceof Error?q.error.message:'Unable To Load Filing References.'} <button className="btn secondary small" type="button" onClick={()=>void q.refetch()}>Try Again</button></p>}
    {tracker&&!q.isError&&<div className="wf-statutory-records">
-    <div className="wf-statutory-toolbar wf-statutory-subtitle"><h4>Recorded References · {tracker.month}</h4>{canEdit&&<button className="btn secondary small" type="button" onClick={()=>setEntry('new')} disabled={entry==='new'}><Plus size={15}/> Add Filing Record</button>}</div>
+    <div className="wf-statutory-toolbar wf-statutory-subtitle"><h4>Recorded References · {tracker.month}</h4>{canEdit&&<button className="btn secondary small" type="button" onClick={()=>setEntry('new')} disabled={entry==='new'} aria-label="Add Filing Record" title="Add Filing Record"><CompactActionIcon kind="add"/>Add</button>}</div>
     {!entries.length&&<p className="form-help">No references recorded for this authority.</p>}
     {entries.map(row=><div className="wf-statutory-record" key={row.id}>
       <div><strong>{row.scopeLabel}</strong>{row.priorFinalization&&<p className="form-help">Prior Finalization · Review Before Relying On This Record</p>}<dl>

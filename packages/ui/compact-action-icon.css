@@ -1,0 +1,15 @@
+html body [data-compact-action] {
+ display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+ inline-size:44px; min-inline-size:44px; min-block-size:44px; padding:0 !important;
+ box-sizing:border-box; vertical-align:middle;
+}
+[data-compact-action] svg {flex:none; pointer-events:none}
+[data-compact-action]:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.compact-action-file text {font:800 6.5px system-ui,sans-serif;stroke:none;fill:currentColor}
+.compact-action-file-pdf{color:#a32338}
+.compact-action-file-csv{color:#264ea6}
+.compact-action-file-xlsx{color:#16704c}
+@media(prefers-reduced-motion:no-preference) {
+ .compact-action-busy{animation:compact-action-spin .8s linear infinite}
+}
+@keyframes compact-action-spin {to{transform:rotate(360deg)}}

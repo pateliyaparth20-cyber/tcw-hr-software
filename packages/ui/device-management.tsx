@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import React,{useEffect,useMemo,useState} from 'react';
 import {Activity,ChevronRight,Cloud,Filter,KeyRound,MapPin,Monitor,MoreVertical,Plus,RefreshCw,Search,Server,Settings2,Signal,Smartphone,Trash2,Users,Wifi,WifiOff} from 'lucide-react';
 import {Confirm,Empty,Failure,Loading,Modal,displayDate,useApp,useData} from './core';
@@ -58,7 +59,7 @@ export function DeviceManagement(){
  if(query.error&&!query.data)return <Failure error={query.error} retry={()=>query.refetch()}/>;
 
  return <div className="device-v3 device-workspace">
-  <header className="device-v3-head"><div><h1>Devices</h1></div><div className="device-v3-head-actions">{canCreate&&<button className="btn secondary" onClick={()=>setCatalog(true)}><Monitor size={17}/>Attendance Sources</button>}{canCreate&&<button className="btn primary" onClick={add}><Plus size={17}/>Add Device</button>}</div></header>
+  <header className="device-v3-head"><div><h1>Devices</h1></div><div className="device-v3-head-actions">{canCreate&&<button className="btn secondary" onClick={()=>setCatalog(true)}><Monitor size={17}/>Attendance Sources</button>}{canCreate&&<button className="btn primary" onClick={add} aria-label="Add Device" title="Add Device"><CompactActionIcon kind="add"/>Add</button>}</div></header>
   <div className="dashboard-metrics">
    {[
     {icon:Monitor,label:'Attendance sources',value:rows.length},

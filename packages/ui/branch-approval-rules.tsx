@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import {useState} from 'react';
 import {GitBranch,Pencil,Plus,Trash2} from 'lucide-react';
 import {Confirm,Empty,Failure,Loading,Modal,useApp,useData} from './core';
@@ -28,7 +29,7 @@ export function BranchApprovalRules(){
  const current=(id:string)=>id&&!candidates.some(u=>u.id===id)?<option value={id} disabled>Unavailable Approver</option>:null;
  return <section className="panel branch-approval-rules" aria-labelledby="branch-approval-heading">
   <header className="branch-approval-header"><div><span className="branch-approval-symbol"><GitBranch size={20} aria-hidden="true"/></span><div><h2 id="branch-approval-heading">Approval Rules By Branch</h2><p>Apply to new requests only. Branches without a rule keep their existing approval workflow.</p></div></div>
-   <button type="button" className="btn primary" disabled={q.isLoading||!!q.error||!branches.length} onClick={()=>open(null)}><Plus size={16} aria-hidden="true"/>Add Approval Rule</button>
+   <button type="button" className="btn primary" disabled={q.isLoading||!!q.error||!branches.length} onClick={()=>open(null)} aria-label="Add Approval Rule" title="Add Approval Rule"><CompactActionIcon kind="add"/>Add</button>
   </header>
   {q.isLoading?<Loading/>:q.error?<Failure error={q.error} retry={()=>void q.refetch()}/>:!rules.length?<Empty title="No Branch Rules Yet" description={branches.length?'Add a rule for Time Off or Punch Corrections.':'Create a branch first to add a rule.'}/>:<ul className="branch-approval-list">
    {rules.map(rule=><li key={rule.id}><div><strong data-ui-verbatim>{branches.find(b=>b.id===rule.branchId)?.name??'Archived Branch'}</strong><span>{resources[rule.resource]}</span></div><dl><div><dt>Approver</dt><dd data-ui-verbatim>{reviewerName(rule.primaryUserId,'Reporting Manager')}</dd></div><div><dt>Backup</dt><dd data-ui-verbatim>{reviewerName(rule.backupUserId,'HR Queue')}</dd></div><div><dt>Reminder</dt><dd>{rule.reminderHours}h</dd></div></dl><div className="branch-approval-actions"><button type="button" className="branch-approval-icon" aria-label="Edit approval rule" title="Edit approval rule" onClick={()=>open(rule)}><Pencil size={17} aria-hidden="true"/></button><button type="button" className="branch-approval-icon danger" aria-label="Remove approval rule" title="Remove approval rule" onClick={()=>setDeleting(rule)}><Trash2 size={17} aria-hidden="true"/></button></div></li>)}

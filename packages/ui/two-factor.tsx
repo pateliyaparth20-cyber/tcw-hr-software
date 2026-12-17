@@ -1,4 +1,5 @@
 'use client';
+import {CompactActionIcon} from './compact-action-icon';
 import React,{useMemo,useRef,useState} from 'react';
 import qrcode from 'qrcode-generator';
 import {Copy,Download,ScanLine} from 'lucide-react';
@@ -128,7 +129,7 @@ export function TwoFactorSettings(){
         <p>Save these codes somewhere safe. Each code can be used once.</p>
         <div className="security-recovery-codes">{codes.map(value=><code key={value}>{value}</code>)}</div>
         <div className="security-dialog-actions">
-          <button type="button" className="btn secondary" onClick={downloadCodes}><Download size={16}/> Download</button>
+          <button type="button" className="btn secondary" onClick={downloadCodes} aria-label="Download Backup Codes" title="Download Backup Codes" data-compact-action=""><CompactActionIcon kind="download"/></button>
           <button type="button" className="btn primary" onClick={()=>setCodes(null)}>Done</button>
         </div>
       </div>
