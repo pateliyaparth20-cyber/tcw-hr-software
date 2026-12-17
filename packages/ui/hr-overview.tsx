@@ -107,7 +107,7 @@ export function HROverview({session,data,events,currency,can,greeting}:{session:
  const showWeather=show('weather'),canExport=can('reports','EXPORT');
  const toolbar=<div className="an-toolbar an-dashboard-controls" aria-label="Dashboard Controls" role="group">
   <div className="an-period"><CalendarDays size={17} aria-hidden="true"/><div><small>Last 7 Days</small><span data-ui-verbatim="true">{formatDashboardDate(series.days[0])} – {formatDashboardDate(series.days[6])}</span></div></div>
-  <div className="an-actions"><button type="button" onClick={()=>{setWidgetSearch('');setWidgetFilter('all');setCustomizing(true)}} aria-label="Add Widget" title="Add Widget"><CompactActionIcon kind="add"/>Add</button></div>
+  <div className="an-actions"><button type="button" onClick={()=>{setWidgetSearch('');setWidgetFilter('all');setCustomizing(true)}} aria-label="Add Widget" title="Add Widget"><LayoutDashboard size={16} aria-hidden="true"/>Add</button></div>
  </div>;
  return <div className="hr-overview analytics-overview">
   {headerSlot?createPortal(toolbar,headerSlot):toolbar}

@@ -20,10 +20,11 @@ html body [data-compact-action]:has(.compact-action-file-csv) {background:#edf4f
 html body [data-compact-action]:has(.compact-action-file-xlsx) {background:#eaf8f0!important;border-color:#cfeade!important}
 html body [data-compact-action]:has(.compact-action-glyph-upload) {background:#e9f8f8!important;border-color:#cae9ea!important}
 html body [data-compact-action]:has(.compact-action-glyph-report) {background:#f3ecff!important;border-color:#e3d4ff!important}
-html body [data-compact-action]:has(.compact-action-glyph-download) {background:#ecf3ff!important;border-color:#d6e4ff!important}
+html body [data-compact-action]:not(.an-export):has(.compact-action-glyph-download) {background:#ecf3ff!important;border-color:#d6e4ff!important}
 html body .compact-action-glyph-upload {color:#137277}
 html body .compact-action-glyph-report {color:#6334ba}
 html body .compact-action-glyph-download {color:#2955a8}
+html body .an-export[data-compact-action] > .compact-action-glyph-download {color:#fff!important}
 html body :is(.btn.primary,[aria-pressed="true"]) .compact-action-glyph-eye {color:#fff}
 html body .compact-action-glyph-eye {color:#6334ba}
 html body .tenant-shell :is(.icon-button,.btn.secondary,.export-icon-only) > :is(svg.lucide-pencil,svg.lucide-pencil-line,svg.lucide-edit,svg.lucide-download) {color:#2955a8}
