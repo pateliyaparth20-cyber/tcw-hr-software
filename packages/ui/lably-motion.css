@@ -96,75 +96,113 @@ body[data-tcw-theme="lably"] {
  }
 }
 
-/* HR-only scene entrance and frosted surfaces. No continuous or full-screen filter. */
+/* HR scene motion and glass surfaces. Controls and floating menus remain solid. */
 .tenant-shell.dashboard-concept-shell.navigation-design {
  --hr-glass-solid:#fdfcff;
- --hr-glass-edge:rgba(108,83,150,.17);
- --hr-glass-surface:linear-gradient(142deg,rgba(255,255,255,.97) 12%,rgba(250,247,255,.84) 100%);
- --hr-glass-ease:cubic-bezier(.2,.78,.24,1);
+ --hr-glass-edge:rgba(100,74,150,.21);
+ --hr-glass-surface:linear-gradient(146deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.70) 46%,rgba(239,232,251,.58) 100%);
+ --hr-glass-depth:0 1px 0 rgba(255,255,255,.94) inset,0 10px 28px rgba(46,27,78,.075);
+ --hr-glass-ease:cubic-bezier(.19,1,.22,1);
+ --hr-premium-motion:620ms;
+ --hr-premium-heading:520ms;
+ --hr-premium-card:570ms;
+ --hr-premium-dialog:475ms;
 }
 html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .workspace-main {
  background:
-  radial-gradient(ellipse 78% 24rem at 10% 0%,rgba(205,184,250,.29),transparent 72%),
-  radial-gradient(ellipse 66% 26rem at 100% 17rem,rgba(212,215,251,.28),transparent 72%),
-  linear-gradient(150deg,#faf8fe,#f3effa 60%,#faf8fd)!important;
+  radial-gradient(ellipse 92% 33rem at 5% -7rem,rgba(192,162,242,.44),transparent 74%),
+  radial-gradient(ellipse 68% 36rem at 100% 8rem,rgba(202,211,252,.47),transparent 76%),
+  linear-gradient(150deg,#faf8ff,#eee8f8 57%,#f9f6fd)!important;
 }
-html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
- :where(.panel,.ov-panel,.record-card,.dashboard-metric,.an-section,.timeoff-v3-stat,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.recruit-v3-panel,.stats>.stat):not(.notice,.users-roles-panel,.studio-billing,.dashboard-ai,.an-assistant) {
- background-color:var(--hr-glass-solid)!important;
+html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.panel,.ov-panel,.record-card,.dashboard-metric,.ov-metric,.report-card,.an-section,.timeoff-v3-stat,.stats>.stat,.pd-directory,.pd-card,.people-directory-panel,.employee-app-access-card,.org-card,.org-records-refined,.organization-chart-panel,.attendance-action-card,.attendance-trend-card,.attendance-hours-card,.ma-metric,.ma-daily-panel,.shift-v3-card,.shift-v5-form-panel,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.timeoff-v3-list,.timeoff-v3-employee-summary,.field-session-card,.field-person-card,.field-visit-card,.rc-filter-panel,.rc-card,.recruit-v3-metric,.recruit-v3-panel,.recruit-v3-pipeline-panel,.pipeline-card,.appraisal-panel,.appraisal-card,.performance-hero,.drive-coming-card,.drive-file-card,.drive-folder-card,.py-metric,.py-action-card,.py-employee-panel,.payroll-card,.payroll-v2-history-list,.wf-panel,.settings-panel,.sw-panel,.sw-card,.company-profile-v2-panel,.company-profile-v2-banner,.ps-card,.security-card,.platform-admin-card,.my-profile-card,.pc-plan-card,.pc-custom-card,.support-ticket-list,.ticket-thread-list,.workforce-v2-panel,.workforce-chart-card,.workforce-bars-card,.calendar-summary,.calendar-v3-panel,.calendar-v2-panel,.hr-training-panel,.collection-screen>.board-column):not(.notice,.billing-notice,.studio-billing,.dashboard-ai,.an-assistant,[role="alert"]) {
+ background-color:rgba(255,255,255,.48)!important;
  background-image:var(--hr-glass-surface)!important;
  border-color:var(--hr-glass-edge)!important;
+ box-shadow:var(--hr-glass-depth)!important;
 }
-html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
- :is(.topbar,.workspace-fab-dock,.hr-header-popup) {
- background-color:var(--hr-glass-solid)!important;
-}
+html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.table-scroll>table thead,.table-scroll>table tfoot,.pd-list>table thead,.report-dialog-table thead) {background-color:#f8f5fe;}
+html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.topbar,.workspace-fab-dock,.hr-header-popup) {background-color:var(--hr-glass-solid)!important;}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design
-  :is(.topbar,.workspace-fab-dock,.hr-header-popup) {
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.topbar,.workspace-fab-dock,.hr-header-popup) {
   background:rgba(253,251,255,.86)!important;
-  -webkit-backdrop-filter:blur(12px) saturate(1.12)!important;
-  backdrop-filter:blur(12px) saturate(1.12)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.12)!important;
+  backdrop-filter:blur(14px) saturate(1.12)!important;
  }
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design dialog.modal::backdrop {
   background:rgba(32,24,49,.3);
-  -webkit-backdrop-filter:blur(6px);
-  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(7px);
+  backdrop-filter:blur(7px);
+ }
+ /* Real blur is reserved for a handful of visual metrics, not long or nested lists. */
+ @media (min-width:900px) {
+  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.ma-metrics,.recruit-v3-metrics,.device-v3-metrics) > :nth-child(-n+6):not(:has(input,select,textarea,dialog,[role="menu"])) {
+   -webkit-backdrop-filter:blur(8px) saturate(1.08);
+   backdrop-filter:blur(8px) saturate(1.08);
+  }
  }
 }
 @keyframes hr-glass-scene-in {
- from {opacity:.8;}
+ from {opacity:.95;}
  to {opacity:1;}
 }
 @keyframes hr-glass-piece-in {
- from {opacity:.73;translate:0 10px;}
+ from {opacity:.9;translate:0 7px;}
  to {opacity:1;translate:0 0;}
+}
+@keyframes hr-glass-surface-in {
+ from {opacity:.91;}
+ to {opacity:1;}
 }
 @media (prefers-reduced-motion:no-preference) {
  html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage {
-  animation:hr-glass-scene-in 320ms var(--hr-glass-ease) 0s both!important;
+  animation:hr-glass-scene-in var(--hr-premium-motion) var(--hr-glass-ease) 0s!important;
  }
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
-  :is(.page-title,.an-page-head,.attendance-v2-hero,.profile-page-header,.payroll-workspace-header,.recruit-v3-head,.device-v3-head,.shift-v5-form-head,.people-directory-hero,.organization-v2-hero,.calendar-v3-hero,.update-hero) {
-  animation:hr-glass-piece-in 340ms var(--hr-glass-ease) 0s!important;
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :is(.page-title,.an-page-head,.attendance-v2-hero,.profile-page-header,.payroll-workspace-header,.recruit-v3-head,.device-v3-head,.shift-v5-form-head,.people-directory-hero,.pd-hero,.organization-v2-hero,.org-hero,.calendar-v3-hero,.calendar-v2-hero,.field-hero,.drive-hero,.support-v4-hero,.rc-header,.pc-hero,.workforce-v2-hero,.update-hero) {
+  animation:hr-glass-piece-in var(--hr-premium-heading) var(--hr-glass-ease) 0s!important;
  }
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
-  :is(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics)>* {
-  animation:hr-glass-piece-in var(--hr-glass-beat,360ms) var(--hr-glass-ease) 0s!important;
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > :nth-child(-n+8) {
+  animation:hr-glass-piece-in calc(var(--hr-premium-card) + var(--hr-premium-step,0ms)) var(--hr-glass-ease) 0s!important;
  }
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
-  :is(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics)>:nth-child(2){--hr-glass-beat:408ms}
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage
-  :is(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics)>:nth-child(n+3){--hr-glass-beat:460ms}
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.page-stage>.panel,.page-stage> :is(div,section,main) > .panel,.page-stage> :is(div,section,main) > .table-scroll) {
-  animation:hr-glass-piece-in 445ms var(--hr-glass-ease) 0s!important;
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > :nth-child(2) {--hr-premium-step:35ms;}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > :nth-child(3) {--hr-premium-step:70ms;}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > :nth-child(n+4) {--hr-premium-step:100ms;}
+ /* Avoid transforms on panels with fixed, sticky or popup content. */
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :is(.panel,.pd-directory,.rc-filter-panel,.appraisal-panel,.py-employee-panel,.recruit-v3-pipeline-panel,.timeoff-v3-list):not(:where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > *) {
+  animation:hr-glass-surface-in var(--hr-premium-card) var(--hr-glass-ease) 0s!important;
+ }
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design dialog.modal[open]:not(.qa-closing,.is-closing,[data-state="closed"],[data-state="closing"]) {
+  animation:lably-dialog-in var(--hr-premium-dialog) var(--hr-glass-ease) 0s!important;
+ }
+}
+@media (max-width:899px) {
+ .tenant-shell.dashboard-concept-shell.navigation-design {
+  --hr-premium-motion:480ms;
+  --hr-premium-heading:410ms;
+  --hr-premium-card:450ms;
+  --hr-premium-dialog:390ms;
  }
 }
 @media (prefers-reduced-motion:reduce) {
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage {animation:none!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.page-stage,dialog.modal,.employee-profile-popover,.notification-popover),
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.panel,.ov-panel,.record-card,.dashboard-metric,.ov-metric,.report-card,.an-section,.timeoff-v3-stat,.stats>.stat,.pd-directory,.pd-card,.people-directory-panel,.employee-app-access-card,.org-card,.org-records-refined,.organization-chart-panel,.attendance-action-card,.attendance-trend-card,.attendance-hours-card,.ma-metric,.ma-daily-panel,.shift-v3-card,.shift-v5-form-panel,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.timeoff-v3-list,.timeoff-v3-employee-summary,.field-session-card,.field-person-card,.field-visit-card,.rc-filter-panel,.rc-card,.recruit-v3-metric,.recruit-v3-panel,.recruit-v3-pipeline-panel,.pipeline-card,.appraisal-panel,.appraisal-card,.performance-hero,.drive-coming-card,.drive-file-card,.drive-folder-card,.py-metric,.py-action-card,.py-employee-panel,.payroll-card,.payroll-v2-history-list,.wf-panel,.settings-panel,.sw-panel,.sw-card,.company-profile-v2-panel,.company-profile-v2-banner,.ps-card,.security-card,.platform-admin-card,.my-profile-card,.pc-plan-card,.pc-custom-card,.support-ticket-list,.ticket-thread-list,.workforce-v2-panel,.workforce-chart-card,.workforce-bars-card,.calendar-summary,.calendar-v3-panel,.calendar-v2-panel,.hr-training-panel,.collection-screen>.board-column):not(.notice,.billing-notice,.studio-billing,.dashboard-ai,.an-assistant,[role="alert"]),
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > * {
+  animation:none!important;
+  translate:none!important;
+ }
 }
 @media (forced-colors:active), print {
- html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.workspace-main,.topbar,.workspace-fab-dock,.page-stage,.panel) {background-image:none!important;backdrop-filter:none!important;animation:none!important}
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design :is(.workspace-main,.topbar,.workspace-fab-dock,.page-stage),
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.panel,.ov-panel,.record-card,.dashboard-metric,.ov-metric,.report-card,.an-section,.timeoff-v3-stat,.stats>.stat,.pd-directory,.pd-card,.people-directory-panel,.employee-app-access-card,.org-card,.org-records-refined,.organization-chart-panel,.attendance-action-card,.attendance-trend-card,.attendance-hours-card,.ma-metric,.ma-daily-panel,.shift-v3-card,.shift-v5-form-panel,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.timeoff-v3-list,.timeoff-v3-employee-summary,.field-session-card,.field-person-card,.field-visit-card,.rc-filter-panel,.rc-card,.recruit-v3-metric,.recruit-v3-panel,.recruit-v3-pipeline-panel,.pipeline-card,.appraisal-panel,.appraisal-card,.performance-hero,.drive-coming-card,.drive-file-card,.drive-folder-card,.py-metric,.py-action-card,.py-employee-panel,.payroll-card,.payroll-v2-history-list,.wf-panel,.settings-panel,.sw-panel,.sw-card,.company-profile-v2-panel,.company-profile-v2-banner,.ps-card,.security-card,.platform-admin-card,.my-profile-card,.pc-plan-card,.pc-custom-card,.support-ticket-list,.ticket-thread-list,.workforce-v2-panel,.workforce-chart-card,.workforce-bars-card,.calendar-summary,.calendar-v3-panel,.calendar-v2-panel,.hr-training-panel,.collection-screen>.board-column):not(.notice,.billing-notice,.studio-billing,.dashboard-ai,.an-assistant,[role="alert"]),
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.ov-metrics,.stats,.dashboard-metrics,.leave-dashboard-cards,.leave-summary-metrics,.device-v3-metrics,.recruit-v3-metrics,.drive-summary,.field-metrics,.payroll-v2-metrics,.ma-metrics,.py-metrics,.rc-cards,.pd-card-grid,.record-cards,.org-grid,.shift-v3-grid) > * {
+  background-image:none!important;box-shadow:none!important;animation:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
+@media (forced-colors:active) {
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.panel,.ov-panel,.record-card,.dashboard-metric,.ov-metric,.report-card,.an-section,.timeoff-v3-stat,.stats>.stat,.pd-directory,.pd-card,.people-directory-panel,.employee-app-access-card,.org-card,.org-records-refined,.organization-chart-panel,.attendance-action-card,.attendance-trend-card,.attendance-hours-card,.ma-metric,.ma-daily-panel,.shift-v3-card,.shift-v5-form-panel,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.timeoff-v3-list,.timeoff-v3-employee-summary,.field-session-card,.field-person-card,.field-visit-card,.rc-filter-panel,.rc-card,.recruit-v3-metric,.recruit-v3-panel,.recruit-v3-pipeline-panel,.pipeline-card,.appraisal-panel,.appraisal-card,.performance-hero,.drive-coming-card,.drive-file-card,.drive-folder-card,.py-metric,.py-action-card,.py-employee-panel,.payroll-card,.payroll-v2-history-list,.wf-panel,.settings-panel,.sw-panel,.sw-card,.company-profile-v2-panel,.company-profile-v2-banner,.ps-card,.security-card,.platform-admin-card,.my-profile-card,.pc-plan-card,.pc-custom-card,.support-ticket-list,.ticket-thread-list,.workforce-v2-panel,.workforce-chart-card,.workforce-bars-card,.calendar-summary,.calendar-v3-panel,.calendar-v2-panel,.hr-training-panel,.collection-screen>.board-column):not(.notice,.billing-notice,.studio-billing,.dashboard-ai,.an-assistant,[role="alert"]) {background-color:Canvas!important;border-color:CanvasText!important;}
+}
+@media print {
+ html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .workspace-main,html body[data-tcw-theme="lably"] .tenant-shell.dashboard-concept-shell.navigation-design .page-stage :where(.panel,.ov-panel,.record-card,.dashboard-metric,.ov-metric,.report-card,.an-section,.timeoff-v3-stat,.stats>.stat,.pd-directory,.pd-card,.people-directory-panel,.employee-app-access-card,.org-card,.org-records-refined,.organization-chart-panel,.attendance-action-card,.attendance-trend-card,.attendance-hours-card,.ma-metric,.ma-daily-panel,.shift-v3-card,.shift-v5-form-panel,.shift-v5-preview-panel,.device-v3-list-panel,.device-v3-editor,.timeoff-v3-list,.timeoff-v3-employee-summary,.field-session-card,.field-person-card,.field-visit-card,.rc-filter-panel,.rc-card,.recruit-v3-metric,.recruit-v3-panel,.recruit-v3-pipeline-panel,.pipeline-card,.appraisal-panel,.appraisal-card,.performance-hero,.drive-coming-card,.drive-file-card,.drive-folder-card,.py-metric,.py-action-card,.py-employee-panel,.payroll-card,.payroll-v2-history-list,.wf-panel,.settings-panel,.sw-panel,.sw-card,.company-profile-v2-panel,.company-profile-v2-banner,.ps-card,.security-card,.platform-admin-card,.my-profile-card,.pc-plan-card,.pc-custom-card,.support-ticket-list,.ticket-thread-list,.workforce-v2-panel,.workforce-chart-card,.workforce-bars-card,.calendar-summary,.calendar-v3-panel,.calendar-v2-panel,.hr-training-panel,.collection-screen>.board-column):not(.notice,.billing-notice,.studio-billing,.dashboard-ai,.an-assistant,[role="alert"]) {background-color:#fff!important;border-color:#bbb!important;}
 }
 
 /* Desktop HR attendance: all filters and export controls share one baseline. */
