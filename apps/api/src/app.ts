@@ -411,7 +411,7 @@ export class Api {
     if(['leave','expenses','travel'].includes(resource)&&key&&action==='review'&&method==='POST')return this.flows.review(ctx,resource,key,body);
     if(resource==='leave'&&key&&action==='cancel'&&method==='POST')return this.flows.cancelLeave(ctx,key,body);
     if(resource==='leave'&&key==='balances'&&method==='GET')return this.flows.leaveBalances(ctx,req.query);
-    if(resource==='leave')return this.flows.leave(ctx,method,body);
+    if(resource==='leave')return this.flows.leave(ctx,method,body,req.query);
     if(resource==='payroll-adjustments'&&method==='POST')return this.flows.adjustment(ctx,body);
     if(resource==='payroll-payment-settings'){const service=new PayoutConnections(this.db);if(method==='GET')return service.get(ctx);if(method==='PUT')return service.save(ctx,body);}
     if(resource==='payroll'&&key==='pre-check'&&!action&&method==='GET'){res.set('Cache-Control','no-store');return payrollPreCheck(this.db,ctx,String(req.query.month??''));}
