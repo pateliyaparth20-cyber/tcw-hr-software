@@ -218,7 +218,8 @@ export class Workflows {
       const where={tenantId:tid,employeeId:{in:visibleEmployeeIds},status:{not:'VOID'},OR:[{date:{gte:start,lte:end}},{date:previousDate,shiftId:{in:shifts.filter(s=>s.endMinute<=s.startMinute).map(s=>s.id)}}]};
       const totalUnfiltered=paging&&!statusFilter?await this.db.attendanceDaily.count({where}):null;
       const page=totalUnfiltered===null?requestedPage:Math.min(requestedPage,Math.max(1,Math.ceil(totalUnfiltered/pageSize)));
-      const candidateItems=await this.db.attendanceDaily.findMany({where:paging?where:{tenantId:tid,date:{gte:previousDate,lte:end},employeeId:{in:visibleEmployeeIds},status:{not:'VOID'}},orderBy:[{date:'desc'},{employeeId:'asc'},{id:'asc'}],...(!paging?{take:1100}:statusFilter?{take:5001}:{skip:(page-1)*pageSize,take:pageSize})});
+      const window: {skip?:number;take:number}=!paging?{take:1100}:statusFilter?{take:5001}:{skip:(page-1)*pageSize,take:pageSize};
+      const candidateItems=await this.db.attendanceDaily.findMany({where:paging?where:{tenantId:tid,date:{gte:previousDate,lte:end},employeeId:{in:visibleEmployeeIds},status:{not:'VOID'}},orderBy:[{date:'desc'},{employeeId:'asc'},{id:'asc'}],...window});
       if(paging&&statusFilter&&candidateItems.length>5000)throw new BadRequestException('This status search spans more than 5,000 attendance records. Choose a shorter date range or search for an employee.');
       const items=paging?candidateItems:candidateItems.filter(row=>{if(row.date>=start&&row.date<=end)return true;if(+row.date!==+previousDate||!row.shiftId)return false;const shift=shiftById.get(row.shiftId);return !!shift&&shift.endMinute<=shift.startMinute;});
       const pageEmployees=[...new Set(items.map(item=>item.employeeId))], punchMin=(paging?items.at(-1)?.date:undefined)??start,punchMax=(paging?items[0]?.date:undefined)??end;
